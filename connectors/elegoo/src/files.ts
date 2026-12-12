@@ -10,6 +10,12 @@ interface FilePorts {
   queryFiles?: ((machine: CC2Connection) => Promise<CC2Result>) | undefined;
   upload(machine: CC2Connection, name: string, source: Readable, size: number): Promise<string | null>;
 }
+export class CC2DownloadFetchError extends Error {
+  constructor(cause: unknown) {
+    super('operation-failed', { cause });
+  }
+}
+
 type Request = (machine: CC2Connection, method: number, params: Record<string, unknown>) => Promise<boolean>;
 
 /** Inventaire/lecture/lancement CC2 natifs ; transfert segmenté partagé injecté, jamais copié. */
@@ -30,7 +36,14 @@ export function createCC2Files(rpc: Request, { fetcher, queryFiles, filePath, pr
       if (!privateIPv4(host)) throw new Error('invalid-machine');
       const url = new URL('/download', 'http://' + host);
       url.searchParams.set('file_name', path); url.searchParams.set('X-Token', machine.accessCode);
-      const response = await fetcher(url, { redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000) });
+      const timeout = AbortSignal.timeout(30000);
+      const fetchSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+      let response: Response;
+      try {
+        response = await fetcher(url, { redirect: 'error', signal: fetchSignal });
+      } catch (cause) {
+        throw new CC2DownloadFetchError(cause);
+      }
       if (!response.ok) return response;
       const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
       if (type && ['text/html', 'application/json'].includes(type)) { await response.body?.cancel(); throw new Error('files-unavailable'); }
