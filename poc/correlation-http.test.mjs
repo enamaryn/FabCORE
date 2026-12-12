@@ -4,11 +4,13 @@ import { request } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
 import { createFabCore } from './server.mjs';
 
 const origin = 'http://fabcore.test';
-async function start(ctx, options = {}) {
+async function start(ctx, options = {}, machine = { kind: 'klipper', name: 'Voron', origin: 'http://192.168.1.20:7125', apiKey: 'secret-moonraker-key' }) {
   const directory = await mkdtemp(join(tmpdir(), 'fabcore-correlation-'));
   ctx.after(() => rm(directory, { recursive: true, force: true }));
   const sent = [];
@@ -30,7 +32,7 @@ async function start(ctx, options = {}) {
   });
   const setup = await send('/api/setup', { method: 'POST', body: { username: 'atelier', password: 'long-enough-password', token } });
   const cookie = setup.headers['set-cookie'][0].split(';')[0];
-  const id = (await send('/api/machines', { method: 'POST', body: { kind: 'klipper', name: 'Voron', origin: 'http://192.168.1.20:7125', apiKey: 'secret-moonraker-key' }, cookie })).json.id;
+  const id = (await send('/api/machines', { method: 'POST', body: machine, cookie })).json.id;
   return { send, cookie, id, sent };
 }
 
@@ -58,4 +60,59 @@ test('niveaux : FABCORE_LOG_LEVEL=info écarte les échanges protocolaires', asy
   await send(`/api/machines/${id}/command`, { method: 'POST', body: { action: 'pause' }, cookie });
   const { lines } = (await send(`/api/machines/${id}/logs`, { cookie })).json;
   assert.equal(lines.some(line => line.area === 'protocol' || line.level === 'debug'), false);
+});
+
+test('CC2 : erreurs caméra et téléchargement corrélées depuis les routes HTTP', async ctx => {
+  const accessCode = 'fake/CC2+token=demo';
+  const encoded = encodeURIComponent(accessCode);
+  const secretUrl = 'http://192.168.1.60/download?X-Token=' + encoded;
+  const cause = code => Object.assign(new Error(accessCode + ' ' + secretUrl), { code });
+  let cameraOpening = true;
+  let downloadStatus;
+  const { send, cookie, id } = await start(ctx, {
+    readCC2: async () => ({ status: 'ready', serial: 'CC2TEST01' }),
+    identifyCC2: async machine => ({ serial: machine.serial }),
+    async openCamera() {
+      await setImmediate();
+      if (cameraOpening) throw cause('ECONNREFUSED');
+      const upstream = Readable.from((async function* () {
+        await setImmediate();
+        throw cause('ECONNRESET');
+      })());
+      upstream.statusCode = 200;
+      upstream.headers = { 'content-type': 'multipart/x-mixed-replace; boundary=frame' };
+      return upstream;
+    },
+    async fetchFiles(url) {
+      await setImmediate();
+      if (!downloadStatus) throw new TypeError(String(url), { cause: cause('UND_ERR_SOCKET') });
+      return new Response(secretUrl, { status: downloadStatus, headers: { 'X-Token': accessCode } });
+    },
+  }, { kind: 'elegoo', name: 'CC2', host: '192.168.1.60', accessCode });
+  assert.match(id, /^[0-9a-f-]{36}$/);
+
+  const call = (path, requestId) => send(`/api/machines/${id}/${path}`, { cookie, headers: { 'X-Request-Id': requestId } });
+  const opening = await call('camera', 'cc2-http-opening');
+  assert.deepEqual([opening.status, opening.json], [502, { error: 'camera-unavailable' }]);
+  cameraOpening = false;
+  const reading = await call('camera/preview', 'cc2-http-reading');
+  assert.deepEqual([reading.status, reading.json], [502, { error: 'camera-unavailable' }]);
+  const rejected = await call('file?path=demo.gcode&download=1', 'cc2-http-fetch');
+  assert.deepEqual([rejected.status, rejected.json], [502, { error: 'files-unavailable' }]);
+  downloadStatus = 404;
+  const missing = await call('file?path=demo.gcode&download=1', 'cc2-http-status');
+  assert.deepEqual([missing.status, missing.json], [404, { error: 'missing' }]);
+
+  const { lines } = (await call('logs', 'cc2-http-logs')).json;
+  for (const [requestId, event, details] of [
+    ['cc2-http-opening', 'interrupted', { phase: 'opening', causeCode: 'ECONNREFUSED', beforeFirstFrame: true }],
+    ['cc2-http-reading', 'interrupted', { phase: 'reading', causeCode: 'ECONNRESET', beforeFirstFrame: true }],
+    ['cc2-http-fetch', 'operation-error', { phase: 'fetch', causeCode: 'UND_ERR_SOCKET' }],
+    ['cc2-http-status', 'operation-error', { phase: 'http-response', status: 404 }],
+  ]) {
+    const line = lines.find(entry => entry.requestId === requestId && entry.event === event);
+    assert.ok(line, requestId);
+    for (const [key, value] of Object.entries(details)) assert.equal(line.details[key], value);
+  }
+  for (const secret of [accessCode, encoded, 'X-Token']) assert.equal(JSON.stringify(lines).includes(secret), false);
 });
