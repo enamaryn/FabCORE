@@ -20,6 +20,7 @@ import { discoveryNetworks, reconcileDiscovery, scanNetwork } from './discovery.
 import { connectorCatalog, connectorDefinition, createConnectorRegistry } from './connectors.mjs';
 import { createMachineLogs } from './machine-logs.mjs';
 import { createDiagnostics } from './diagnostics.mjs';
+import { cameraInterruptedDetails } from './camera.mjs';
 import { cameraRelay } from './camera-viewers.mjs';
 import { cameraPreview } from './camera-preview.mjs';
 import { createOidc } from './oidc.mjs';
@@ -390,14 +391,16 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       diagnostics.frame(machine.id);
     };
     let failure;
+    let failureDetails;
     try {
       const connector = await connectors.get(machine.kind);
       if (!controller.signal.aborted) failure = await connector.camera(machine, output, controller.signal, onFrame, cameraView);
-    } catch {
+    } catch (cause) {
       failure = 'interrupted';
+      if (machine.kind === 'elegoo' && !controller.signal.aborted) failureDetails = cameraInterruptedDetails(cause, firstFrame);
     } finally {
       cameraStreams.delete(streamKey);
-      if (failure && !controller.signal.aborted) diagnostics.record('camera', failure, machine.id);
+      if (failure && !controller.signal.aborted) diagnostics.record('camera', failure, machine.id, failureDetails);
       if (!firstFrame) diagnostics.record('camera', 'closed', machine.id);
       for (const viewerResponse of relay.viewers.keys()) {
         if (controller.signal.aborted || (failure && viewerResponse.headersSent)) viewerResponse.destroy();
