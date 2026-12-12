@@ -1,10 +1,31 @@
 import { mkdirSync, appendFileSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { CC2DownloadFetchError } from '../connectors/elegoo/src/files.ts';
 
-const fields = new Set(('file_list filename size create_time type storage_media operation kind transport mode host port path topic channel elapsedMs bytes count status issue outcome action id value max current target writable confirmed expected actual attempt code error_code reason result sequence_id command param params payload print system info data method nozzle bed progress file checkedAt gcode_state print_error nozzle_temper nozzle_target_temper bed_temper bed_target_temper chamber_temper temp device extruder heater_bed temperature machine_status sub_status sub_status_reason_code exception_status nativeCode nativeStatus nativeSubStatus exceptionCodes nativeMessage heater heaters lights fans motion percent rpm connected timeout qos retain result_code correlated omittedFields omittedItems').split(' '));
+const fields = new Set(('file_list filename size create_time type storage_media operation phase causeCode beforeFirstFrame kind transport mode host port path topic channel elapsedMs bytes count status issue outcome action id value max current target writable confirmed expected actual attempt code error_code reason result sequence_id command param params payload print system info data method nozzle bed progress file checkedAt gcode_state print_error nozzle_temper nozzle_target_temper bed_temper bed_target_temper chamber_temper temp device extruder heater_bed temperature machine_status sub_status sub_status_reason_code exception_status nativeCode nativeStatus nativeSubStatus exceptionCodes nativeMessage heater heaters lights fans motion percent rpm connected timeout qos retain result_code correlated omittedFields omittedItems').split(' '));
+const phases = new Set(['opening', 'reading', 'fetch', 'http-response']);
+const causeCodes = new Set([
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH',
+  'EPIPE', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT', 'ABORT_ERR',
+]);
+
+export function safeErrorCode(error) {
+  // Ignore messages and stacks, including inside nested causes.
+  for (let depth = 0; depth < 8 && error instanceof Error; depth++) {
+    const code = error.code;
+    if (causeCodes.has(code)) return code;
+    error = error.cause;
+  }
+  return 'unknown-error';
+}
+
 const secretName = /password|passwd|token|secret|cookie|auth|access.?code|api.?key|session.?key|pairing|user.?key/i;
 export function safeMachineDetails(value, secrets = [], depth = 0, name = '') {
   if (depth > 6) return '[depth limit]';
+  if (name === 'phase') return phases.has(value) ? value : undefined;
+  if (name === 'causeCode') return causeCodes.has(value) || value === 'unknown-error' ? value : undefined;
+  if (name === 'beforeFirstFrame') return typeof value === 'boolean' ? value : undefined;
   if (value == null || typeof value === 'boolean' || typeof value === 'number') return value;
   if (typeof value === 'string') {
     if (name === 'param' && !/^M(?:104|140|106|107|220)\b[0-9A-Z .+\-\s]{0,100}$/.test(value)) return '[omitted]';
@@ -74,16 +95,31 @@ export function instrumentConnector(connector, diagnostics) {
     const original = target?.[key]; if (typeof original !== 'function') return;
     target[key] = async function(machine, ...args) {
       const at = Date.now();
+      const cc2Download = operation === 'files.download' && machine.kind === 'elegoo';
       let endpoint = {};
       try { const url = new URL(machine.origin); endpoint = { transport: url.protocol.replace(':', ''), host: url.hostname, port: url.port, mode: machine.mode ?? 'lan' }; } catch { /* No unvalidated origin is logged. */ }
+      if (cc2Download) endpoint = { ...endpoint, transport: 'http', port: '80' };
       const request = operation === 'control.execute' ? { command: args[0] } : operation === 'command' ? { action: args[0] } : operation === 'gcode' ? { command: '[terminal command omitted]' } : {};
       trace(machine, 'operation-start', { operation, ...endpoint, ...request });
       try {
         const result = await original.call(this, machine, ...args);
+        if (cc2Download) {
+          trace(machine, result.ok ? 'operation-result' : 'operation-error', {
+            operation, elapsedMs: Date.now() - at,
+            ...(result.ok ? {} : { phase: 'http-response', status: result.status, code: 'operation-failed' }),
+          });
+          return result;
+        }
         trace(machine, 'operation-result', { operation, elapsedMs: Date.now() - at,
           ...(Array.isArray(result) ? { count: result.length } : typeof result === 'boolean' ? { outcome: result ? 'accepted' : 'rejected' } : result) });
         return result;
       } catch (error) {
+        if (cc2Download) {
+          trace(machine, 'operation-error', { operation, elapsedMs: Date.now() - at, code: 'operation-failed',
+            ...(error instanceof CC2DownloadFetchError ? { phase: 'fetch', causeCode: safeErrorCode(error) } : {}),
+          });
+          throw error;
+        }
         trace(machine, 'operation-error', { operation, elapsedMs: Date.now() - at,
           code: /^[a-zA-Z0-9_-]{1,60}$/.test(error.message) ? error.message : 'operation-failed' });
         throw error;
