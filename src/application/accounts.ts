@@ -23,20 +23,35 @@ async function account(password: string) {
 export function createAccountService({ store, persist, activation, now = () => Date.now() }: {
   store: StateStore; persist: (next: FabCoreState) => Promise<void>; activation: Activation; now?: () => number;
 }) {
+  let pendingSetup: Promise<void> | undefined;
+  const requireUninstalled = () => {
+    if (store.state.admin) throw new ServiceError(409, 'installed');
+  };
   return {
     installed: () => Boolean(store.state.admin),
     /** Création de l'administrateur avec le jeton affiché au premier démarrage. */
     async setup(data: Input): Promise<{ username: string; role: 'admin' }> {
+      requireUninstalled();
       const { username, password } = credentials(data);
       if (!activation || activation.expires <= now()) throw new ServiceError(410, 'expired');
       if (!timingSafeEqual(digest(field(data, 'token', 128).trim()), activation.hash)) throw new ServiceError(403, 'token');
       if (username.length < 3 || password.length < 12) throw new ServiceError(400, 'credentials');
-      const created = await account(password);
-      // Revérifié après le hachage asynchrone : une seule activation possible.
-      if (store.state.admin) throw new ServiceError(409, 'installed');
+      // Garder le verrou jusqu'à l'écriture durable, même avec un magasin asynchrone.
+      while (pendingSetup) await pendingSetup.catch(() => {});
+      requireUninstalled();
       if (activation.expires <= now()) throw new ServiceError(410, 'expired');
-      await persist({ ...store.state, admin: { username, ...created } });
-      return { username, role: 'admin' };
+      pendingSetup = (async () => {
+        const created = await account(password);
+        requireUninstalled();
+        if (activation.expires <= now()) throw new ServiceError(410, 'expired');
+        await persist({ ...store.state, admin: { username, ...created } });
+      })();
+      try {
+        await pendingSetup;
+        return { username, role: 'admin' };
+      } finally {
+        pendingSetup = undefined;
+      }
     },
     /** Identifiants valides → rôle ; sinon 401 `credentials`, avec un calcul scrypt même pour un compte inconnu. */
     async authenticate(data: Input): Promise<{ username: string; role: Role }> {
