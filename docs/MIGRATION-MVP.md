@@ -208,6 +208,8 @@ Premier lot fusionné dans #126 : React, TypeScript, TanStack Query invalidé pa
 
 ## MIG-08 · Bascule contrôlée
 
+La [fiche de recette MVP](MVP-RECETTE.md) rassemble les critères navigateur, stockage, retour arrière et matériel à vérifier pour la candidate.
+
 ### MIG-08.1 · Packaging et exploitation
 
 - MIG-08.1.1 Produire build reproductible, installation LXC, configuration minimale et contrôle de santé sans action machine.
