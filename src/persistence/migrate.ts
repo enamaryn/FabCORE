@@ -11,9 +11,22 @@ export async function migrate(db: Kysely<any>): Promise<void> {
   const schema = (await sql<{ schema: string }>`select current_schema() as schema`.execute(db)).rows[0]?.schema;
   if (!schema) throw new Error('database-schema');
   const migrator = new Migrator({ db, migrationTableSchema: schema, provider: { getMigrations: async () => migrations } });
-  const { error, results } = await migrator.migrateToLatest();
+  let outcome = await migrator.migrateToLatest();
+  // L'introspection de Kysely parcourt tous les schémas de la base : un autre schéma supprimé au même
+  // instant (autre instance, test parallèle) fait échouer la lecture en 3F000 avant toute migration.
+  for (let attempt = 1; attempt < 4 && droppedSchema(outcome.error, schema); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50 * attempt));
+    outcome = await migrator.migrateToLatest();
+  }
+  const { error, results } = outcome;
   if (error) {
     const failed = results?.find(result => result.status === 'Error')?.migrationName;
     throw new Error(`database-migration${failed ? ':' + failed : ''}`, { cause: error });
   }
 }
+
+export const droppedSchema = (error: unknown, current: string) => {
+  if (!error || typeof error !== 'object' || (error as { code?: unknown }).code !== '3F000') return false;
+  const message = String((error as { message?: unknown }).message ?? '');
+  return !message.includes(`"${current}"`);
+};
