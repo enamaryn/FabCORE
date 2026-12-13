@@ -105,7 +105,7 @@ En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’in
 
 Reste à faire pour clore le jalon :
 
-- Recette sur une copie de l’installation : les [lignes « Première installation », « Accès par compte », « QR code 2FA » et « Codes de récupération 2FA »](MVP-RECETTE.md) de la fiche, avec deux applications d’authentification physiques.
+- Recette sur une copie de l’installation : les sections [R5 (assistant), R7 (2FA) et R8 (Pocket ID)](MVP-RECETTE.md) de la feuille de recette, avec deux applications d’authentification physiques.
 - Connexion OIDC et hybride avec le Pocket ID réel de l’atelier.
 - L’assistant en huit écrans de [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui) s’appuie sur cette logique ; sa recette se fait avec les services réels.
 

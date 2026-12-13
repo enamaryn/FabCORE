@@ -18,7 +18,7 @@ Les connecteurs et leurs comportements sont conservés, les tests existants rest
 | MIG-05 | Événements et SSE | MIG-03/04 | Fusionné (#125) |
 | MIG-06 | Interface React par parcours | MIG-05 | Fusionné (#126 à #132, #161 à #163) ; ancienne interface retirée (#164) ; recette navigateur et matériel en MIG-08 ([matrice](MIG-06-PARITY.md)) |
 | MIG-07 | Documentation et extensibilité | MIG-02 à 06 | À faire |
-| MIG-08 | Installation, recette et bascule | MIG-04 à 07 | À faire |
+| MIG-08 | Installation, recette et bascule | MIG-04 à 07 | En cours : [feuille de recette pas à pas](MVP-RECETTE.md) prête ; exécution sur copie et bascule à faire |
 
 ## MIG-00 · Figer les acquis
 
@@ -208,7 +208,7 @@ Premier lot fusionné dans #126 : React, TypeScript, TanStack Query invalidé pa
 
 ## MIG-08 · Bascule contrôlée
 
-La [fiche de recette MVP](MVP-RECETTE.md) rassemble les critères navigateur, stockage, retour arrière et matériel à vérifier pour la candidate.
+La [feuille de recette MVP](MVP-RECETTE.md) déroule pas à pas, sur une copie de l’installation, la sauvegarde, la mise à jour, le passage à PostgreSQL, les parcours navigateur, l’assistant, le 2FA, Pocket ID, les notifications, la découverte, l’état des machines, les commandes supervisées, le retour arrière puis la bascule officielle. Chaque étape donne l’action, le résultat attendu et la conduite en cas d’échec. Son relevé final accompagne le passage de MIG-08 à « Déployé/Testé ».
 
 ### MIG-08.1 · Packaging et exploitation
 
