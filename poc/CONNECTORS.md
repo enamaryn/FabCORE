@@ -29,6 +29,21 @@ Les fichiers Elegoo accessibles ici sont les copies des fichiers transférés av
 
 La M2 dispose d’un visualiseur G-code local et de commandes sur le projet déjà préparé dans la machine. Le transfert natif M2 (projet `xf`, configuration et tâche) reste non implémenté : ne pas réutiliser le transfert G-code générique d’un autre modèle xTool. Pour JS002, les commandes de fabrication vont à `POST /v1/project/device/control` avec `params.action=START|PAUSE|RESUME|CANCEL`. `/v1/processing/state?action=stop` concerne le cadrage, pas l’annulation d’une fabrication.
 
+## Contrat interne et conformité (MIG-07)
+
+Le manifeste et le cycle de vie typés sont définis dans [le domaine](../src/domain/connector.ts). Le manifeste fixe les capacités, les actions disponibles et la cadence de lecture. L’adaptateur de registre valide ce manifeste, normalise la télémétrie et distingue une commande acceptée, refusée ou d’issue inconnue. Les ports injectés du [workspace privé](../packages/connector-sdk/src/index.ts) découplent le transport du stockage. Leur version actuelle suit les versions de FabCore. Toute modification de contrat doit mettre à jour ensemble ses types, les adaptateurs, les tests et, si elle touche une route publique, OpenAPI.
+
+Pour un nouveau modèle, partir d’un adaptateur de même transport. Injecter une instance simulée dans le registre typé, comme dans [les tests du registre](../src/application/connectors.test.ts). Ajouter les scénarios spécifiques au protocole sous `connectors/<fabricant>/test/`. Contrôler au minimum les cas suivants.
+
+| Cas | Résultat attendu |
+| --- | --- |
+| Capacités et lecture | Le manifeste valide reflète les actions disponibles. Les données manquantes restent inconnues et les diagnostics se limitent aux codes et métadonnées autorisés. |
+| Identité et cycle de vie | Deux machines restent isolées. Modifier ou oublier une machine invalide son ancienne session. Fermer le registre empêche une réouverture tardive. |
+| Commande | Une action non déclarée est refusée avant le transport. Une réponse perdue produit une issue inconnue et aucun rejeu. |
+| Fichiers et caméra, si disponibles | Le contenu et les noms restent confinés à la machine. L’annulation libère les flux et les secrets restent hors du journal. |
+
+Avec les dépendances installées, exécuter `node --test src/application/connectors.test.ts src/domain/contracts.test.ts` ainsi que les tests du fabricant. Reporter ensuite les résultats par modèle et firmware dans la [fiche de recette MVP](../docs/MVP-RECETTE.md), en distinguant les preuves simulées des essais physiques.
+
 ## Règles de protocole
 
 Règles tirées des essais sur le matériel :
