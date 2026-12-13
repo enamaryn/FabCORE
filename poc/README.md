@@ -82,9 +82,32 @@ En administrateur, créer un compte avec **Ajouter un observateur**, puis se con
 
 Le choix est enregistré dans `authMode` (JSON ou PostgreSQL). Les installations antérieures sans ce champ conservent leur comportement automatique, hybride avec fournisseur HTTPS configuré, local sinon. Un mode local explicitement enregistré désactive OIDC.
 
+### Activer le 2FA par QR code
+
+Chaque administrateur ou observateur connecté avec son compte local peut activer le second facteur sans modifier de fichier serveur. Utilisez HTTPS ou le tunnel local décrit plus haut.
+
+1. Ouvrez **Compte et paramètres → Sécurité · 2FA**.
+2. Confirmez votre mot de passe puis choisissez **Afficher le QR code**.
+3. Scannez le QR code dans une application TOTP. Ne le partagez pas. Le navigateur le génère localement, sans service tiers.
+4. Saisissez les six chiffres et choisissez **Activer le 2FA**. La confirmation doit arriver depuis la même session sous cinq minutes. Après cinq erreurs, recommencez avec un nouveau QR code.
+5. Les autres sessions du compte sont fermées. À la prochaine connexion, attendez un nouveau code de l’application. Le mot de passe seul est refusé, y compris via « Autres moyens de connexion ».
+
+Avant confirmation, **Annuler** invalide le QR code. Une interruption ou un échec d’enregistrement laisse le compte inchangé. Les comptes fédérés et les facteurs imposés par une règle serveur restent gérés par leur fournisseur ou leur administrateur. En cas de perte du téléphone, contactez l’exploitant. Le [secours administrateur](#accès-de-secours) ne réinitialise pas le second facteur.
+
+**Sauvegardes** — FabCore crée automatiquement `totp.key` en mode `0600` dans son répertoire de données. Le secret chiffré par AES-256-GCM est enregistré dans l’état JSON ou PostgreSQL. Conservez la clé avec les données lors des migrations et protégez les archives complètes, car elles contiennent les deux. Une clé manquante ou illisible empêche la validation des codes sans autoriser la connexion par mot de passe seul.
+
+### Changer de téléphone ou désactiver le 2FA
+
+Dans **Compte et paramètres → Sécurité · 2FA**, choisissez l’action souhaitée. Les deux opérations exigent le mot de passe et un code inédit du téléphone actuel. Si vous venez de vous connecter, attendez le prochain code.
+
+- **Changer de téléphone** — Conservez l’ancienne entrée. Scannez le nouveau QR avec le nouveau téléphone, puis confirmez avec un code de ce dernier dans les cinq minutes. L’ancienne clé reste active pendant la préparation. Annuler, laisser expirer le QR ou échouer à enregistrer le changement conserve cette clé. Supprimez l’ancienne entrée seulement après confirmation.
+- **Désactiver le 2FA** — Vérifiez l’avertissement puis sélectionnez **Confirmer la désactivation**. Le compte local pourra ensuite se connecter avec son mot de passe seul. Si d’autres comptes utilisent le 2FA, sélectionnez **Autres moyens de connexion**.
+
+Après succès, FabCore ferme les autres sessions du compte. Les codes du facteur retiré ne sont plus acceptés. Si le téléphone actuel est inaccessible, ces deux opérations restent bloquées. Le mot de passe seul ne permet pas de retirer la protection.
+
 ### Règles par identifiant
 
-Pour protéger des comptes précis, définissez `FABCORE_ACCOUNT_AUTH_FILE` avec le chemin absolu d’un fichier JSON privé, lisible par le service, mode `0600`. Exemple de structure avec une valeur fictive à remplacer avant démarrage.
+Pour imposer une méthode à certains comptes depuis le serveur, définissez `FABCORE_ACCOUNT_AUTH_FILE` avec le chemin absolu d’un fichier JSON privé, lisible par le service, mode `0600`. Exemple de structure avec une valeur fictive à remplacer avant démarrage.
 
 ```json
 {
@@ -96,7 +119,8 @@ Pour protéger des comptes précis, définissez `FABCORE_ACCOUNT_AUTH_FILE` avec
 - Les clés correspondent exactement aux identifiants locaux, casse comprise. Déclarez explicitement chaque compte fédéré à protéger en mode hybride. Un nom affiché par Pocket ID ne crée pas de liaison automatique. L’autorisation et le rôle OIDC restent déterminés par les groupes du fournisseur.
 - Pour `atelier`, le serveur refuse toute connexion locale ordinaire. Pour `gestion`, il exige le mot de passe et le code de l’application, y compris lors de la première connexion. Un retour OIDC sous ce même identifiant est refusé. Les autres comptes locaux suivent le mode de l’installation.
 - Pour chaque compte TOTP, générez séparément 20 octets aléatoires (par exemple `openssl rand 20 | base32`) et saisissez la même clé dans l’application d’authentification par un canal privé. Utilisez SHA-1, six chiffres, 30 secondes. Synchronisez les horloges. Le serveur tolère un intervalle de décalage et bloque la réutilisation d’un code pendant le processus courant.
-- Redémarrez après modification. Un chemin déclaré illisible, des permissions trop larges ou une règle invalide empêchent le démarrage. Conservez le fichier et la variable lors des mises à jour et restaurations. Sans variable, les règles par compte ne sont pas chargées. Le fichier contient des secrets et doit être sauvegardé séparément, hors du dépôt.
+- Redémarrez après modification. Un chemin déclaré illisible, des permissions trop larges ou une règle invalide empêchent le démarrage. Conservez le fichier et la variable lors des mises à jour et restaurations. Sans variable, seules les règles de ce fichier sont absentes. Le 2FA activé dans l’interface reste obligatoire. Le fichier contient des secrets et doit être sauvegardé séparément, hors du dépôt.
+- Évitez les doubles configurations. Une règle OIDC interdit la connexion locale et un 2FA personnel actif interdit la connexion fédérée sous le même identifiant.
 - Une règle OIDC requiert le mode hybride ou OIDC. Une règle TOTP requiert le mode local ou hybride. Si les deux existent, choisissez hybride.
 
 ### Accès de secours

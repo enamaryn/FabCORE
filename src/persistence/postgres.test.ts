@@ -10,6 +10,9 @@ import type { FabCoreState } from '../application/state-store.ts';
 import { openDatabase } from './database.ts';
 import { importState } from './import.ts';
 import { openPostgresStore } from './postgres-store.ts';
+import { createTotpEnrollment } from '../application/totp.ts';
+import { createPersist } from '../application/state-store.ts';
+import { TOTP, URI } from 'otpauth';
 import { sampleState } from './test-fixtures.ts';
 
 const base = process.env.FABCORE_TEST_DATABASE_URL;
@@ -138,4 +141,23 @@ test('production réelle : tentatives, heures confirmées et lien autonome persi
   const reopened = await openPostgresStore({ url, directory }); t.after(() => reopened.close());
   assert.deepEqual(reopened.state.projectBoard, expected);
   assert.equal(reopened.state.projectBoard?.work[0]?.executions?.[0]?.plannedMinutes, 20);
+});
+
+test('TOTP : secret chiffré et réutilisable après réouverture PostgreSQL', { skip }, async t => {
+  const { url, directory } = await isolated(t);
+  const store = await openPostgresStore({ url, directory });
+  const state = sampleState();
+  await store.save(state);
+  const session = { username: state.admin!.username };
+  const now = 1800000000000;
+  const enrollment = createTotpEnrollment(directory, store, createPersist(store), () => now);
+  const otp = URI.parse(enrollment.begin(session).uri);
+  assert.ok(otp instanceof TOTP);
+  await enrollment.confirm(session, otp.generate({ timestamp: now }));
+  await store.close();
+  const next = await openPostgresStore({ url, directory });
+  t.after(() => next.close());
+  assert.ok(!JSON.stringify(next.state).includes(otp.secret.base32));
+  const reopened = createTotpEnrollment(directory, next, createPersist(next), () => now + 30000);
+  assert.ok(reopened.verify(session.username, otp.generate({ timestamp: now + 30000 })));
 });
