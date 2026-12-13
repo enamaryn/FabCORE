@@ -226,6 +226,15 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
     },
+    async enrollment(action: 'status' | 'begin' | 'confirm' | 'cancel', fields: { password?: string; code?: string } = {}) {
+      const result = await request('account/totp', { action, ...fields });
+      if (result && typeof result === 'object') {
+        if ('active' in result && typeof result.active === 'boolean') return { active: result.active };
+        if (action === 'begin' && 'uri' in result && typeof result.uri === 'string' && result.uri.startsWith('otpauth://totp/') &&
+            'expires' in result && typeof result.expires === 'number') return { uri: result.uri, expires: result.expires };
+      }
+      throw new ApiError('response', 502);
+    },
     async checkSetup(token: string) {
       const result = await request('setup/check', { token }, undefined, 12000);
       if (result && typeof result === 'object' && 'oidc' in result) {

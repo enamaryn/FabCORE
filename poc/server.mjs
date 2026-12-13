@@ -5,6 +5,7 @@ import { createProjectService } from '../src/application/projects.ts';
 import { bambuCameraInfo } from '../src/domain/camera.ts';
 import { manualSpool, supportsManualSpool } from './manual-spool.mjs';
 import { createServer } from 'node:http';
+import { createTotpEnrollment } from '../src/application/totp.ts';
 import { loadAccountAuth } from '../src/config/account-auth.ts';
 import { createHttpApp } from '../src/http/app.ts';
 import { currentRequestId } from '../src/http/correlation.ts';
@@ -139,6 +140,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const cloud = createCloudAccounts({ store, directory, fetcher: cloudFetch, connectMqtt: cloudMqtt, context: currentRequestId, locateBambuHost: resolveBambuHost ?? ((serial, signal) => bambuLan.resolve(serial, signal)),
     createSigner: () => { const material = bambuCertificates.load(); return material ? createBambuSigner(material) : null; } });
   const token = store.state.admin ? null : (activationToken ?? randomBytes(24).toString('base64url'));
+  const enrollment = createTotpEnrollment(directory, store, persist);
   const recovery = accountAuth.recovery;
   const mode = () => store.state.authMode ?? (secure && oidc ? 'hybrid' : 'local');
   const oidcEnabled = () => Boolean(secure && oidc && store.state.admin && mode() !== 'local');
@@ -195,7 +197,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     sessions.delete(key);
     return null;
   }
-  function newSession(username, role) {
+  function newSession(username, role, federated = false) {
     const id = randomBytes(32).toString('base64url');
     for (const [key, entry] of sessions) if (entry.expires <= Date.now()) sessions.delete(key);
     if (sessions.size >= 32) {
@@ -204,7 +206,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       stopCameraStreams(oldest);
       cloud.forgetOwner(oldest);
     }
-    sessions.set(digest(id).toString('hex'), { expires: Date.now() + sessionAge, username, role });
+    sessions.set(digest(id).toString('hex'), { expires: Date.now() + sessionAge, username, role, federated });
     return cookie(id, sessionAge / 1000);
   }
   function withinLimit(route) {
@@ -287,13 +289,13 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       }
       const query = new URLSearchParams(path.split('?').slice(1).join('?'));
       const account = await oidc.complete(query, req.headers.cookie);
-      if (account && accountAuth.method(account.username) !== 'totp') {
+      if (account && !enrollment.active(account.username) && accountAuth.method(account.username) !== 'totp') {
         if (activeSession) {
           sessions.delete(activeSession);
           stopCameraStreams(activeSession);
           cloud.forgetOwner(activeSession);
         }
-        return redirect('/', [oidc.clearCookie, newSession(account.username, account.role)]);
+        return redirect('/', [oidc.clearCookie, newSession(account.username, account.role, true)]);
       }
     } catch { /* Never expose provider errors. */ }
     return redirect('/app#oidc-failed', oidc.clearCookie);
@@ -947,6 +949,34 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const grant = (username, role) => ({ body: { authenticated: true, username, role }, cookie: newSession(username, role) });
   const accounts = {
     installed: accountService.installed,
+    async enrollment(viewer, data) {
+      const entry = sessions.get(viewer.session);
+      if (!entry || entry.federated || recovery || oidcOnly() || accountAuth.method(entry.username) !== 'password') {
+        throw new HttpError(403, 'forbidden');
+      }
+      if (data.action === 'status') return { active: enrollment.active(entry.username) };
+      if (data.action === 'cancel') {
+        enrollment.cancel(entry);
+        return { active: enrollment.active(entry.username) };
+      }
+      if (!withinLimit('totp:' + entry.username)) throw new HttpError(429, 'rate');
+      if (data.action === 'begin') {
+        try { await accountService.authenticate({ username: entry.username, password: data.password }); }
+        catch { throw new HttpError(403, 'credentials'); }
+        if (sessions.get(viewer.session) !== entry || entry.expires <= Date.now()) throw new HttpError(401, 'sign-in');
+        return enrollment.begin(entry);
+      }
+      if (data.action !== 'confirm') throw new HttpError(400, 'invalid');
+      await enrollment.confirm(entry, data.code);
+      for (const [key, other] of sessions) {
+        if (other !== entry && other.username === entry.username) {
+          sessions.delete(key);
+          stopCameraStreams(key);
+          cloud.forgetOwner(key);
+        }
+      }
+      return { active: true };
+    },
     async checkSetup(data) {
       accountService.verifyActivation(data);
       const options = {
@@ -986,7 +1016,9 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       // Ne jamais accorder de session à partir du seul mot de passe d'un compte protégé.
       const verified = recovery
         ? role === 'admin' && accountAuth.recover(data.code)
-        : accountAuth.verify(username, data.code);
+        : enrollment.active(username)
+          ? accountAuth.method(username) !== 'oidc' && enrollment.verify(username, data.code)
+          : accountAuth.verify(username, data.code);
       if (!verified) throw new HttpError(401, 'credentials');
       if (activeSession) {
         sessions.delete(activeSession);
@@ -1059,7 +1091,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     accounts,
     projects: projectService,
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
-      secondFactor: () => recovery ? 'recovery' : accountAuth.totp ? 'totp' : undefined, viewer: viewerOf },
+      secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     fleet: { list: viewer => listFleet(viewer.session) },
     machines: {

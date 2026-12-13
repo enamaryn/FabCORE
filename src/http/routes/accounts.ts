@@ -1,5 +1,5 @@
 import Type from 'typebox';
-import { JsonBody, type RouteModule } from '../app.ts';
+import { JsonBody, type RouteModule, type Viewer } from '../app.ts';
 import { HttpError, errorResponses } from '../errors.ts';
 
 export const Credentials = Type.Object({
@@ -20,6 +20,7 @@ interface Granted { body: Type.Static<typeof SignedIn>; cookie: string }
 export interface AccountDependencies {
   installed(): boolean;
   /** Création de l'administrateur avec le jeton d'activation à usage unique. */
+  enrollment(viewer: Viewer, data: Body): Promise<{ active: boolean } | { uri: string; expires: number }>;
   checkSetup(data: Body): Promise<{ totp?: boolean; requiresOidc?: boolean; oidc: 'disabled' | 'ready' | 'observer' | 'unavailable' }>;
   setup(data: Body): Promise<Granted | { body: Type.Static<typeof SignedOut>; cookie: string }>;
   login(data: Body, activeSession: string | null): Promise<Granted>;
@@ -33,6 +34,15 @@ export interface AccountDependencies {
  */
 export const accountRoutes = (dependencies: AccountDependencies): RouteModule => (app, guards) => {
   const body = { body: JsonBody };
+  app.post<{ Body: Body }>('/api/account/totp', {
+    onRequest: async request => {
+      guards.json(request);
+      guards.signedIn(request);
+    },
+    schema: { summary: 'Activer TOTP sur son compte local', tags: ['session'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Union([Type.Object({ active: Type.Boolean() }), Type.Object({ uri: Type.String(), expires: Type.Number() })]),
+        ...errorResponses(400, 401, 403, 409, 410, 415, 421, 429, 503) } },
+  }, async request => dependencies.enrollment(guards.signedIn(request), request.body));
   app.post<{ Body: Body }>('/api/setup/check', {
     onRequest: async request => {
       guards.json(request);
