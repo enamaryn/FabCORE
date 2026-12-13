@@ -32,7 +32,7 @@
     "elegoo-access": "Accès CC2 refusé. Vérifiez le code LAN.",
     "elegoo-info": "Identité CC2 indisponible. Vérifiez l’adresse et le mode LAN uniquement.",
     "elegoo-identity": "Cette adresse appartient à une autre imprimante.",
-    "elegoo-register": "La CC2 a refusé la session MQTT.",
+    "elegoo-register": "La CC2 a refusé d’enregistrer FabCore. Cause probable : une autre instance FabCore (copie de test ou production) ou un autre logiciel est déjà connecté à cette imprimante, ou sa limite de clients LAN est atteinte. Arrêtez l’autre instance ou redémarrez la CC2, puis réessayez.",
     "elegoo-report": "Aucun état CC2 exploitable n’a été reçu.",
     "elegoo-print": "La CC2 signale une erreur de fabrication.",
     "elegoo-connection": "FabCore ne peut pas joindre la CC2. Vérifiez les ports locaux 80 et 1883 et le mode LAN uniquement.",

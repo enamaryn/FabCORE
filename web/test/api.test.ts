@@ -52,13 +52,13 @@ test('Caméra : configuration confirmée par le serveur, réponse ambiguë refus
 test('2FA API : codes de récupération et compteur transmis, codes malformés ignorés', async () => {
   const replies = [
     { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'] },
-    { active: true, remaining: 3, recoveryCodes: [42] },
+    { active: true, remaining: 3, recoveryCodes: [42], oidc: true },
   ];
   const api = createApi(async (url, options) => {
     assert.equal(url, '/api/account/totp');
     assert.deepEqual(JSON.parse(String(options?.body)), { action: 'codes', password: 'dummy-password', code: '123456' });
     return Response.json(replies.shift());
   });
-  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'] });
-  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 3, recoveryCodes: undefined });
+  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'], oidc: false });
+  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 3, recoveryCodes: undefined, oidc: true });
 });

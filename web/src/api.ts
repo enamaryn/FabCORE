@@ -233,7 +233,7 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
           const remaining = 'remaining' in result && typeof result.remaining === 'number' ? result.remaining : undefined;
           const codes = 'recoveryCodes' in result && Array.isArray(result.recoveryCodes) && result.recoveryCodes.every(code => typeof code === 'string')
             ? result.recoveryCodes as string[] : undefined;
-          return { active: result.active, remaining, recoveryCodes: codes };
+          return { active: result.active, remaining, recoveryCodes: codes, oidc: 'oidc' in result && result.oidc === true };
         }
         if ((action === 'begin' || action === 'replace') && 'uri' in result && typeof result.uri === 'string' && result.uri.startsWith('otpauth://totp/') &&
             'expires' in result && typeof result.expires === 'number') return { uri: result.uri, expires: result.expires };

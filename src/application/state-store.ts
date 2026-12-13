@@ -14,6 +14,8 @@ export type FabCoreState = {
   admin: Account | null;
   totpEnrollments?: { username: string; sealed: string; counter: number; recovery?: string[] }[];
   authMode?: 'local' | 'hybrid' | 'oidc';
+  /** Comptes locaux déjà connectés par OIDC : mot de passe seul refusé sans 2FA (mode hybride). */
+  oidcLinked?: string[];
   observers?: Account[];
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];

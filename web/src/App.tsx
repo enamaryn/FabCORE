@@ -91,7 +91,7 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
   // Données de l'ancienne session retirées, session relue sans détacher son observateur (sinon l'écran restait sur le formulaire).
   const login = useMutation({ mutationFn: () => api.login(username, password, recovery || totp ? code : undefined), retry: false, onSettled: () => setCode(''), onSuccess: async () => { setPassword(''); setVisible(false); await client.cancelQueries(); client.removeQueries({ predicate: query => query.queryKey[0] !== 'session' }); await client.invalidateQueries({ queryKey: ['session'] }); } });
   useEffect(() => { const conceal = () => { if (document.hidden) setVisible(false); }; document.addEventListener('visibilitychange', conceal); return () => document.removeEventListener('visibilitychange', conceal); }, []);
-  const error = login.error instanceof ApiError && ['credentials', 'rate', 'response'].includes(login.error.code) ? login.error.code : 'network';
+  const error = login.error instanceof ApiError && ['credentials', 'oidc-required', 'rate', 'response'].includes(login.error.code) ? login.error.code : 'network';
   // Échec Pocket ID signalé par le serveur dans le fragment (#oidc-failed), retiré aussitôt de l'adresse.
   const [oidcFailed] = useState(() => location.hash === '#oidc-failed');
   useEffect(() => { if (oidcFailed) history.replaceState(null, '', location.pathname); }, [oidcFailed]);

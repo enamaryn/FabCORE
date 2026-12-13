@@ -10,6 +10,8 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
   const [state, setState] = useState<'loading' | 'ready' | 'active' | 'managed' | 'failed'>('loading');
   const [action, setAction] = useState<'replace' | 'disable' | 'codes' | null>(null);
   const [remaining, setRemaining] = useState<number | undefined>();
+  // Compte lié à Pocket ID : sans 2FA, le serveur refuse le mot de passe seul.
+  const [linked, setLinked] = useState(false);
   // Codes de récupération affichés une seule fois, jusqu'à ce que l'utilisateur confirme les avoir notés.
   const [codes, setCodes] = useState<string[] | null>(null);
   const [copied, setCopied] = useState(false);
@@ -24,7 +26,7 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
     void api.enrollment('status').then(result => {
       if (!current) return;
       setState('active' in result && result.active ? 'active' : 'ready');
-      if ('active' in result) setRemaining(result.remaining);
+      if ('active' in result) { setRemaining(result.remaining); setLinked(Boolean(result.oidc)); }
     }).catch(failure => {
       if (current) setState(failure instanceof ApiError && failure.status === 403 ? 'managed' : 'failed');
     });
@@ -53,7 +55,7 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
       if (result.uri !== undefined) setChallenge(result);
       else {
         setChallenge(null); setState(result.active ? 'active' : 'ready');
-        setRemaining(result.remaining);
+        setRemaining(result.remaining); setLinked(Boolean(result.oidc));
         if (result.recoveryCodes) { setCodes(result.recoveryCodes); setCopied(false); }
         if (!cancel && action) setNotice(action === 'replace' ? 'replaced' : action === 'codes' ? 'regenerated' : 'disabled');
         setAction(null);
@@ -71,6 +73,7 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
     <h1 tabIndex={-1}>{t('twoFactor')}</h1>
     <p>{username}</p>
     {notice && <p role="status">{t('enroll.' + notice)}</p>}
+    {linked && !codes && <p>{t(state === 'active' ? 'enroll.linkedActive' : 'enroll.linked')}</p>}
     {codes ? <div className="stack">
       <h2>{t('enroll.codesTitle')}</h2>
       <p className="error" role="alert">{t('enroll.codesOnce')}</p>
@@ -103,7 +106,7 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
             <input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} />
           </label>
         </> : <>
-          <p>{t(action === 'replace' ? 'enroll.keep' : action === 'disable' ? 'enroll.warning' : action === 'codes' ? 'enroll.regenerate' : 'enroll.help')}</p>
+          <p>{t(action === 'replace' ? 'enroll.keep' : action === 'disable' ? linked ? 'enroll.warningLinked' : 'enroll.warning' : action === 'codes' ? 'enroll.regenerate' : 'enroll.help')}</p>
           <label className="stack">{t('password')}
             <input type="password" autoComplete="current-password" maxLength={128} required value={password} onChange={event => setPassword(event.target.value)} />
           </label>

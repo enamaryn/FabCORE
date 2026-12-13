@@ -173,6 +173,13 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "oidc": {
+                          "type": "boolean",
+                          "description": "Compte lié à Pocket ID : sans 2FA, le mot de passe seul est refusé.",
+                          "enum": [
+                            true
+                          ]
+                        },
                         "recoveryCodes": {
                           "type": "array",
                           "items": {

@@ -30,6 +30,8 @@
   "serialFromTest": "Relu lors du test de connexion",
   "mainboard": "MainboardID (facultatif)",
   "accessCode": "Code d’accès LAN",
+  "showSecret": "Afficher : {field}",
+  "hideSecret": "Masquer : {field}",
   "secretKept": "Vide = valeur enregistrée conservée",
   "ray5Note": "Pilotage expérimental en TCP ; ESP3D : supervision et carte SD. Aucun réglage Wi-Fi ou firmware modifié.",
   "m2Note": "xTool M2 : cliquez sur « Appairer » puis confirmez sur l’écran de la machine (45 s).",
