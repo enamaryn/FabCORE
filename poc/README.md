@@ -66,6 +66,45 @@ Sur une imprimante Klipper enregistrée, ouvrir la fiche en administrateur penda
 
 En administrateur, créer un compte avec **Ajouter un observateur**, puis se connecter dans une fenêtre privée. Le compte peut suivre les impressions et ouvrir les caméras autorisées. La modification du parc et les commandes d’impression sont réservées à l’administrateur.
 
+## Première installation et connexion par compte
+
+1. Si vous utilisez Pocket ID, préparez [le fournisseur OIDC](#connexion-oidc-avec-pocket-id) et HTTPS avant de démarrer. Les secrets restent sur le serveur.
+2. Sur `/app`, vérifiez le jeton du terminal (15 minutes). Le contrôle ne crée aucun compte. Il vérifie la découverte OIDC et la présence des URL HTTPS nécessaires. Il ne valide ni le secret client ni l’appartenance effective de votre utilisateur au groupe administrateur.
+3. Choisissez le mode de l’installation et créez le compte administrateur local de secours. Conservez ses identifiants en lieu sûr. Dans le même onglet, un rechargement conserve l’identifiant et le choix de mode si le stockage de session est disponible. Saisissez de nouveau le jeton et les mots de passe. Après redémarrage du serveur, utilisez le nouveau jeton.
+4. Si vous souhaitez tester les notifications, cochez l’option correspondante. Après connexion comme administrateur, enregistrez le canal SMTP ou ntfy et utilisez son bouton de test. Chaque test envoie un vrai message sur demande. Pour PostgreSQL, utilisez `fabcore database check` sur le serveur.
+5. Après enregistrement durable, les deux routes d’activation refusent une nouvelle installation avec `409 installed`. En cas de perte de réponse, rechargez la page pour retrouver la session ou la connexion.
+
+| Mode | Connexions autorisées |
+| --- | --- |
+| Local | Comptes locaux, avec code obligatoire pour les comptes TOTP. |
+| Hybride | OIDC en premier, puis 2FA si configuré. « Autres moyens de connexion » donne accès au formulaire des comptes locaux sans second facteur. |
+| OIDC uniquement | Aucun mot de passe seul, même pour l’administrateur. La création du compte de secours ne délivre pas de session. Un groupe administrateur configuré est requis. |
+
+Le choix est enregistré dans `authMode` (JSON ou PostgreSQL). Les installations antérieures sans ce champ conservent leur comportement automatique, hybride avec fournisseur HTTPS configuré, local sinon. Un mode local explicitement enregistré désactive OIDC.
+
+### Règles par identifiant
+
+Pour protéger des comptes précis, définissez `FABCORE_ACCOUNT_AUTH_FILE` avec le chemin absolu d’un fichier JSON privé, lisible par le service, mode `0600`. Exemple de structure avec une valeur fictive à remplacer avant démarrage.
+
+```json
+{
+  "atelier": "oidc",
+  "gestion": { "totp": "<secret Base32 de 32 caractères>" }
+}
+```
+
+- Les clés correspondent exactement aux identifiants locaux, casse comprise. Déclarez explicitement chaque compte fédéré à protéger en mode hybride. Un nom affiché par Pocket ID ne crée pas de liaison automatique. L’autorisation et le rôle OIDC restent déterminés par les groupes du fournisseur.
+- Pour `atelier`, le serveur refuse toute connexion locale ordinaire. Pour `gestion`, il exige le mot de passe et le code de l’application, y compris lors de la première connexion. Un retour OIDC sous ce même identifiant est refusé. Les autres comptes locaux suivent le mode de l’installation.
+- Pour chaque compte TOTP, générez séparément 20 octets aléatoires (par exemple `openssl rand 20 | base32`) et saisissez la même clé dans l’application d’authentification par un canal privé. Utilisez SHA-1, six chiffres, 30 secondes. Synchronisez les horloges. Le serveur tolère un intervalle de décalage et bloque la réutilisation d’un code pendant le processus courant.
+- Redémarrez après modification. Un chemin déclaré illisible, des permissions trop larges ou une règle invalide empêchent le démarrage. Conservez le fichier et la variable lors des mises à jour et restaurations. Sans variable, les règles par compte ne sont pas chargées. Le fichier contient des secrets et doit être sauvegardé séparément, hors du dépôt.
+- Une règle OIDC requiert le mode hybride ou OIDC. Une règle TOTP requiert le mode local ou hybride. Si les deux existent, choisissez hybride.
+
+### Accès de secours
+
+En cas de panne du fournisseur ou de perte du second facteur, l’exploitant disposant du serveur peut définir temporairement `FABCORE_RECOVERY_CODE` avec une valeur aléatoire neuve (par exemple `openssl rand -hex 32`) et redémarrer. Ce mode exige un administrateur déjà installé. Seuls son identifiant, son mot de passe **et** ce code supplémentaire permettent une connexion. OIDC et les connexions des observateurs sont alors indisponibles. Le code est consommé après succès en mémoire. Un redémarrage avec la même variable le réactiverait.
+
+Retirez immédiatement la variable après intervention, rétablissez la configuration du fournisseur ou du second facteur, puis redémarrez et vérifiez le mode normal. Le secours ne réinitialise pas le mot de passe et ne rouvre jamais l’installation.
+
 ## Connexion OIDC avec Pocket ID
 
 Créer un client OIDC **confidentiel**, avec PKCE, dans Pocket ID. Enregistrer l’URL de retour exacte `https://fabcore.example.com/api/oidc/callback`, en remplaçant le domaine par celui de FabCore. Le serveur FabCore doit pouvoir joindre l’URL HTTPS du fournisseur.
@@ -80,7 +119,7 @@ Créer un client OIDC **confidentiel**, avec PKCE, dans Pocket ID. Enregistrer l
 
 Configurer au moins un groupe et des noms distincts si les deux rôles sont utilisés. Lorsqu’un utilisateur appartient aux deux groupes, le rôle Administrateur s’applique. FabCore demande la portée `groups` et lit les groupes dans la réponse UserInfo. Un membre sans groupe FabCore autorisé voit la page de connexion. Limiter également l’accès au client aux groupes concernés dans Pocket ID.
 
-Définir ces variables dans l’environnement de FabCore, puis redémarrer le service. Le bouton **Se connecter avec Pocket ID** apparaît une fois le compte administrateur local créé et FabCore accessible en HTTPS. La connexion locale reste disponible. La déconnexion ferme la session FabCore. Les groupes sont réévalués à chaque connexion OIDC.
+Définir ces variables dans l’environnement de FabCore, puis redémarrer le service. Le bouton **Se connecter avec Pocket ID** apparaît une fois le compte administrateur local créé et FabCore accessible en HTTPS. La connexion locale dépend du mode choisi et des règles du compte. La déconnexion ferme la session FabCore. Les groupes sont réévalués à chaque connexion OIDC.
 
 [Documentation des clients Pocket ID](https://pocket-id.org/docs/setup/connect-an-app)
 

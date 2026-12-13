@@ -1,10 +1,12 @@
 // Parité des écritures comptes/notifications : ordre des refus, codes et en-têtes, contre le vrai serveur.
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { loadAccountAuth } from '../src/config/account-auth.ts';
+import { TOTP, Secret } from 'otpauth';
 import { createFabCore } from './server.mjs';
 
 const origin = 'http://fabcore.test';
@@ -97,4 +99,102 @@ test('notifications : droits avant origine, test de canal et échec fournisseur 
   assert.deepEqual(await send('/api/notifications/test', { body: { channel: 'sms' }, cookie: admin }).then(r => [r.status, r.body]), [400, { error: 'invalid' }]);
   assert.deepEqual(await send('/api/notifications/test', { body: { channel: 'ntfy' }, cookie: admin }).then(r => [r.status, r.body]), [502, { error: 'notifications-failed' }]);
   assert.deepEqual(await send('/api/notifications', { method: 'PUT', body: {}, cookie: admin }).then(r => [r.status, r.body]), [405, { error: 'missing' }], 'autres méthodes : 405 comme avant');
+});
+
+const httpsOrigin = 'https://fabcore.test';
+const activationData = { username: 'admin', password: 'long-enough-password' };
+const post = (send, path, body) => send('/api/' + path, { requestOrigin: httpsOrigin, body });
+
+test('installation : validation préalable sans écriture, refus sans jeton et reprise après indisponibilité OIDC', async ctx => {
+  let calls = 0;
+  const oidc = { adminConfigured: false, async check() { if (++calls === 1) throw new Error('confidential'); } };
+  const { send, token } = await start(ctx, { origin: httpsOrigin, oidc });
+  assert.equal((await post(send, 'setup/check', { token: 'invalid' })).status, 403);
+  assert.equal(calls, 0);
+  assert.deepEqual((await post(send, 'setup/check', { token })).body, { oidc: 'unavailable' });
+  assert.deepEqual((await post(send, 'setup/check', { token })).body, { oidc: 'observer' });
+  const body = { token, ...activationData };
+  assert.equal((await post(send, 'setup', { ...body, authMode: 'bad' })).status, 400);
+  assert.equal((await post(send, 'setup', { ...body, authMode: 'oidc' })).status, 503);
+  assert.equal((await post(send, 'setup', { ...body, authMode: 'hybrid' })).body.authenticated, true);
+  assert.equal((await post(send, 'setup/check', { token })).status, 409);
+  assert.equal((await send('/api/session', { method: 'GET' })).body.oidcEnabled, true);
+  assert.equal((await post(send, 'login', activationData)).status, 200);
+});
+
+test('installation : choix local conservé même avec un fournisseur configuré', async ctx => {
+  const { send, token } = await start(ctx, { origin: httpsOrigin, oidc: { check: () => assert.fail() } });
+  assert.equal((await post(send, 'setup', { token, ...activationData, authMode: 'local' })).status, 200);
+  assert.equal((await send('/api/oidc/start', { method: 'GET' })).status, 404);
+  assert.equal((await post(send, 'login', activationData)).status, 200);
+});
+
+test('installation : OIDC seul, reprise après redémarrage, secours local temporaire sans rouvrir le bootstrap', async ctx => {
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-recovery-'));
+  ctx.after(() => rm(directory, { recursive: true, force: true }));
+  const options = { directory, origin: httpsOrigin, oidc: { adminConfigured: true, async check() {} } };
+  const { send, token } = await start(ctx, options);
+  const body = { token, ...activationData, authMode: 'oidc' };
+  const created = await post(send, 'setup', body);
+  assert.deepEqual(created.body, { authenticated: false });
+  assert.match(created.headers['set-cookie'][0], /Max-Age=0/);
+  assert.equal((await post(send, 'login', activationData)).status, 403);
+  assert.throws(() => createFabCore({ directory, origin: httpsOrigin }), /FABCORE_RECOVERY/);
+  const code = 'x'.repeat(40);
+  const recovery = await start(ctx, { directory, origin: httpsOrigin, accountAuth: loadAccountAuth(undefined, code) });
+  assert.equal((await post(recovery.send, 'setup', body)).status, 409);
+  assert.equal((await post(recovery.send, 'login', activationData)).status, 401);
+  const login = await post(recovery.send, 'login', { ...activationData, code });
+  assert.equal((await post(recovery.send, 'login', { ...activationData, code })).status, 401);
+  assert.equal(login.status, 200);
+  const observer = { ...activationData, username: 'reader' };
+  assert.equal((await recovery.send('/api/observers', { requestOrigin: httpsOrigin, body: observer, cookie: cookieOf(login) })).status, 201);
+  assert.equal((await post(recovery.send, 'login', observer)).status, 401);
+  const restored = await start(ctx, options);
+  assert.equal((await restored.send('/api/session', { method: 'GET' })).body.oidcOnly, true);
+  assert.equal((await post(restored.send, 'login', activationData)).status, 403);
+});
+
+test('hybride : les identifiants seuls ne contournent ni TOTP ni OIDC, même par POST direct', async ctx => {
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-policy-'));
+  ctx.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, 'accounts.json');
+  const secret = new Secret({ size: 20 });
+  await writeFile(file, JSON.stringify({ admin: { totp: secret.base32 }, federated: 'oidc' }), { mode: 0o600 });
+  const accountAuth = loadAccountAuth(file);
+  const oidc = { adminConfigured: true, async check() {} };
+  const { send, token } = await start(ctx, { origin: httpsOrigin, oidc, accountAuth });
+  assert.deepEqual((await post(send, 'setup/check', { token })).body, { oidc: 'ready', totp: true, requiresOidc: true });
+  for (const authMode of ['local', 'oidc']) {
+    assert.ok((await post(send, 'setup', { ...activationData, token, authMode })).status >= 400);
+  }
+  const created = await post(send, 'setup', { ...activationData, token, authMode: 'hybrid' });
+  assert.equal(created.body.authenticated, false);
+  assert.equal((await send('/api/session', { method: 'GET' })).body.secondFactor, 'totp');
+  const denied = async body => {
+    const response = await post(send, 'login', body);
+    assert.deepEqual(response.body, { error: 'credentials' });
+    assert.equal(response.status, 401);
+    assert.equal(response.headers['set-cookie'], undefined);
+  };
+  await denied(activationData);
+  await denied({ ...activationData, code: 'invalid' });
+  const code = new TOTP({ secret }).generate();
+  const valid = { ...activationData, code };
+  const login = await post(send, 'login', valid);
+  assert.equal(login.status, 200);
+  await denied(valid);
+  for (const username of ['federated', 'local']) {
+    const body = { ...activationData, username };
+    assert.equal((await send('/api/observers', { requestOrigin: httpsOrigin, body, cookie: cookieOf(login) })).status, 201);
+    if (username === 'federated') {
+      await denied(body);
+      await denied({ ...body, code });
+    } else assert.equal((await post(send, 'login', body)).status, 200);
+  }
+  await chmod(file, 0o644);
+  assert.throws(() => loadAccountAuth(file), /FABCORE_ACCOUNT_AUTH_FILE/);
+  await chmod(file, 0o600);
+  await writeFile(file, '{"admin":{"totp":"invalid"}}');
+  assert.throws(() => loadAccountAuth(file), /FABCORE_ACCOUNT_AUTH_FILE/);
 });

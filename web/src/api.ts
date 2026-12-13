@@ -226,13 +226,26 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
     },
-    setup(token: string, username: string, password: string) { return request('setup', { token, username, password }); },
+    async checkSetup(token: string) {
+      const result = await request('setup/check', { token }, undefined, 12000);
+      if (result && typeof result === 'object' && 'oidc' in result) {
+        const value = result.oidc;
+        if (value === 'ready' || value === 'observer' || value === 'disabled' || value === 'unavailable') return {
+          status: value, totp: 'totp' in result && result.totp === true,
+          requiresOidc: 'requiresOidc' in result && result.requiresOidc === true,
+        };
+      }
+      throw new ApiError('response', 502);
+    },
+    setup(token: string, username: string, password: string, authMode: string) {
+      return request('setup', { token, username, password, authMode }, undefined, 12000);
+    },
     async version(signal?: AbortSignal): Promise<VersionStatus> {
       const value = await request('version', undefined, signal, 15000);
       if (!value || typeof value !== 'object' || !('updateAvailable' in value) || typeof value.updateAvailable !== 'boolean') throw new ApiError('response', 502);
       return value as VersionStatus;
     },
-    login(username: string, password: string) { return request('login', { username, password }); },
+    login(username: string, password: string, code?: string) { return request('login', { username, password, code }); },
     logout() { return request('logout', {}); },
   };
 }

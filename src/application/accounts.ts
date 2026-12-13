@@ -27,24 +27,29 @@ export function createAccountService({ store, persist, activation, now = () => D
   const requireUninstalled = () => {
     if (store.state.admin) throw new ServiceError(409, 'installed');
   };
+  function verifyActivation(data: Input) {
+    requireUninstalled();
+    if (!activation || activation.expires <= now()) throw new ServiceError(410, 'expired');
+    if (!timingSafeEqual(digest(field(data, 'token', 128).trim()), activation.hash)) throw new ServiceError(403, 'token');
+    return activation;
+  }
   return {
+    verifyActivation,
     installed: () => Boolean(store.state.admin),
     /** Création de l'administrateur avec le jeton affiché au premier démarrage. */
-    async setup(data: Input): Promise<{ username: string; role: 'admin' }> {
-      requireUninstalled();
+    async setup(data: Input, mode?: FabCoreState['authMode']): Promise<{ username: string; role: 'admin' }> {
+      const ticket = verifyActivation(data);
       const { username, password } = credentials(data);
-      if (!activation || activation.expires <= now()) throw new ServiceError(410, 'expired');
-      if (!timingSafeEqual(digest(field(data, 'token', 128).trim()), activation.hash)) throw new ServiceError(403, 'token');
       if (username.length < 3 || password.length < 12) throw new ServiceError(400, 'credentials');
       // Garder le verrou jusqu'à l'écriture durable, même avec un magasin asynchrone.
       while (pendingSetup) await pendingSetup.catch(() => {});
       requireUninstalled();
-      if (activation.expires <= now()) throw new ServiceError(410, 'expired');
+      if (ticket.expires <= now()) throw new ServiceError(410, 'expired');
       pendingSetup = (async () => {
         const created = await account(password);
         requireUninstalled();
-        if (activation.expires <= now()) throw new ServiceError(410, 'expired');
-        await persist({ ...store.state, admin: { username, ...created } });
+        if (ticket.expires <= now()) throw new ServiceError(410, 'expired');
+        await persist({ ...store.state, ...(mode ? { authMode: mode } : {}), admin: { username, ...created } });
       })();
       try {
         await pendingSetup;
