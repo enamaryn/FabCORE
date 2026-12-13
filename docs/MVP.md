@@ -97,18 +97,19 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 ## MVP-03 · Installation, mise à jour et administration
 
-En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la récupération locale d’accès restent à développer (MVP-03.2).
+En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la réinitialisation locale du mot de passe restent à développer (MVP-03.2).
 
 ### MVP-03.1 · État de la première installation
 
 - [x] Protéger la création du premier administrateur contre les activations concurrentes et refuser une nouvelle activation après installation ([#167](https://github.com/enamaryn/FabCORE/pull/167)).
-- [x] Tester la reprise après échec de stockage, le rejet de l’ancien jeton après redémarrage simulé et la connexion de l’administrateur local. Les deux [tests du service](../src/application/bootstrap.test.ts) ont réussi sous Node 24 selon la PR. La suite historique était bloquée localement par l’absence de `typebox`.
-- [ ] Vérifier le parcours complet dans le navigateur et la réponse HTTP `409 installed` après installation. Tester la reprise après interruption de l’assistant à chaque étape.
-- [ ] Compléter les modes OIDC et hybride, la récupération d’accès et les tests des services dans l’assistant.
+- [x] Tester la reprise après échec de stockage, le rejet de l’ancien jeton après redémarrage simulé et la connexion de l’administrateur local. Les deux [tests du service](../src/application/bootstrap.test.ts) ont réussi sous Node 24 selon la PR. Les dépendances ont été installées pour la reprise du jalon.
+- [x] Vérifier la reprise après rechargement dans Chromium et le refus HTTP `409 installed` après installation.
+- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate.
+- [x] Intégrer le choix local, hybride ou OIDC, les [règles TOTP et OIDC par compte](../poc/README.md#règles-par-identifiant), le secours administrateur avec code distinct, le contrôle du fournisseur et le passage aux tests SMTP et ntfy.
 
 ### Périmètre du jalon
 
-- [ ] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.
+- [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.
 - [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale, diagnostic.
 - [ ] MVP-03.3 Sauvegarde et restauration.
 - [ ] MVP-03.4 Mise à jour avec migrations et procédure de retour arrière documentée.

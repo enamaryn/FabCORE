@@ -68,6 +68,7 @@ test('OIDC valide PKCE, nonce, signature, session navigateur et groupes', async 
     assert.match(flow.cookie, /Secure; HttpOnly; SameSite=Lax/);
     return { query: new URLSearchParams({ code: 'test-code', state: start.get('state') }), cookie: flow.cookie.split(';')[0] };
   }
+  await oidc.check();
   const first = await begin();
   assert.equal(await oidc.complete(first.query, ''), null);
   assert.equal(tokenCalls, 0);

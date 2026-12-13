@@ -68,7 +68,23 @@
       "mismatch": "Passwords do not match.",
       "rate": "Too many attempts: wait a minute.",
       "storage-unavailable": "Storage unavailable: activation not saved.",
-      "network": "FabCore server unreachable."
+      "network": "FabCore server unreachable.",
+      "oidc-unavailable": "OIDC unavailable. Retry or choose a local account."
+    },
+    "notifications": "Open SMTP and ntfy tests after sign-in",
+    "totp": "Accounts protected by 2FA must provide their authenticator code after activation.",
+    "verify": "Check token and services",
+    "mode": "Sign-in mode",
+    "local": "Local account",
+    "hybrid": "Hybrid · local account and OIDC",
+    "oidc": "OIDC only",
+    "recovery": "Keep your local recovery credentials. Sign in via OIDC after setup. If the provider fails, the server operator can enable recovery with an extra recovery code.",
+    "resume": "Enter the token again to resume. Passwords are never saved.",
+    "provider": {
+      "ready": "OIDC discovery succeeded. Check your admin group membership before choosing OIDC only.",
+      "disabled": "OIDC is not configured or HTTPS is unavailable.",
+      "observer": "No OIDC admin group. Keep local access.",
+      "unavailable": "OIDC unavailable. Retry or choose a local account."
     }
   }
 }
