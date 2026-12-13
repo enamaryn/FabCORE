@@ -47,28 +47,28 @@ En cours. Décisions acquises synthétisées dans le [bilan](POC-BILAN.md) ; cho
 
 En cours. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stockage PostgreSQL avec import JSON et les événements SSE sont intégrés. La recette de la candidate doit encore confirmer la restauration et le retour arrière sur l’installation cible.
 
-- [ ] MVP-01.0 Migration vers TypeScript :
+- [x] MVP-01.0 Migration vers TypeScript :
   - [x] Outillage : Node.js LTS, `tsconfig` strict, lint, formatage limité aux fichiers migrés.
   - [x] Types partagés : machine, télémétrie, capacités, événements, erreurs.
-  - [ ] Connecteurs du POC migrés un par un, tests existants conservés et verts.
-  - [ ] Serveur HTTP et routes migrés, comportement inchangé.
+  - [x] Connecteurs du POC migrés un par un, tests existants conservés et verts (`connectors/`, MIG-02).
+  - [x] Serveur HTTP et routes migrés, comportement inchangé (Fastify, #115). Une partie des gestionnaires reste en JavaScript dans `poc/server.mjs`.
 - [ ] MVP-01.1 Structure du monolithe modulaire : présentation, authentification, utilisateurs, registre des machines, connecteurs, commandes, télémétrie, événements, notifications, fichiers, administration.
-- [ ] MVP-01.2 Persistance et migrations versionnées, avec migration des installations POC.
-- [ ] MVP-01.3 API REST documentée (OpenAPI).
-- [ ] MVP-01.4 Temps réel (SSE ou WebSocket) sécurisé.
+- [x] MVP-01.2 Persistance et migrations versionnées, avec migration des installations POC (PostgreSQL, `fabcore import`, MIG-04). Bascule d’une installation réelle à faire en recette.
+- [x] MVP-01.3 API REST documentée (OpenAPI), contrôlée en CI.
+- [x] MVP-01.4 Temps réel (SSE ou WebSocket) sécurisé (`/api/events` réservé aux sessions, MIG-05).
 - [ ] MVP-01.5 Isolation des connecteurs : délais, reconnexions et erreurs indépendants par machine.
-- [ ] MVP-01.6 i18n centralisée FR/EN : catalogues de traductions, dates et unités localisées, test de complétude.
-- [ ] MVP-01.7 Application React : design system en tokens repris de [design/](../design/README.md), composants de base, thèmes sombre, clair et système, préférence par utilisateur.
-- [ ] MVP-01.8 Intégration continue : tests, lint, typecheck et vérification des licences à chaque PR.
+- [x] MVP-01.6 i18n centralisée FR/EN : catalogues de traductions, dates et unités localisées, test de complétude (ICU, `web/test/components.test.mjs`).
+- [ ] MVP-01.7 Application React : design system en tokens repris de [design/](../design/README.md), composants de base, thèmes sombre, clair et système, préférence par utilisateur. Fait sauf la préférence par utilisateur, aujourd’hui enregistrée dans le navigateur.
+- [x] MVP-01.8 Intégration continue : tests, lint, typecheck et vérification des licences à chaque PR (Node 24 et 26, PostgreSQL 16).
 
 ## MVP-02 · Interface complète de la maquette UX/UI
 
-En cours. Les parcours machine, console, comptes cloud et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md).
+En cours. Les parcours machine, console, comptes cloud et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md). Au 13 décembre 2026, les écrans parc, fiche, fichiers, visualiseur, historique, notifications, accès et diagnostics existent en React, mais leurs états n’ont pas encore été revus un par un face à la maquette : les cases MVP-02.x restent ouvertes jusqu’à cette revue.
 
 Objectif de couverture des écrans, états et parcours du [prototype](../design/prototype.html) ([revue](../design/README.md)), reliés aux données réelles, en respectant les [règles produit et interface](PRODUCT.md). Chaque écran est livré quand sa fonction serveur existe (étapes suivantes). En attendant, il affiche clairement que la fonction n’est pas disponible, sans donnée fictive présentée comme réelle. Chaque écran est vérifié en FR/EN, en thème sombre et clair, sur desktop, tablette et mobile.
 
 - [ ] MVP-02.1 Navigation : barre latérale desktop, barre mobile (Atelier, Machines, Alertes, Plus), page « Plus ».
-- [ ] MVP-02.2 Connexion : compte local et Pocket ID / OIDC.
+- [x] MVP-02.2 Connexion : compte local et Pocket ID / OIDC, avec second facteur (MVP-03.1). Essai avec le Pocket ID réel à faire en recette.
 - [ ] MVP-02.3 Assistant d’installation en huit étapes (Activation, Administrateur, Connexion, Notifications, SMTP, Découverte, Machines, Vérification) :
   - [ ] États du jeton : saisie, expiré, refusé.
   - [ ] Pocket ID / OIDC, ntfy intégré ou externe, SMTP avec authentification.
@@ -125,7 +125,7 @@ Reste à faire pour clore le jalon :
 
 - [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, 2FA personnel avec codes de récupération, tests des services et verrouillage du bootstrap. Fusionné ; recette à faire.
 - [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale, diagnostic.
-- [ ] MVP-03.3 Sauvegarde et restauration.
+- [x] MVP-03.3 Sauvegarde et restauration (`fabcore backup`, `fabcore restore`, contrôle `--check`, tests JSON et PostgreSQL). Retour arrière à prouver en recette.
 - [ ] MVP-03.4 Mise à jour avec migrations et procédure de retour arrière documentée.
 - [ ] MVP-03.5 Healthchecks, journaux et diagnostics système.
 - [ ] MVP-03.6 HTTPS derrière reverse proxy (dont Zoraxy) documenté.
