@@ -8,20 +8,24 @@
       "connectors/elegoo/src/upload.ts",
       "poc/elegoo.mjs",
       "poc/elegoo-files.mjs",
-      "poc/connectors.mjs"
+      "poc/connectors.mjs",
+      "poc/camera.mjs"
     ],
     "symbols": [
       "createCC2Services",
       "createCC2Files",
       "createElegooMonitor",
       "createElegooFiles",
-      "createElegooFileServices"
+      "createElegooFileServices",
+      "cameraURL",
+      "streamCamera"
     ],
     "tests": [
       "connectors/elegoo/test/monitor.test.ts",
       "poc/cc2-native-files.test.mjs",
       "poc/elegoo.test.mjs",
-      "poc/cc2-light-fan.test.mjs"
+      "poc/cc2-light-fan.test.mjs",
+      "poc/cc2-error-diagnostics.test.mjs"
     ],
     "docs": [
       "docs/protocols/ELEGOO-LAN.md"
@@ -426,17 +430,21 @@
       "poc/machine-logs.mjs",
       "poc/diagnostics.mjs",
       "poc/cloud-accounts.mjs",
-      "connectors/bambu/src/cloud-http.ts"
+      "connectors/bambu/src/cloud-http.ts",
+      "poc/camera.mjs"
     ],
     "symbols": [
       "createMachineLogs",
       "instrumentConnector",
       "safeCloudPayload",
-      "levelOf"
+      "levelOf",
+      "cameraInterruptedDetails"
     ],
     "tests": [
       "poc/machine-logs.test.mjs",
-      "poc/cloud-accounts.test.mjs"
+      "poc/cloud-accounts.test.mjs",
+      "poc/cc2-error-diagnostics.test.mjs",
+      "poc/correlation-http.test.mjs"
     ],
     "docs": [
       "poc/README.md"

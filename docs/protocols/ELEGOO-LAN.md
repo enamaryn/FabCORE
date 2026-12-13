@@ -117,3 +117,22 @@ Sources : notes de protocole [pycentauri](https://github.com/bjan/pycentauri) (m
 ## Contrôles CC1 par SDCP · ajout du 23 novembre 2026
 
 Cmd `403`, une seule clé par commande, formes exactes publiées par pycentauri (une forme inattendue peut faire planter le démon `app`) : `{"TempTargetNozzle": n}`, `{"TempTargetHotbed": n}`, `{"LightStatus": {"SecondLight": 0|1}}`, `{"TargetFanSpeed": {"ModelFan"|"AuxiliaryFan"|"BoxFan": 0-100}}`. Autorisé quand `PrintInfo.Status` vaut 0, 6, 8, 9 ou 13 ; plafonds 260 °C buse, 100 °C plateau. Succès seulement quand l’état relu (`TempTargetNozzle`, `LightStatus`, `CurrentFanSpeed`) correspond : une relecture par seconde, six au plus, chacune sur une connexion SDCP ; deux secondes minimum entre deux contrôles. Origine et déplacements (Cmd 401/402) non retenus. **Recette matérielle à faire**.
+
+## Diagnostic caméra après mise à jour firmware
+
+La caméra CC2 reste un flux HTTP MJPEG local sur le port 8080, chemin `/video`. Le contrôle du type MIME accepte les paramètres supplémentaires d’un en-tête MJPEG valide (par exemple `charset=utf-8` avant ou après `boundary`) et transmet un en-tête normalisé au relais. La frontière doit toujours être présente, bornée et validée ; une page HTML/JSON ou une redirection n’est pas relayée comme vidéo. Aucun endpoint de remplacement ni code LAN ajouté à la caméra sans preuve constructeur.
+
+Les refus de la réponse caméra sont maintenant distingués dans le journal machine :
+
+| Détails | Interprétation |
+| --- | --- |
+| `phase=opening`, `causeCode=ECONNREFUSED` ou `ETIMEDOUT` | Échec de connexion, sans réponse HTTP qualifiée |
+| `phase=http-response`, `status=401/403/404/503`, `outcome=camera-http-status` | Réponse HTTP reçue mais refusée ; aucun suivi de redirection |
+| `phase=http-response`, `status=200`, `outcome=camera-content-type` | En-tête absent, incompatible ou frontière invalide |
+| `phase=reading`, `causeCode=ECONNRESET` | Connexion interrompue pendant la lecture du flux |
+
+`beforeFirstFrame` distingue l’échec avant toute image d’une interruption après réception. Les corps de réponse, les en-têtes bruts, les URL de redirection et les messages d’exception ne sont pas ajoutés aux journaux. Les identifiants de requête restent conservés.
+
+Recette en lecture seule : relever la version FabCore installée et le firmware exact de chaque CC2, ouvrir un aperçu caméra, puis consulter l’événement `interrupted` corrélé dans le journal machine. Comparer les phases et codes entre les deux machines. Pour les fichiers, utiliser les événements `files.download` existants (`phase=fetch` avec cause réseau ou `phase=http-response` avec statut HTTP). Aucun changement d’adresse, de token ou de firmware n’est justifié par le seul message générique « flux interrompu ».
+
+Ce correctif couvre un rejet reproductible d’en-têtes MJPEG valides et complète le diagnostic. Il ne prouve pas que le firmware de la CC2 CANVAS en panne produit cet en-tête ; la validation sur matériel et les logs serveur actuels restent nécessaires.

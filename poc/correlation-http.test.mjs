@@ -68,6 +68,8 @@ test('CC2 : erreurs caméra et téléchargement corrélées depuis les routes HT
   const secretUrl = 'http://192.168.1.60/download?X-Token=' + encoded;
   const cause = code => Object.assign(new Error(accessCode + ' ' + secretUrl), { code });
   let cameraOpening = true;
+  let cameraStatus = 200;
+  let cameraType = 'multipart/x-mixed-replace; boundary=frame';
   let downloadStatus;
   const { send, cookie, id } = await start(ctx, {
     readCC2: async () => ({ status: 'ready', serial: 'CC2TEST01' }),
@@ -79,8 +81,8 @@ test('CC2 : erreurs caméra et téléchargement corrélées depuis les routes HT
         await setImmediate();
         throw cause('ECONNRESET');
       })());
-      upstream.statusCode = 200;
-      upstream.headers = { 'content-type': 'multipart/x-mixed-replace; boundary=frame' };
+      upstream.statusCode = cameraStatus;
+      upstream.headers = { 'content-type': cameraType };
       return upstream;
     },
     async fetchFiles(url) {
@@ -97,6 +99,13 @@ test('CC2 : erreurs caméra et téléchargement corrélées depuis les routes HT
   cameraOpening = false;
   const reading = await call('camera/preview', 'cc2-http-reading');
   assert.deepEqual([reading.status, reading.json], [502, { error: 'camera-unavailable' }]);
+  cameraStatus = 503;
+  const httpFailure = await call('camera', 'cc2-camera-http-status');
+  assert.deepEqual([httpFailure.status, httpFailure.json], [502, { error: 'camera-unavailable' }]);
+  cameraStatus = 200;
+  cameraType = 'text/html; token=' + accessCode;
+  const contentFailure = await call('camera', 'cc2-camera-content-type');
+  assert.deepEqual([contentFailure.status, contentFailure.json], [502, { error: 'camera-unavailable' }]);
   const rejected = await call('file?path=demo.gcode&download=1', 'cc2-http-fetch');
   assert.deepEqual([rejected.status, rejected.json], [502, { error: 'files-unavailable' }]);
   downloadStatus = 404;
@@ -107,6 +116,8 @@ test('CC2 : erreurs caméra et téléchargement corrélées depuis les routes HT
   for (const [requestId, event, details] of [
     ['cc2-http-opening', 'interrupted', { phase: 'opening', causeCode: 'ECONNREFUSED', beforeFirstFrame: true }],
     ['cc2-http-reading', 'interrupted', { phase: 'reading', causeCode: 'ECONNRESET', beforeFirstFrame: true }],
+    ['cc2-camera-http-status', 'interrupted', { phase: 'http-response', status: 503, outcome: 'camera-http-status', beforeFirstFrame: true }],
+    ['cc2-camera-content-type', 'interrupted', { phase: 'http-response', status: 200, outcome: 'camera-content-type', beforeFirstFrame: true }],
     ['cc2-http-fetch', 'operation-error', { phase: 'fetch', causeCode: 'UND_ERR_SOCKET' }],
     ['cc2-http-status', 'operation-error', { phase: 'http-response', status: 404 }],
   ]) {
