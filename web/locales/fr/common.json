@@ -26,7 +26,8 @@
     "notifications": "Notifications",
     "observer": "Ajouter un observateur",
     "projects": "Projets",
-    "production": "Production"
+    "production": "Production",
+    "setup": "Assistant d’installation"
   },
   "languageName": {
     "fr": "Français",

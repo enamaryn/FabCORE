@@ -26,6 +26,14 @@ export function NotificationsPage({ api }: { api: Api }) {
   </div>;
 }
 
+/** Un seul canal, chargé à part : étapes Notifications et SMTP de l'assistant d'installation. */
+export function NotificationChannel({ api, channel }: { api: Api; channel: 'ntfy' | 'smtp' }) {
+  const { t } = useTranslation('notifications');
+  const settings = useQuery({ queryKey: ['notifications'], queryFn: ({ signal }) => api.notifications(signal), staleTime: Infinity });
+  if (!settings.data) return settings.isError ? <div className="stack"><p className="error" role="alert">{t('loadFailed')}</p><button type="button" onClick={() => { void settings.refetch(); }}>{t('retry')}</button></div> : <p role="status">{t('loading')}</p>;
+  return <ChannelForm channel={channel} api={api} view={settings.data} />;
+}
+
 function ChannelForm({ channel, api, view }: { channel: 'ntfy' | 'smtp'; api: Api; view: NotificationView }) {
   const { t } = useTranslation('notifications');
   const client = useQueryClient();

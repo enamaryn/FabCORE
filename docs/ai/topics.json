@@ -975,5 +975,35 @@
     "docs": [
       "docs/MIG-06-PARITY.md"
     ]
+  },
+  {
+    "id": "setup-wizard",
+    "title": "Assistant de première installation en huit étapes (MVP-02.3)",
+    "files": [
+      "web/src/components/setup/SetupWizard.tsx",
+      "web/src/App.tsx",
+      "src/application/accounts.ts",
+      "src/http/routes/accounts.ts",
+      "web/src/components/machines/AddMachinePage.tsx",
+      "web/src/components/admin/NotificationsPage.tsx"
+    ],
+    "symbols": [
+      "SetupInstall",
+      "SetupContinue",
+      "pendingSetupStep",
+      "createAccountService",
+      "DeviceScan",
+      "NotificationChannel"
+    ],
+    "tests": [
+      "web/test/setup-wizard.test.mjs",
+      "src/application/bootstrap.test.ts",
+      "poc/write-routes.test.mjs"
+    ],
+    "docs": [
+      "poc/README.md",
+      "docs/MVP.md",
+      "docs/MVP-RECETTE.md"
+    ]
   }
 ]

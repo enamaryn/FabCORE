@@ -71,7 +71,6 @@
       "network": "FabCore server unreachable.",
       "oidc-unavailable": "OIDC unavailable. Retry or choose a local account."
     },
-    "notifications": "Open SMTP and ntfy tests after sign-in",
     "totp": "Accounts protected by 2FA must provide their authenticator code after activation.",
     "verify": "Check token and services",
     "mode": "Sign-in mode",
@@ -85,6 +84,59 @@
       "disabled": "OIDC is not configured or HTTPS is unavailable.",
       "observer": "No OIDC admin group. Keep local access.",
       "unavailable": "OIDC unavailable. Retry or choose a local account."
+    },
+    "progress": "Setup progress",
+    "steps": {
+      "activation": "Activation",
+      "admin": "Administrator",
+      "signin": "Sign-in",
+      "notifications": "Notifications",
+      "smtp": "SMTP",
+      "discovery": "Discovery",
+      "machines": "Machines",
+      "review": "Review"
+    },
+    "stepTitle": "{current}/{total} · {name}",
+    "adminHelp": "Create the local administrator account. It remains your recovery access, even with OIDC. Keep its credentials somewhere safe.",
+    "modeHelp": {
+      "local": "Sign in with username and password, with optional 2FA per account.",
+      "hybrid": "Pocket ID / OIDC is offered first. Local accounts remain available under “Other sign-in options”.",
+      "oidc": "OIDC sign-in only. The local account is only used for recovery by the server owner.",
+      "none": "No mode available: check the server’s OIDC configuration."
+    },
+    "lockNotice": "Creating the administrator locks the setup: the activation token can no longer be used.",
+    "back": "Back",
+    "next": "Continue",
+    "working": "Please wait…",
+    "continueIntro": "FabCore is activated. The next steps are optional: skip them and come back later from the Account menu.",
+    "intro": {
+      "notifications": "Choose how to receive alerts on your phone with ntfy. Save, then send a test message if you wish.",
+      "smtp": "Set up e-mail delivery, with authentication if your server requires it. Save, then test.",
+      "discovery": "Search the local network for machines. Pick the ones to add.",
+      "machines": "Give each machine a distinct name, especially two identical models, test the connection and save. You can also add a machine manually.",
+      "review": "Check the state saved on the server before opening the workshop."
+    },
+    "added": "Machines added during setup",
+    "scanAgain": "Search for more machines",
+    "later": "Finish later",
+    "finish": "Finish and open the workshop",
+    "loadFailed": "Connector catalog unavailable. Try again.",
+    "review": {
+      "unknown": "Unavailable",
+      "lock": "Setup",
+      "locked": "Locked, activation token disabled",
+      "admin": "Signed-in administrator",
+      "mode": "Sign-in mode",
+      "ntfy": {
+        "off": "Off",
+        "internal": "Built-in server",
+        "external": "External server"
+      },
+      "on": "On",
+      "off": "Off",
+      "machines": "{count, plural, =0 {No machines} one {# machine} other {# machines}}",
+      "security": "Protect your account with 2FA and its recovery codes:",
+      "securityLink": "Security · 2FA"
     }
   }
 }
