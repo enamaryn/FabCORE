@@ -107,6 +107,12 @@ En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauratio
 - [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate.
 - [x] Intégrer le choix local, hybride ou OIDC, les [règles TOTP et OIDC par compte](../poc/README.md#règles-par-identifiant), le secours administrateur avec code distinct, le contrôle du fournisseur et le passage aux tests SMTP et ntfy.
 
+- [x] Activer le [2FA personnel par QR code](../poc/README.md#activer-le-2fa-par-qr-code) depuis le menu Compte, avec vérification du mot de passe et du premier code TOTP.
+
+- [x] [Changer de téléphone ou désactiver le 2FA](../poc/README.md#changer-de-téléphone-ou-désactiver-le-2fa) avec le mot de passe et un code du facteur actuel.
+
+- [x] [Codes de récupération à usage unique](../poc/README.md#codes-de-récupération-2fa) émis à l’activation et au changement de téléphone, stockés en empreintes, utilisables à la connexion et pour remplacer le téléphone, avec compteur et régénération.
+
 ### Périmètre du jalon
 
 - [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.

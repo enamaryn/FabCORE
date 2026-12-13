@@ -226,6 +226,20 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
     },
+    async enrollment(action: 'status' | 'begin' | 'confirm' | 'cancel' | 'replace' | 'disable' | 'codes', fields: { password?: string; code?: string } = {}) {
+      const result = await request('account/totp', { action, ...fields });
+      if (result && typeof result === 'object') {
+        if ('active' in result && typeof result.active === 'boolean') {
+          const remaining = 'remaining' in result && typeof result.remaining === 'number' ? result.remaining : undefined;
+          const codes = 'recoveryCodes' in result && Array.isArray(result.recoveryCodes) && result.recoveryCodes.every(code => typeof code === 'string')
+            ? result.recoveryCodes as string[] : undefined;
+          return { active: result.active, remaining, recoveryCodes: codes };
+        }
+        if ((action === 'begin' || action === 'replace') && 'uri' in result && typeof result.uri === 'string' && result.uri.startsWith('otpauth://totp/') &&
+            'expires' in result && typeof result.expires === 'number') return { uri: result.uri, expires: result.expires };
+      }
+      throw new ApiError('response', 502);
+    },
     async checkSetup(token: string) {
       const result = await request('setup/check', { token }, undefined, 12000);
       if (result && typeof result === 'object' && 'oidc' in result) {

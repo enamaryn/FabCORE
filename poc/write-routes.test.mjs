@@ -1,12 +1,12 @@
 // Parité des écritures comptes/notifications : ordre des refus, codes et en-têtes, contre le vrai serveur.
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdtemp, rm, writeFile, chmod } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, chmod, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { loadAccountAuth } from '../src/config/account-auth.ts';
-import { TOTP, Secret } from 'otpauth';
+import { TOTP, Secret, URI } from 'otpauth';
 import { createFabCore } from './server.mjs';
 
 const origin = 'http://fabcore.test';
@@ -197,4 +197,113 @@ test('hybride : les identifiants seuls ne contournent ni TOTP ni OIDC, même par
   await chmod(file, 0o600);
   await writeFile(file, '{"admin":{"totp":"invalid"}}');
   assert.throws(() => loadAccountAuth(file), /FABCORE_ACCOUNT_AUTH_FILE/);
+});
+
+test('2FA personnel : session, confirmation, révocation, chiffrement et reconnexion après redémarrage', async ctx => {
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-qr-'));
+  ctx.after(() => rm(directory, { recursive: true, force: true }));
+  const { send, token } = await start(ctx, { directory });
+  const path = '/api/account/totp';
+  const first = cookieOf(await send('/api/setup', { body: { token, ...activationData } }));
+  const second = cookieOf(await send('/api/login', { body: activationData }));
+  const action = (data, cookie = first) => send(path, { cookie, body: data });
+  const begin = { action: 'begin', password: activationData.password };
+  assert.equal((await send(path, { body: begin })).status, 401);
+  assert.equal((await send(path, { cookie: first, body: begin, requestOrigin: 'https://other.test' })).status, 403);
+  assert.equal((await action({ ...begin, password: 'bad' })).status, 403);
+  assert.equal((await action({ action: 'status' })).body.active, false);
+  const qr = await action({ ...begin, username: 'other' });
+  assert.equal(qr.headers['cache-control'], 'no-store');
+  const otp = URI.parse(qr.body.uri);
+  assert.equal(otp.issuer, 'FabCore');
+  assert.equal(otp.label, activationData.username);
+  const confirm = { action: 'confirm', code: otp.generate({ timestamp: Date.now() - 30000 }) };
+  assert.equal((await action(confirm, second)).status, 410);
+  assert.equal((await action({ ...confirm, code: 'bad' })).status, 400);
+  assert.equal((await action({ action: 'status' })).body.active, false);
+  const confirmed = (await action(confirm)).body;
+  assert.equal(confirmed.active, true);
+  assert.equal(confirmed.remaining, 10);
+  assert.equal(confirmed.recoveryCodes.length, 10);
+  assert.deepEqual((await action({ action: 'status' })).body, { active: true, remaining: 10 });
+  assert.equal((await action({ action: 'status' }, second)).status, 401);
+  assert.equal((await action(begin)).status, 409);
+  const saved = await readFile(join(directory, 'state.json'), 'utf8');
+  assert.ok(!saved.includes(otp.secret.base32));
+  for (const code of confirmed.recoveryCodes) assert.ok(!saved.includes(code));
+  assert.equal((await stat(join(directory, 'totp.key'))).mode & 0o777, 0o600);
+  const restarted = await start(ctx, { directory });
+  const login = code => restarted.send('/api/login', { body: { ...activationData, code } });
+  assert.equal((await login()).status, 401);
+  assert.equal((await login(confirm.code)).status, 401);
+  const fresh = otp.generate();
+  assert.equal((await login(fresh)).status, 200);
+  assert.equal((await login(fresh)).status, 401);
+  await rm(join(directory, 'totp.key'));
+  assert.equal((await login(otp.generate({ timestamp: Date.now() + 30000 }))).status, 401);
+});
+
+test('2FA : un observateur peut préparer puis annuler son propre QR sans modifier son accès', async ctx => {
+  const { send, token } = await start(ctx);
+  const admin = cookieOf(await send('/api/setup', { body: { token, ...activationData } }));
+  const observer = { ...activationData, username: 'reader' };
+  await send('/api/observers', { cookie: admin, body: observer });
+  const cookie = cookieOf(await send('/api/login', { body: observer }));
+  const run = action => send('/api/account/totp', { cookie, body: { action, ...activationData } });
+  assert.equal(URI.parse((await run('begin')).body.uri).label, 'reader');
+  assert.deepEqual((await run('cancel')).body, { active: false });
+  assert.equal((await run('confirm')).status, 410);
+  assert.equal((await send('/api/login', { body: observer })).status, 200);
+});
+
+test('2FA personnel : changement et désactivation exigent le mot de passe et le facteur actuel', async ctx => {
+  const { send, token } = await start(ctx);
+  const cookie = cookieOf(await send('/api/setup', { body: { token, ...activationData } }));
+  const call = (action, code, password = activationData.password) =>
+    send('/api/account/totp', { cookie, body: { action, password, code } });
+  const old = URI.parse((await call('begin')).body.uri);
+  const previous = factor => factor.generate({ timestamp: Date.now() - 30000 });
+  assert.equal((await call('confirm', previous(old))).status, 200);
+  assert.equal((await call('disable', old.generate(), 'wrong')).status, 403);
+  assert.equal((await call('replace')).status, 400);
+  const next = URI.parse((await call('replace', old.generate())).body.uri);
+  assert.equal((await send('/api/login', { body: activationData })).status, 401);
+  assert.equal((await call('confirm', previous(next))).body.active, true);
+  assert.equal((await call('disable', 'bad')).status, 400);
+  assert.deepEqual((await call('disable', next.generate())).body, { active: false });
+  assert.equal((await send('/api/login', { body: activationData })).status, 200);
+});
+
+test('2FA personnel : codes de récupération pour la connexion, le remplacement et la régénération', async ctx => {
+  const { send, token } = await start(ctx);
+  const cookie = cookieOf(await send('/api/setup', { body: { token, ...activationData } }));
+  const call = (action, code, password = activationData.password, session = cookie) =>
+    send('/api/account/totp', { cookie: session, body: { action, password, code } });
+  const login = code => send('/api/login', { body: { ...activationData, code } });
+  const otp = URI.parse((await call('begin')).body.uri);
+  const { recoveryCodes: codes } = (await call('confirm', otp.generate({ timestamp: Date.now() - 30000 }))).body;
+  assert.equal(codes.length, 10);
+  // Téléphone perdu : connexion avec un code, refusé au second usage.
+  const recovered = await login(codes[0]);
+  assert.equal(recovered.status, 200);
+  assert.equal((await login(codes[0])).status, 401);
+  const session = cookieOf(recovered);
+  assert.deepEqual((await call('status', undefined, undefined, session)).body, { active: true, remaining: 9 });
+  // Régénération : mot de passe et facteur exigés, réponse non mise en cache, anciens codes invalidés.
+  assert.equal((await call('codes', codes[1], 'wrong', session)).status, 403);
+  assert.equal((await call('codes', 'bad', undefined, session)).status, 400);
+  const regenerated = await call('codes', codes[1], undefined, session);
+  assert.equal(regenerated.status, 200);
+  assert.equal(regenerated.headers['cache-control'], 'no-store');
+  assert.equal(regenerated.body.remaining, 10);
+  const fresh = regenerated.body.recoveryCodes;
+  assert.equal((await login(codes[2])).status, 401);
+  // Remplacement du téléphone avec un code de récupération.
+  const next = URI.parse((await call('replace', fresh[0], undefined, session)).body.uri);
+  assert.equal((await call('status', undefined, undefined, session)).body.remaining, 9);
+  const replaced = (await call('confirm', next.generate({ timestamp: Date.now() - 30000 }), undefined, session)).body;
+  assert.equal(replaced.recoveryCodes.length, 10);
+  assert.equal((await login(fresh[1])).status, 401);
+  assert.equal((await call('disable', replaced.recoveryCodes[0], undefined, session)).body.active, false);
+  assert.equal((await login()).status, 200);
 });

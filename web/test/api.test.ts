@@ -49,3 +49,16 @@ test('Caméra : configuration confirmée par le serveur, réponse ambiguë refus
   assert.deepEqual(await api.cameraSettings('test', { mode: 'auto', host: '192.168.1.20' }), { camera: { mode: 'auto', host: '192.168.1.20' } }); assert.equal(calls, 1);
   await assert.rejects(createApi(async () => Response.json({})).cameraSettings('test', { mode: 'auto', host: '192.168.1.20' }), error => error instanceof ApiError && error.code === 'camera-unconfirmed');
 });
+test('2FA API : codes de récupération et compteur transmis, codes malformés ignorés', async () => {
+  const replies = [
+    { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'] },
+    { active: true, remaining: 3, recoveryCodes: [42] },
+  ];
+  const api = createApi(async (url, options) => {
+    assert.equal(url, '/api/account/totp');
+    assert.deepEqual(JSON.parse(String(options?.body)), { action: 'codes', password: 'dummy-password', code: '123456' });
+    return Response.json(replies.shift());
+  });
+  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'] });
+  assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 3, recoveryCodes: undefined });
+});

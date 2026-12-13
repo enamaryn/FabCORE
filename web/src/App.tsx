@@ -16,6 +16,7 @@ import { NotificationsPage } from './components/admin/NotificationsPage.tsx';
 import { AddMachinePage } from './components/machines/AddMachinePage.tsx';
 import { CloudAccountsPage } from './components/cloud/CloudAccountsPage.tsx';
 import { DiagnosticsPage } from './components/admin/DiagnosticsPage.tsx';
+import { SecurityPage } from './components/admin/SecurityPage.tsx';
 import { AccessPage } from './components/admin/AccessPage.tsx';
 import { parseRoute } from './route.ts';
 import type { Route } from './route.ts';
@@ -74,10 +75,10 @@ export function App() {
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'access', 'cloud'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'projects' | 'production'} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'access', 'security', 'cloud'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'projects' | 'production'} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
-    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
+    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
   </Shell>;
 }
 // Première installation (MIG-06.2.3) : jeton affiché dans le terminal de FabCore, administrateur local.
@@ -161,6 +162,8 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
   const { t } = useTranslation('auth'); const client = useQueryClient();
   const [code, setCode] = useState('');
   const [alternative, setAlternative] = useState(false);
+  // Téléphone perdu : code de récupération personnel à usage unique à la place du code TOTP.
+  const [backup, setBackup] = useState(false);
   const recovery = factor === 'recovery';
   const totp = factor === 'totp' && !alternative;
   const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false);
@@ -180,11 +183,14 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
       <label className="auth-field" htmlFor="login-username">{t('username')}</label><input id="login-username" autoComplete="username" required maxLength={40} value={username} onChange={event => setUsername(event.target.value)} />
       <label className="auth-field" htmlFor="login-password">{t('password')}</label>
       <div className="secret-field auth-secret"><input id="login-password" type={visible ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} /><button type="button" className="ghost" aria-label={t(visible ? 'hide' : 'show')} aria-pressed={visible} onClick={() => setVisible(value => !value)}><svg viewBox="0 0 24 24" className="ico" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{visible && <path d="m3 3 18 18" />}</svg></button></div>
-      {(totp || recovery) && <label className="stack">{t(recovery ? 'recovery' : 'totp')}
-        <input type={recovery ? 'password' : 'text'} autoComplete="one-time-code" inputMode={recovery ? 'text' : 'numeric'}
-          required pattern={recovery ? undefined : '[0-9]{6}'} maxLength={recovery ? 128 : 6}
+      {(totp || recovery) && <label className="stack">{t(recovery ? 'recovery' : backup ? 'backupCode' : 'totp')}
+        <input type={recovery ? 'password' : 'text'} autoComplete="one-time-code" inputMode={recovery || backup ? 'text' : 'numeric'}
+          autoCapitalize="none" spellCheck={false}
+          required pattern={recovery || backup ? undefined : '[0-9]{6}'} maxLength={recovery ? 128 : backup ? 20 : 6}
           value={code} onChange={event => setCode(event.target.value)} />
       </label>}
+      {totp && <button type="button" className="ghost" aria-pressed={backup} disabled={login.isPending}
+        onClick={() => { setBackup(value => !value); setCode(''); login.reset(); }}>{t(backup ? 'useTotp' : 'recoveryCode')}</button>}
       {login.isError && <p className="error" role="alert">{t('error.' + error)}</p>}
       <button type="submit" className="primary auth-submit" disabled={login.isPending}>{login.isPending ? t('loading') : t('submit')}</button>
     </form>}
