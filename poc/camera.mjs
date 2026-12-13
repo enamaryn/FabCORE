@@ -1,17 +1,40 @@
 import { get } from 'node:http';
 import { pipeline } from 'node:stream/promises';
+import { MIMEType } from 'node:util';
 import { observeImages } from './diagnostics.mjs';
 import { safeErrorCode } from './machine-logs.mjs';
 import { privateIPv4 } from './connector-http.mjs';
 
 class CameraReadError extends Error {}
+class CameraResponseError extends Error {
+  constructor(status, outcome) {
+    super('camera-response');
+    this.status = status;
+    this.outcome = outcome;
+  }
+}
 
 export function cameraInterruptedDetails(error, beforeFirstFrame) {
+  if (error instanceof CameraResponseError) return {
+    phase: 'http-response', status: error.status, outcome: error.outcome, beforeFirstFrame,
+  };
   return {
     phase: error instanceof CameraReadError ? 'reading' : 'opening',
     causeCode: safeErrorCode(error),
     beforeFirstFrame,
   };
+}
+
+function mjpegType(header) {
+  try {
+    const type = new MIMEType(header);
+    const boundary = type.params.get('boundary');
+    if (type.essence === 'multipart/x-mixed-replace' && /^[-A-Za-z0-9_.]{1,70}$/.test(boundary ?? '')) {
+      // Forward only the validated framing parameter, also used by late viewers.
+      return 'multipart/x-mixed-replace; boundary=' + boundary;
+    }
+  } catch { /* Missing or malformed Content-Type: never relay an arbitrary response. */ }
+  return null;
 }
 
 const ports = new Map([['elegoo-cc1', 3031], ['elegoo', 8080]]);
@@ -39,10 +62,10 @@ function openCamera(url, signal) {
 
 export async function streamCamera(url, res, signal, open = openCamera, onFrame = () => {}) {
   const upstream = await open(url, signal);
-  const type = upstream.headers['content-type'] ?? '';
-  if (upstream.statusCode !== 200 || !/^multipart\/x-mixed-replace\s*;\s*boundary\s*=\s*(?:"[-A-Za-z0-9_.]{1,70}"|[-A-Za-z0-9_.]{1,70})\s*$/i.test(type)) {
+  const type = mjpegType(upstream.headers['content-type'] ?? '');
+  if (upstream.statusCode !== 200 || !type) {
     upstream.destroy();
-    return false;
+    throw new CameraResponseError(upstream.statusCode, upstream.statusCode !== 200 ? 'camera-http-status' : 'camera-content-type');
   }
   res.writeHead(200, {
     'Content-Type': type,

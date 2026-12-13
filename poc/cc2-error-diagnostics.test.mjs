@@ -21,6 +21,55 @@ const machine = {
 const secretUrl = 'http://192.168.1.60/download?X-Token=' + encodeURIComponent(token);
 const networkError = code => Object.assign(new Error(token + ' ' + secretUrl), { code });
 
+for (const header of [
+  'multipart/x-mixed-replace; boundary=frame; charset=UTF-8',
+  'Multipart/X-Mixed-Replace; charset=utf-8; boundary="frame"',
+]) {
+  test(`caméra MJPEG : paramètres supplémentaires acceptés (${header})`, async () => {
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+    const chunks = [];
+    const output = new Writable({ write(chunk, _encoding, done) { chunks.push(chunk); done(); } });
+    output.writeHead = (status, headers) => {
+      assert.equal(status, 200);
+      assert.equal(headers['Content-Type'], 'multipart/x-mixed-replace; boundary=frame');
+    };
+    const upstream = Readable.from([image]);
+    upstream.statusCode = 200;
+    upstream.headers = { 'content-type': header };
+    let frames = 0;
+    assert.equal(await streamCamera(new URL('http://192.168.1.60:8080/video'), output,
+      new AbortController().signal, async () => upstream, () => { frames++; }), true);
+    assert.equal(frames, 1);
+    assert.deepEqual(Buffer.concat(chunks), image);
+  });
+}
+
+for (const [status, type, outcome] of [
+  [401, 'application/json', 'camera-http-status'],
+  [302, 'text/html', 'camera-http-status'],
+  [503, 'text/html', 'camera-http-status'],
+  [200, 'text/html; token=' + token, 'camera-content-type'],
+  [200, 'multipart/x-mixed-replace', 'camera-content-type'],
+  [200, 'multipart/x-mixed-replace; boundary="bad boundary"', 'camera-content-type'],
+  [200, 'multipart/x-mixed-replace; boundary=' + 'x'.repeat(71), 'camera-content-type'],
+]) {
+  test(`caméra : refus HTTP/type détaillé sans relayer de contenu (${status}, ${outcome})`, async ctx => {
+    const { diagnostics, read } = await setup(ctx);
+    const upstream = Readable.from([secretUrl]);
+    upstream.statusCode = status;
+    upstream.headers = { 'content-type': type, location: secretUrl };
+    const output = new Writable({ write: assert.fail });
+    output.writeHead = assert.fail;
+    await assert.rejects(streamCamera(new URL('http://192.168.1.60:8080/video'), output,
+      new AbortController().signal, async () => upstream), error => {
+      diagnostics.record('camera', 'interrupted', machine.id, cameraInterruptedDetails(error, true));
+      return true;
+    });
+    assert.equal(upstream.destroyed, true);
+    assert.deepEqual(read()[0].details, { phase: 'http-response', status, outcome, beforeFirstFrame: true });
+  });
+}
+
 async function setup(ctx) {
   const directory = await mkdtemp(join(tmpdir(), 'fabcore-cc2-diagnostics-'));
   ctx.after(() => rm(directory, { recursive: true, force: true }));
