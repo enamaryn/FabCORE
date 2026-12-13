@@ -7,6 +7,7 @@ Cette fiche rassemble les preuves attendues pour clôturer [MIG‑06 et MIG‑08
 | Parcours | Critère de réussite |
 | --- | --- |
 | Première installation | Un échec de stockage permet de reprendre. Une fois l’administrateur créé, un deuxième appel à `/api/setup` renvoie `409 installed`. |
+| Assistant d’installation | Parcourir les huit étapes. Vérifier un jeton refusé, puis un jeton expiré. Après activation, enregistrer et tester ntfy et SMTP, scanner le réseau, nommer deux machines identiques, puis contrôler l’écran Vérification. Interrompre avec « Terminer plus tard », se reconnecter et vérifier la reprise à la même étape. En mode OIDC, vérifier la reprise après la connexion Pocket ID. |
 | Reprise | Recharger après le contrôle du jeton. L’identifiant et le mode sont restaurés dans l’onglet. Les secrets sont à ressaisir. |
 | Accès par compte | Tester les [trois modes](../poc/README.md#première-installation-et-connexion-par-compte). Vérifier que le formulaire secondaire et un POST direct sans second facteur échouent pour les identifiants protégés. Contrôler le refus de rejeu TOTP et la sortie du mode secours. |
 | QR code 2FA | Depuis un compte local, annuler un premier QR puis en scanner un nouveau. Refuser un code erroné, confirmer le bon code, vérifier la fermeture des autres sessions, redémarrer et se reconnecter avec un nouveau code. Tester aussi le refus du mot de passe seul. |

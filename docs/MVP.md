@@ -69,11 +69,11 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 - [ ] MVP-02.1 Navigation : barre latérale desktop, barre mobile (Atelier, Machines, Alertes, Plus), page « Plus ».
 - [x] MVP-02.2 Connexion : compte local et Pocket ID / OIDC, avec second facteur (MVP-03.1). Essai avec le Pocket ID réel à faire en recette.
-- [ ] MVP-02.3 Assistant d’installation en huit étapes (Activation, Administrateur, Connexion, Notifications, SMTP, Découverte, Machines, Vérification) :
-  - [ ] États du jeton : saisie, expiré, refusé.
-  - [ ] Pocket ID / OIDC, ntfy intégré ou externe, SMTP avec authentification.
-  - [ ] Scan en cours, scan sans résultat, ajout manuel, nommage de deux machines identiques.
-  - [ ] Installation terminée et bootstrap verrouillé.
+- [x] MVP-02.3 Assistant d’installation en huit étapes (Activation, Administrateur, Connexion, Notifications, SMTP, Découverte, Machines, Vérification), [parcours](../poc/README.md#première-installation-et-connexion-par-compte). Développé ; recette sur services réels à faire :
+  - [x] États du jeton : saisie, expiré, refusé.
+  - [x] Pocket ID / OIDC, ntfy intégré ou externe, SMTP avec authentification.
+  - [x] Scan en cours, scan sans résultat, ajout manuel, nommage de deux machines identiques.
+  - [x] Installation terminée et bootstrap verrouillé.
 - [ ] MVP-02.4 Vue d’ensemble de l’atelier : indicateurs, machines, activité récente.
 - [ ] MVP-02.5 Parc : grille, liste, filtres, parc vide, filtre sans résultat, chargement, erreur de chargement.
 - [ ] MVP-02.6 Fiche machine :
@@ -107,12 +107,12 @@ Reste à faire pour clore le jalon :
 
 - Recette sur une copie de l’installation : les [lignes « Première installation », « Accès par compte », « QR code 2FA » et « Codes de récupération 2FA »](MVP-RECETTE.md) de la fiche, avec deux applications d’authentification physiques.
 - Connexion OIDC et hybride avec le Pocket ID réel de l’atelier.
-- La logique du jalon s’appuie aujourd’hui sur un formulaire unique, suivi de l’écran Notifications. L’assistant en huit écrans relève de [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui) ; sa recette suivra cette interface.
+- L’assistant en huit écrans de [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui) s’appuie sur cette logique ; sa recette se fait avec les services réels.
 
 - [x] Protéger la création du premier administrateur contre les activations concurrentes et refuser une nouvelle activation après installation ([#167](https://github.com/enamaryn/FabCORE/pull/167)).
 - [x] Tester la reprise après échec de stockage, le rejet de l’ancien jeton après redémarrage simulé et la connexion de l’administrateur local. Les deux [tests du service](../src/application/bootstrap.test.ts) ont réussi sous Node 24 selon la PR. Les dépendances ont été installées pour la reprise du jalon.
 - [x] Vérifier la reprise après rechargement dans Chromium et le refus HTTP `409 installed` après installation.
-- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate (après livraison de MVP-02.3).
+- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate.
 - [x] Intégrer le choix local, hybride ou OIDC, les [règles TOTP et OIDC par compte](../poc/README.md#règles-par-identifiant), le secours administrateur avec code distinct, le contrôle du fournisseur et le passage aux tests SMTP et ntfy.
 
 - [x] Activer le [2FA personnel par QR code](../poc/README.md#activer-le-2fa-par-qr-code) depuis le menu Compte, avec vérification du mot de passe et du premier code TOTP.

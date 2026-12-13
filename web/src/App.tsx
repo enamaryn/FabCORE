@@ -18,6 +18,7 @@ import { CloudAccountsPage } from './components/cloud/CloudAccountsPage.tsx';
 import { DiagnosticsPage } from './components/admin/DiagnosticsPage.tsx';
 import { SecurityPage } from './components/admin/SecurityPage.tsx';
 import { AccessPage } from './components/admin/AccessPage.tsx';
+import { SetupContinue, SetupInstall, forgetSetupDraft, pendingSetupStep } from './components/setup/SetupWizard.tsx';
 import { parseRoute } from './route.ts';
 import type { Route } from './route.ts';
 import { recordTemperatures } from './temperature.ts';
@@ -51,12 +52,9 @@ export function App() {
   const signedIn = session.data?.authenticated === true;
   useEffect(() => {
     if (!signedIn) return;
-    try {
-      sessionStorage.removeItem(draftKey);
-      const pending = sessionStorage.getItem('fabcore-setup-notifications');
-      sessionStorage.removeItem('fabcore-setup-notifications');
-      if (pending === 'yes' && session.data?.role === 'admin') location.hash = 'notifications';
-    } catch { /* Storage is optional. */ }
+    forgetSetupDraft();
+    // Assistant d'installation : reprise des étapes 4 à 8 après la première connexion de l'administrateur (OIDC compris).
+    if (session.data?.role === 'admin' && pendingSetupStep() !== null && location.hash !== '#setup') location.hash = 'setup';
   }, [signedIn, session.data?.role]);
   const version = useQuery({ queryKey: ['version'], queryFn: ({ signal }) => api.version(signal), enabled: signedIn, staleTime: 0, retry: false });
   const pageKey = JSON.stringify(page);
@@ -71,92 +69,15 @@ export function App() {
   // Page unique de connexion et d'installation (l'interface historique renvoie ici) : carte centrée, préférences en bas.
   if (!session.data.authenticated || !session.data.role || !session.data.username) return <main className="auth-page">
     <div className="auth-column"><Brand />
-      {!session.data.installed ? <Setup api={api} /> : <Login api={api} factor={session.data.secondFactor} oidc={session.data.oidcEnabled === true} only={session.data.oidcOnly === true} />}
+      {!session.data.installed ? <SetupInstall api={api} /> : <Login api={api} factor={session.data.secondFactor} oidc={session.data.oidcEnabled === true} only={session.data.oidcOnly === true} />}
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'access', 'security', 'cloud'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'projects' | 'production'} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'access', 'security', 'cloud', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'projects' | 'production'} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
     {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
   </Shell>;
-}
-// Première installation (MIG-06.2.3) : jeton affiché dans le terminal de FabCore, administrateur local.
-const draftKey = 'fabcore-setup-draft';
-function setupDraft() {
-  try {
-    const draft = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null');
-    if (typeof draft?.username === 'string' && draft.username.length <= 40 &&
-        ['local', 'hybrid', 'oidc'].includes(draft.mode)) return { username: String(draft.username), mode: String(draft.mode) };
-  } catch { /* Storage is optional. */ }
-  return null;
-}
-function Setup({ api }: { api: ReturnType<typeof createApi> }) {
-  const { t } = useTranslation('admin'); const client = useQueryClient();
-  const [draft] = useState(setupDraft);
-  const [notifications, setNotifications] = useState(false);
-  const [mode, setMode] = useState(draft?.mode ?? '');
-  const [token, setToken] = useState(''), [username, setUsername] = useState(draft?.username ?? ''), [password, setPassword] = useState(''), [confirm, setConfirm] = useState('');
-  const [error, setError] = useState('');
-  function failed(failure: unknown) {
-    const code = failure instanceof ApiError ? failure.code : 'network';
-    if (code === 'installed' || code === 'network') void client.invalidateQueries({ queryKey: ['session'] });
-    setError(['token', 'expired', 'installed', 'credentials', 'rate', 'storage-unavailable', 'oidc-unavailable'].includes(code) ? code : 'network');
-  }
-  const check = useMutation({ mutationFn: () => api.checkSetup(token.trim()), retry: false, onError: failed,
-    onSuccess: ({ status, totp, requiresOidc }) => {
-      const enabled = status === 'ready' || status === 'observer';
-      setMode(previous => {
-        if (previous === 'local' && !requiresOidc) return 'local';
-        if (previous === 'oidc' && status === 'ready' && !totp) return 'oidc';
-        return enabled ? 'hybrid' : requiresOidc ? '' : 'local';
-      });
-    } });
-  useEffect(() => {
-    if (!check.isSuccess) return;
-    try { sessionStorage.setItem(draftKey, JSON.stringify({ username, mode })); } catch { /* Storage is optional. */ }
-  }, [username, mode, check.isSuccess]);
-  const setup = useMutation({ mutationFn: () => api.setup(token.trim(), username.trim(), password, mode), retry: false,
-    onSuccess: async () => {
-      setToken(''); setPassword(''); setConfirm('');
-      try { sessionStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
-      if (notifications) {
-        if (mode === 'oidc') {
-          try { sessionStorage.setItem('fabcore-setup-notifications', 'yes'); } catch { /* Optional shortcut. */ }
-        } else location.hash = 'notifications';
-      }
-      await client.invalidateQueries({ queryKey: ['session'] });
-    },
-    onError: failed });
-  return <form className="panel stack auth-card" onSubmit={event => {
-    event.preventDefault(); if (setup.isPending || check.isPending) return;
-    if (!check.isSuccess) { setError(''); check.mutate(); return; }
-    if (!mode) return setError('oidc-unavailable');
-    if (username.trim().length < 3 || password.length < 12) return setError('credentials');
-    if (password !== confirm) return setError('mismatch');
-    setError(''); setup.mutate();
-  }}>
-    <h1 tabIndex={-1}>{t('setup.title')}</h1><p>{t('setup.help')}</p>
-    {!check.isSuccess && draft && <p>{t('setup.resume')}</p>}
-    <label className="stack">{t('setup.token')}<input type="password" autoComplete="off" required maxLength={128} value={token} disabled={check.isPending || setup.isPending} onChange={event => { check.reset(); setError(''); setToken(event.target.value); }} /></label>
-    {check.isSuccess && <>
-    <p role="status">{t('setup.provider.' + check.data.status)}</p>
-    {check.data.totp && <p>{t('setup.totp')}</p>}
-    {mode && <label className="stack">{t('setup.mode')}<select value={mode} disabled={setup.isPending} onChange={event => setMode(event.target.value)}>
-      {!check.data.requiresOidc && <option value="local">{t('setup.local')}</option>}
-      {(check.data.status === 'ready' || check.data.status === 'observer') && <option value="hybrid">{t('setup.hybrid')}</option>}
-      {check.data.status === 'ready' && !check.data.totp && <option value="oidc">{t('setup.oidc')}</option>}
-    </select></label>}
-    {mode === 'oidc' && <p>{t('setup.recovery')}</p>}
-    <label className="stack">{t('access.username')}<input autoComplete="username" required minLength={3} maxLength={40} value={username} onChange={event => setUsername(event.target.value)} /></label>
-    <label className="stack">{t('access.password')}<input type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} aria-describedby="setup-password-help" onChange={event => setPassword(event.target.value)} /></label><small id="setup-password-help">{t('access.passwordHelp')}</small>
-    <label className="stack">{t('access.confirm')}<input type="password" autoComplete="new-password" required maxLength={128} value={confirm} onChange={event => setConfirm(event.target.value)} /></label>
-    <label className="row"><input type="checkbox" checked={notifications} onChange={event => setNotifications(event.target.checked)} />{t('setup.notifications')}</label>
-    </>}
-    {error && <p className="error" role="alert">{t('setup.error.' + error)}</p>}
-    <button type="submit" className="primary auth-submit" disabled={setup.isPending || check.isPending || (check.isSuccess && !mode)}>{t(check.isPending ? 'loading' : check.isSuccess ? 'setup.submit' : 'setup.verify')}</button>
-    {check.isSuccess && check.data.status !== 'disabled' && <button type="button" disabled={setup.isPending} onClick={() => { setError(''); check.mutate(); }}>{t('setup.verify')}</button>}
-  </form>;
 }
 function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor']; api: ReturnType<typeof createApi>; oidc: boolean; only: boolean }) {
   const { t } = useTranslation('auth'); const client = useQueryClient();
@@ -223,6 +144,7 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
     if (role !== 'admin') return <FleetPage machines={fleet.data} overview role={role} events={events} />;
     return page.kind === 'notifications' ? <NotificationsPage api={api} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : <AccessPage api={api} />;
   }
+  if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;
   if (page.kind === 'cloud') return role === 'admin' ? <CloudAccountsPage api={api} machines={fleet.data} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;
   if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <FleetPage machines={fleet.data} overview={false} role={role} events={events} />;
   if (page.kind === 'viewer') {

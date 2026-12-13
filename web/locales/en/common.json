@@ -26,7 +26,8 @@
     "notifications": "Notifications",
     "observer": "Add observer",
     "projects": "Projects",
-    "production": "Production"
+    "production": "Production",
+    "setup": "Setup wizard"
   },
   "languageName": {
     "fr": "French",
