@@ -48,5 +48,7 @@ test('Paramètres : champs de la connexion, secret jamais affiché, Détecter à
   const html = render(createElement(MachineSettings, { machine, api }), { connectors });
   assert.match(html, /Paramètres de la machine/); assert.match(html, /Détecter à nouveau/); assert.match(html, />Supprimer la machine<\/button>/);
   assert.match(html, /Vide = valeur enregistrée conservée/); assert.doesNotMatch(html, /accessCode"[^>]*value="[^"]+/);
+  assert.match(html, /placeholder="Vide = valeur enregistrée conservée" type="password"/, 'code LAN masqué par défaut');
+  assert.match(html, /aria-label="Afficher : Code d’accès LAN" aria-pressed="false"/, 'bouton afficher/masquer du code LAN');
   assert.match(render(createElement(MachineSettings, { machine: { ...machine, kind: 'bambu-cloud' }, api }), { connectors }), /comptes cloud/);
 });

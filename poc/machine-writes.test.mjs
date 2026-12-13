@@ -61,6 +61,9 @@ test('machines : ajout, doublon, test, édition, appairage refusé, suppression 
   assert.equal(created, 201);
   assert.match(id, /^[a-f0-9-]{36}$/);
   assert.deepEqual(await send('/api/machines', { body: klipper(7125, { name: 'Copie' }), cookie: admin }), [409, { error: 'machine-duplicate' }]);
+  const before = reads.length;
+  assert.deepEqual(await send('/api/machines/test', { body: klipper(7125, { name: 'Copie' }), cookie: admin }), [409, { error: 'machine-duplicate' }], 'test d’une adresse du parc refusé');
+  assert.equal(reads.length, before, 'aucune seconde session ouverte vers une machine déjà suivie');
   assert.deepEqual(await send('/api/machines/test', { body: klipper(7126), cookie: admin }), [200, { ok: true, issue: null }]);
   assert.deepEqual(await send('/api/machines/test', { body: klipper(7199), cookie: admin }), [200, { ok: false, issue: 'klippy' }]);
   assert.ok(reads.includes('http://192.168.1.20:7126'), 'le test interroge la machine');

@@ -48,7 +48,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Si échec : ne pas continuer. Vérifier l’espace disque (`df -h`) et, avec PostgreSQL, la présence de `pg_dump` de la même version majeure que le serveur.
 
 - [ ] **R1.3 · Vérifier que les clés sont dans l’archive**
-  - Action : `tar -xOzf <archive> data.tar | tar -t | grep -E 'state.json|cloud-secret.key|totp.key'`.
+  - Action : `tar -xzf <archive> --to-stdout data.tar | tar -t | grep -E 'state.json|cloud-secret.key|totp.key'`.
   - Attendu : `state.json` (stockage JSON), `cloud-secret.key` si un compte cloud existe, `totp.key` si un 2FA a déjà été activé.
   - Si échec : une clé absente rend illisibles les secrets qu’elle protège. Ne pas continuer avant d’avoir compris pourquoi.
 
@@ -180,9 +180,9 @@ Se fait dans la copie, avec une seconde instance JSON sur un autre port. Arrête
   - Si échec : noter l’étape affichée et le message.
 
 - [ ] **R6.2 · Ajouter une machine manuellement**
-  - Action : **Ajouter une machine**, saisir une machine présente, tester puis enregistrer. La supprimer ensuite si elle existait en double.
-  - Attendu : le test réussit, la machine apparaît dans le parc avec son état. Un doublon est refusé. La limite de huit machines est respectée.
-  - Si échec : noter le type, le code d’erreur et le `requestId`.
+  - Action : **Ajouter une machine**, saisir l’adresse d’une machine déjà dans le parc et cliquer **Tester la connexion** : le refus doit être immédiat. Puis, sur la copie, supprimer cette machine du parc et l’ajouter à nouveau (bouton œil pour vérifier le code LAN ou la clé API), tester puis enregistrer.
+  - Attendu : adresse déjà enregistrée → « Cette machine est déjà enregistrée », sans connexion à la machine. Après suppression, le test réussit et la machine réapparaît dans le parc avec son état. La limite de huit machines est respectée.
+  - Si échec : CC2 « a refusé d’enregistrer FabCore » → vérifier que la production est bien arrêtée (une seule instance par CC2), redémarrer la CC2 et réessayer. Sinon noter le type, le code d’erreur et le `requestId`.
 
 ## R7 · Second facteur (2FA)
 
@@ -246,6 +246,12 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : dans l’assistant, étape Connexion, choisir Hybride. Se connecter par Pocket ID, puis par **Autres moyens de connexion** avec un compte local.
   - Attendu : les deux fonctionnent. Un compte local avec 2FA doit toujours fournir son code.
   - Si échec : noter le mode affiché par Vérification.
+
+- [ ] **R8.3 bis · Compte local portant le même identifiant que Pocket ID**
+  - Règle : Pocket ID, ou mot de passe + 2FA ; le mot de passe seul uniquement si le compte n’a ni Pocket ID ni 2FA. Le compte est « lié » à sa première connexion Pocket ID réussie.
+  - Action : 2FA désactivé, se connecter une fois par Pocket ID, se déconnecter, essayer le mot de passe seul. Puis, connecté par Pocket ID, ouvrir **Connexion à deux facteurs** et activer le 2FA (mot de passe demandé). Se déconnecter, se reconnecter par Pocket ID, puis par mot de passe + code.
+  - Attendu : mot de passe seul refusé avec « Ce compte est lié à Pocket ID… ». La page 2FA indique le lien et permet l’activation. Avec 2FA actif, Pocket ID fonctionne sans code et le mot de passe exige le code.
+  - Si échec : noter le message et le `requestId`. En dernier recours, `FABCORE_RECOVERY_CODE` (R7.8) rend l’accès administrateur.
 
 - [ ] **R8.4 · OIDC uniquement**
   - Action : choisir OIDC uniquement, se déconnecter, essayer le mot de passe administrateur seul.

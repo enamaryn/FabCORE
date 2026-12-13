@@ -30,6 +30,8 @@
   "serialFromTest": "Read during the connection test",
   "mainboard": "MainboardID (optional)",
   "accessCode": "LAN access code",
+  "showSecret": "Show: {field}",
+  "hideSecret": "Hide: {field}",
   "secretKept": "Empty = keep the saved value",
   "ray5Note": "Experimental TCP control; ESP3D: monitoring and SD card. Wi-Fi and firmware settings are unchanged.",
   "m2Note": "xTool M2: click “Pair”, then confirm on the machine screen (45 s).",

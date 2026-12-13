@@ -145,6 +145,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const mode = () => store.state.authMode ?? (secure && oidc ? 'hybrid' : 'local');
   const oidcEnabled = () => Boolean(secure && oidc && store.state.admin && mode() !== 'local');
   const oidcOnly = () => mode() === 'oidc' && !recovery;
+  // Règle par compte : Pocket ID, ou mot de passe + 2FA ; le mot de passe seul uniquement sans OIDC ni 2FA.
+  // Un compte local devient « lié » à sa première connexion OIDC réussie sous le même identifiant.
+  const localAccount = name => store.state.admin?.username === name || (store.state.observers ?? []).some(entry => entry.username === name);
+  const oidcLinked = name => oidcEnabled() && (store.state.oidcLinked ?? []).includes(name);
   if (!['local', 'hybrid', 'oidc'].includes(mode())) throw new Error('Invalid auth mode');
   if (recovery && !store.state.admin) throw new Error('Recovery requires an existing administrator');
   if (oidcOnly() && accountAuth.totp) throw new Error('TOTP requires local or hybrid authentication');
@@ -289,7 +293,12 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       }
       const query = new URLSearchParams(path.split('?').slice(1).join('?'));
       const account = await oidc.complete(query, req.headers.cookie);
-      if (account && !enrollment.active(account.username) && accountAuth.method(account.username) !== 'totp') {
+      // Le 2FA personnel protège le mot de passe : il ne bloque pas une connexion déjà vérifiée par le fournisseur.
+      if (account && accountAuth.method(account.username) !== 'totp') {
+        const linked = store.state.oidcLinked ?? [];
+        if (localAccount(account.username) && !linked.includes(account.username)) {
+          await persist({ ...store.state, oidcLinked: [...linked, account.username] });
+        }
         if (activeSession) {
           sessions.delete(activeSession);
           stopCameraStreams(activeSession);
@@ -871,6 +880,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         }
         if (!existing && store.state.machines.length >= 8) throw new HttpError(409, 'machine-limit');
       }
+      // Adresse déjà dans le parc : refus avant toute sonde, pour ne pas ouvrir une seconde session concurrente (CC2 : même identifiant MQTT).
+      if (!existing && store.state.machines.some(entry => entry.origin === machine.origin)) throw new HttpError(409, 'machine-duplicate');
       const cc2TestKey = kind === 'elegoo' && !existing
         ? digest(JSON.stringify([machine.origin, machine.accessCode])).toString('hex')
         : null;
@@ -951,13 +962,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     installed: accountService.installed,
     async enrollment(viewer, data) {
       const entry = sessions.get(viewer.session);
-      if (!entry || entry.federated || recovery || oidcOnly() || accountAuth.method(entry.username) !== 'password') {
+      // Session Pocket ID : 2FA possible si un compte local du même nom existe (mot de passe exigé pour l'activer).
+      if (!entry || (entry.federated && !localAccount(entry.username)) || recovery || oidcOnly() || accountAuth.method(entry.username) !== 'password') {
         throw new HttpError(403, 'forbidden');
       }
       // Codes de récupération restants (`remaining`) présents seulement avec un 2FA personnel actif.
       const status = () => {
         const remaining = enrollment.remaining(entry.username);
-        return { active: enrollment.active(entry.username), ...(remaining === null ? {} : { remaining }) };
+        return { active: enrollment.active(entry.username), ...(remaining === null ? {} : { remaining }), ...(oidcLinked(entry.username) ? { oidc: true } : {}) };
       };
       if (data.action === 'status') return status();
       if (data.action === 'cancel') {
@@ -1033,6 +1045,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           ? accountAuth.method(username) !== 'oidc' && await enrollment.verify(username, data.code)
           : accountAuth.verify(username, data.code);
       if (!verified) throw new HttpError(401, 'credentials');
+      // Compte lié à Pocket ID sans 2FA : le mot de passe seul ne suffit pas (signalé après un mot de passe correct).
+      if (!recovery && !enrollment.active(username) && accountAuth.method(username) === 'password' && oidcLinked(username)) {
+        throw new HttpError(403, 'oidc-required');
+      }
       if (activeSession) {
         sessions.delete(activeSession);
         stopCameraStreams(activeSession);

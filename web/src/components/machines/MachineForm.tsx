@@ -74,12 +74,22 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
   const field = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <label className="stack">{label}<input value={draft[key] ?? ''} disabled={Boolean(busy) || props.readOnly} onChange={event => set(key, event.target.value)} {...props} /></label>;
   const secretKept = edit ? t('secretKept') : undefined;
+  // Secrets masqués par défaut, affichables pour vérifier la saisie (code LAN, clé API).
+  const [shown, setShown] = useState<string | null>(null);
+  const secret = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => {
+    const visible = shown === key;
+    return <label className="stack">{label}<span className="secret-field">
+      <input value={draft[key] ?? ''} disabled={Boolean(busy)} onChange={event => set(key, event.target.value)} {...props} type={visible ? 'text' : 'password'} spellCheck={false} autoCapitalize="none" />
+      <button type="button" className="ghost" aria-label={t(visible ? 'hideSecret' : 'showSecret', { field: label })} aria-pressed={visible} onClick={() => setShown(visible ? null : key)}>
+        <svg viewBox="0 0 24 24" className="ico" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{visible && <path d="m3 3 18 18" />}</svg>
+      </button></span></label>;
+  };
   return <form className="stack machine-form" onSubmit={event => { event.preventDefault(); void run(edit ? 'edit' : 'add'); }}>
     <div className="fields machine-form-grid">
       {field('name', t('name'), { required: true, maxLength: 80, autoComplete: 'off' })}
       {form === 'http' ? <>
         {field('origin', t('origin', { model: connector.model }), { type: 'url', required: true, maxLength: 200, placeholder: 'http://192.168.1.50' + (connector.port && connector.port !== 80 ? ':' + connector.port : '') })}
-        {field('apiKey', t(connector.required ? 'apiKey' : 'apiKeyOptional'), { type: 'password', required: connector.required && !edit, maxLength: 256, autoComplete: 'new-password', placeholder: secretKept })}
+        {secret('apiKey', t(connector.required ? 'apiKey' : 'apiKeyOptional'), { required: connector.required && !edit, maxLength: 256, autoComplete: 'new-password', placeholder: secretKept })}
       </> : <>
         {field('host', t('host'), { required: true, maxLength: 15, placeholder: '192.168.1.50', inputMode: 'decimal', autoComplete: 'off' })}
         {form === 'longer-ray5' && <>
@@ -89,7 +99,7 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
           {field('httpPort', t('httpPort'), { type: 'number', min: 1, max: 65535, required: true })}
         </>}
         {form === 'bambu' && field('serial', t('serial'), { required: true, maxLength: 32, autoComplete: 'off' })}
-        {['bambu', 'elegoo'].includes(form) && field('accessCode', t('accessCode'), { type: 'password', required: !edit, minLength: form === 'bambu' ? 8 : 1, maxLength: form === 'bambu' ? 8 : 64, autoComplete: 'new-password', placeholder: secretKept })}
+        {['bambu', 'elegoo'].includes(form) && secret('accessCode', t('accessCode'), { required: !edit, minLength: form === 'bambu' ? 8 : 1, maxLength: form === 'bambu' ? 8 : 64, autoComplete: 'new-password', placeholder: secretKept })}
         {form === 'elegoo' && field('serial', t('serial'), { readOnly: true, placeholder: t('serialFromTest') })}
         {form === 'elegoo-cc1' && field('serial', t('mainboard'), { readOnly: edit || Boolean(detected?.serial), maxLength: 64, autoComplete: 'off' })}
         {['xtool-m2', 'longer-ray5'].includes(form) && (existing?.serial || detected?.serial) ? field('serial', t('serial'), { readOnly: true }) : null}

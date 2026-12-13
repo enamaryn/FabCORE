@@ -307,3 +307,37 @@ test('2FA personnel : codes de récupération pour la connexion, le remplacement
   assert.equal((await call('disable', replaced.recoveryCodes[0], undefined, session)).body.active, false);
   assert.equal((await login()).status, 200);
 });
+
+test('OIDC et 2FA : Pocket ID, ou mot de passe + 2FA ; mot de passe seul refusé une fois le compte lié', async ctx => {
+  const oidc = { adminConfigured: true, clearCookie: '__Host-fabcore_oidc=; Max-Age=0', async check() {},
+    async begin() { return { url: 'https://id.test/authorize', cookie: '__Host-fabcore_oidc=x' }; },
+    async complete() { return { username: activationData.username, role: 'admin' }; } };
+  const { send, token } = await start(ctx, { origin: httpsOrigin, oidc });
+  assert.equal((await post(send, 'setup', { ...activationData, token, authMode: 'hybrid' })).status, 200);
+  const sessionOf = response => [].concat(response.headers['set-cookie'] ?? []).find(value => value.startsWith('fabcore_session='))?.split(';')[0];
+  const viaOidc = async () => {
+    const response = await send('/api/oidc/callback?code=c&state=s', { method: 'GET', type: null, requestOrigin: null });
+    assert.equal(response.status, 303);
+    return { location: response.headers.location, cookie: sessionOf(response) };
+  };
+  const totp = (body, cookie) => send('/api/account/totp', { requestOrigin: httpsOrigin, cookie, body });
+  // Avant toute connexion OIDC, le mot de passe seul reste accepté.
+  assert.equal((await post(send, 'login', activationData)).status, 200);
+  // Première connexion Pocket ID : le compte est lié, le mot de passe seul est refusé.
+  const first = await viaOidc();
+  assert.equal(first.location, '/');
+  assert.deepEqual((await totp({ action: 'status' }, first.cookie)).body, { active: false, oidc: true });
+  assert.deepEqual(await post(send, 'login', activationData).then(r => [r.status, r.body]), [403, { error: 'oidc-required' }]);
+  assert.deepEqual(await post(send, 'login', { ...activationData, password: 'mauvais-mot-de-passe' }).then(r => [r.status, r.body]), [401, { error: 'credentials' }]);
+  // Le 2FA s'active depuis la session Pocket ID (mot de passe exigé).
+  assert.equal((await totp({ action: 'begin', password: 'mauvais' }, first.cookie)).status, 403);
+  const otp = URI.parse((await totp({ action: 'begin', password: activationData.password }, first.cookie)).body.uri);
+  assert.equal((await totp({ action: 'confirm', code: otp.generate({ timestamp: Date.now() - 30000 }) }, first.cookie)).body.active, true);
+  // 2FA actif : Pocket ID reste accepté, le mot de passe exige le code.
+  const second = await viaOidc();
+  assert.equal(second.location, '/');
+  assert.ok(second.cookie);
+  assert.deepEqual((await totp({ action: 'status' }, second.cookie)).body, { active: true, remaining: 10, oidc: true });
+  assert.equal((await post(send, 'login', activationData)).status, 401);
+  assert.equal((await post(send, 'login', { ...activationData, code: otp.generate() })).status, 200);
+});
