@@ -14,7 +14,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 
 ## R0 · Préparer
 
-- [ ] **R0.1 · Remplir le relevé de départ**
+- [x] **R0.1 · Remplir le relevé de départ**
   - Action : compléter le tableau ci-dessous.
   - Attendu : chaque machine a un modèle, un firmware et un mode de connexion connus.
   - Si échec : un firmware inconnu se lit sur l’écran de la machine ou dans l’application constructeur. À défaut, noter « non relevé ».
@@ -30,19 +30,19 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 | Pocket ID (version, URL de la copie) | |
 | Machines : modèle · firmware · mode (LAN, cloud) | |
 
-- [ ] **R0.2 · Réunir le matériel**
+- [x] **R0.2 · Réunir le matériel**
   - Action : prévoir deux téléphones avec une application TOTP, un ordinateur, un téléphone pour l’affichage étroit, un accès à la boîte mail SMTP de test et à l’application ntfy, l’accès administrateur Proxmox et Pocket ID.
   - Attendu : tout est disponible avant de commencer R1.
   - Si échec : les étapes R7 (deux téléphones), R8 (Pocket ID) et R9 (canaux) peuvent être reportées. Les marquer « à faire ».
 
 ## R1 · Sauvegarder la production et créer la copie
 
-- [ ] **R1.1 · Relever l’état de la production**
+- [x] **R1.1 · Relever l’état de la production**
   - Action : dans le LXC de production, `fabcore status`.
   - Attendu : la version, l’état du service, le dossier de données, le stockage et la dernière sauvegarde s’affichent.
   - Si échec : commande introuvable → `/usr/local/bin/fabcore status` (root) ou `~/.local/bin/fabcore status`. Si elle reste absente, relancer `bash scripts/install.sh` depuis le dossier FabCore.
 
-- [ ] **R1.2 · Sauvegarder et vérifier l’archive**
+- [x] **R1.2 · Sauvegarder et vérifier l’archive**
   - Action : `fabcore backup`, puis `fabcore restore <archive> --check` avec le chemin affiché. Copier l’archive et son `.sha256` hors du LXC.
   - Attendu : « Archive valide (json ou postgresql, créée …, version …). Aucune modification. » La version correspond au commit relevé en R0.1.
   - Si échec : ne pas continuer. Vérifier l’espace disque (`df -h`) et, avec PostgreSQL, la présence de `pg_dump` de la même version majeure que le serveur.
@@ -52,24 +52,24 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Attendu : `state.json` (stockage JSON), `cloud-secret.key` si un compte cloud existe, `totp.key` si un 2FA a déjà été activé.
   - Si échec : une clé absente rend illisibles les secrets qu’elle protège. Ne pas continuer avant d’avoir compris pourquoi.
 
-- [ ] **R1.4 · Créer la copie**
+- [x] **R1.4 · Créer la copie**
   - Action : dans Proxmox, prendre un instantané du LXC de production, puis le **cloner en clone complet** vers un nouvel identifiant, avec un autre nom d’hôte. Arrêter le service FabCore de production (`systemctl stop fabcore`, ou `Ctrl+C` dans le terminal), puis démarrer la copie.
   - Attendu : la copie démarre avec sa propre adresse IP. La production est arrêtée mais intacte.
   - Si échec : un clone impossible à chaud se fait depuis l’instantané. Base PostgreSQL externe : créer une base de copie séparée et y restaurer l’archive avec `FABCORE_SERVICE=none FABCORE_DATA=<copie> FABCORE_DATABASE_URL=<base de copie> fabcore restore <archive> --yes`. Ne jamais faire pointer la copie vers la base de production.
 
-- [ ] **R1.5 · Adapter l’accès à la copie**
+- [x] **R1.5 · Adapter l’accès à la copie**
   - Action : ouvrir un tunnel SSH vers la copie (`ssh -N -L 3000:127.0.0.1:3000 utilisateur@IP_DE_LA_COPIE`) ou un nom HTTPS dédié. Ajuster `FABCORE_ORIGIN` si l’URL change.
   - Attendu : `/app` de la copie s’ouvre et affiche l’écran de connexion.
   - Si échec : une réponse 421 indique que l’adresse utilisée ne correspond pas à `FABCORE_ORIGIN`. Corriger la variable et redémarrer.
 
 ## R2 · Mettre à jour la copie et contrôler sa santé
 
-- [ ] **R2.1 · Mettre à jour**
+- [x] **R2.1 · Mettre à jour**
   - Action : dans la copie, `fabcore update`. Si FabCore tourne dans un terminal, l’arrêter avant, puis relancer `bash scripts/install.sh` après.
   - Attendu : une sauvegarde `avant-mise-a-jour` est créée, puis le code passe au dernier `main`. `fabcore status` affiche le nouveau commit, à reporter en R0.1.
   - Si échec : le script rétablit la version précédente. Relever le message, puis `fabcore update --check` pour comparer les commits.
 
-- [ ] **R2.2 · Contrôler la santé sans action machine**
+- [x] **R2.2 · Contrôler la santé sans action machine**
   - Action : dans la copie, exécuter les trois contrôles suivants.
     - `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://127.0.0.1:3000/` → `303 …/app`
     - `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/app` → `200` (le premier appel peut attendre la compilation de l’interface)
@@ -81,54 +81,54 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 
 À faire seulement si la production est encore en JSON. Si elle est déjà sur PostgreSQL, exécuter `fabcore database check` et passer à R4.
 
-- [ ] **R3.1 · Relever les données avant import**
+- [x] **R3.1 · Relever les données avant import**
   - Action : connecté en administrateur, noter le nombre de machines, d’observateurs et de comptes cloud, l’état ntfy et SMTP, et une bobine manuelle renseignée.
   - Attendu : un état de référence noté dans le relevé.
   - Si échec : sans connexion possible, s’arrêter et consigner l’erreur de connexion.
 
-- [ ] **R3.2 · Basculer avec la commande tout-en-un**
+- [x] **R3.2 · Basculer avec la commande tout-en-un**
   - Action : en root dans la copie, `fabcore database setup` puis taper `POSTGRESQL`. Sans service systemd, démarrer ensuite FabCore avec `FABCORE_CONFIG=/etc/fabcore/database.env`.
   - Attendu : PostgreSQL 16 ou plus est présent, la sauvegarde `avant-postgresql` est créée, le rapport d’import ne contient aucune anomalie bloquante, et « FabCore utilise PostgreSQL » s’affiche. `fabcore status` indique `Stockage : PostgreSQL`.
   - Si échec : la commande revient seule sur `state.json`. Relever le code du rapport, par exemple `database-not-empty` ou `database-import-required`. Le rapport contient des codes et des chemins, jamais de valeur.
 
-- [ ] **R3.3 · Comparer après import**
+- [x] **R3.3 · Comparer après import**
   - Action : `fabcore database check`, puis se reconnecter en administrateur et en observateur et comparer avec R3.1.
   - Attendu : mêmes machines, mêmes noms, observateurs, comptes cloud et réglages de notification. Les jetons cloud restent utilisables (pas de demande de reconnexion du compte). Les états des machines reviennent dans la minute.
   - Si échec : noter l’élément manquant. Le retour arrière se répète en R14, ne pas corriger à la main dans la base.
 
-- [ ] **R3.4 · Vérifier la sauvegarde PostgreSQL**
+- [x] **R3.4 · Vérifier la sauvegarde PostgreSQL**
   - Action : `fabcore backup`, puis `fabcore restore <archive> --check`.
   - Attendu : « Archive valide (postgresql, …) ». Conserver ce chemin pour R14.
   - Si échec : `pg_dump … introuvable` → installer `postgresql-client-<version>` de la même version majeure que le serveur.
 
 ## R4 · Interface `/app` dans le navigateur
 
-- [ ] **R4.1 · Anciens favoris et icône**
+- [x] **R4.1 · Anciens favoris et icône**
   - Action : ouvrir `/`, un ancien lien `/?machine=<id>&tab=files` copié depuis la barre d’adresse de la production, et `/?screen=notifications`.
   - Attendu : chaque lien arrive sur l’écran correspondant de `/app` (fiche machine onglet Fichiers, Notifications). L’onglet du navigateur affiche l’icône FabCore et le titre « FabCore ».
   - Si échec : noter le lien exact et l’adresse d’arrivée.
 
-- [ ] **R4.2 · Administrateur et observateur**
+- [x] **R4.2 · Administrateur et observateur**
   - Action : se connecter en administrateur, créer un observateur de test dans Accès, puis se connecter avec lui dans une fenêtre privée.
   - Attendu : l’observateur lit le parc, les fiches et les fichiers autorisés. Il ne voit ni l’ajout de machine, ni l’administration, ni les commandes. Un essai direct d’écriture renvoie 403.
   - Si échec : noter l’écran et l’action visible à tort. Le serveur doit refuser même si un bouton apparaît.
 
-- [ ] **R4.3 · Navigation, affichage et langues**
+- [x] **R4.3 · Navigation, affichage et langues**
   - Action : parc → fiche → fichiers → visualiseur → retour, à la souris puis au clavier (Tab, Entrée, Échap). Recommencer sur téléphone. Basculer les thèmes clair, sombre et système, puis FR et EN.
   - Attendu : aucun débordement horizontal, le focus reste visible, les textes sont traduits, le retour ramène à l’écran précédent.
   - Si échec : capture d’écran avec la largeur de la fenêtre et la langue.
 
-- [ ] **R4.4 · Caméra**
+- [x] **R4.4 · Caméra**
   - Action : ouvrir l’aperçu puis le direct sur une CC2 et sur la P2S, quitter la fiche, revenir.
   - Attendu : le flux se ferme à la sortie de la fiche. Une interruption CC2 indique la phase, le code sûr, la première image vue ou non, et le `requestId`.
   - Si échec : relever le `requestId` dans le journal machine.
 
-- [ ] **R4.5 · Temps réel**
+- [x] **R4.5 · Temps réel**
   - Action : sur une fiche ouverte, couper le Wi-Fi du poste 30 secondes puis le rétablir. Recommencer pendant la saisie d’un réglage.
   - Attendu : l’interface signale la coupure, relit le dernier état au retour et ne renvoie aucune écriture. La saisie en cours est conservée.
   - Si échec : noter l’heure et vérifier dans le journal machine qu’aucune commande n’est partie deux fois.
 
-- [ ] **R4.6 · Fichiers**
+- [x] **R4.6 · Fichiers**
   - Action : sur une machine avec stockage, trier puis rechercher, télécharger le fichier sélectionné et l’ouvrir dans le visualiseur.
   - Attendu : le fichier téléchargé est bien celui sélectionné. Le transfert et le lancement restent deux actions séparées, aucun lancement n’est proposé sans confirmation.
   - Si échec : noter le nom affiché et le nom reçu.
@@ -137,44 +137,44 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 
 Se fait dans la copie, avec une seconde instance JSON sur un autre port. Arrêter le service de la copie pendant cette étape pour ne pas connecter deux fois les machines (`systemctl stop fabcore`).
 
-- [ ] **R5.1 · Démarrer une installation vierge**
+- [x] **R5.1 · Démarrer une installation vierge**
   - Action : depuis le dossier FabCore de la copie, `FABCORE_DATA=/root/fabcore-neuf FABCORE_PORT=3100 FABCORE_ORIGIN=http://127.0.0.1:3100 npm start`. Ouvrir un tunnel sur le port 3100 et afficher `http://127.0.0.1:3100/app`.
   - Attendu : le terminal affiche un jeton d’activation valable 15 minutes. L’assistant s’ouvre sur l’étape Activation, numérotée 1 sur 8.
   - Si échec : port occupé → choisir un autre port et adapter `FABCORE_ORIGIN` et le tunnel.
 
-- [ ] **R5.2 · Jeton refusé, puis expiré**
+- [x] **R5.2 · Jeton refusé, puis expiré**
   - Action : saisir un faux jeton. Attendre 15 minutes et saisir le vrai.
   - Attendu : le faux est refusé, l’expiré aussi. Après `Ctrl+C` et redémarrage, un nouveau jeton s’affiche et fonctionne.
   - Si échec : noter le message affiché et le statut HTTP (outils du navigateur, onglet Réseau).
 
-- [ ] **R5.3 · Reprise après rechargement**
+- [x] **R5.3 · Reprise après rechargement**
   - Action : après le contrôle du jeton, saisir l’identifiant et le mode, puis recharger la page.
   - Attendu : l’identifiant et le mode sont restaurés dans l’onglet. Le jeton et les mots de passe sont à ressaisir.
   - Si échec : noter le navigateur. Le stockage de session peut être désactivé en navigation privée.
 
-- [ ] **R5.4 · Activer**
+- [x] **R5.4 · Activer**
   - Action : terminer Administrateur et Connexion en mode local, puis **Activer FabCore**. Ensuite, `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: http://127.0.0.1:3100' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:3100/api/setup`.
   - Attendu : l’administrateur est connecté et les étapes 4 à 8 s’ouvrent. La commande `curl` répond `409`.
   - Si échec : une réponse autre que 409 est bloquante, l’installation ne doit pas pouvoir être refaite.
 
-- [ ] **R5.5 · Étapes 4 à 8**
+- [x] **R5.5 · Étapes 4 à 8**
   - Action : Notifications et SMTP (enregistrer et tester, voir R9), Découverte (scanner le réseau de l’atelier), Machines (nommer deux machines identiques, par exemple les deux CC2, et tester), Vérification.
   - Attendu : chaque test indique le résultat réel. Les deux machines identiques ont des noms distincts. Vérification relit sur le serveur le verrouillage, le mode, les canaux et le nombre de machines.
   - Si échec : noter l’étape et le message. Une étape facultative peut être passée sans bloquer la suite.
 
-- [ ] **R5.6 · Terminer plus tard et reprendre**
+- [x] **R5.6 · Terminer plus tard et reprendre**
   - Action : à l’étape Découverte, choisir **Terminer plus tard**, se déconnecter, se reconnecter.
   - Attendu : l’assistant reprend à la même étape. Il reste accessible dans **Compte et paramètres → Assistant d’installation**.
   - Si échec : noter l’étape affichée à la reprise.
 
-- [ ] **R5.7 · Nettoyer**
+- [x] **R5.7 · Nettoyer**
   - Action : `Ctrl+C`, `rm -rf /root/fabcore-neuf`, puis `systemctl start fabcore`.
   - Attendu : la copie repart avec ses données (vérifier avec `fabcore status`).
   - Si échec : `journalctl -u fabcore -n 100`.
 
 ## R6 · Assistant sur l’installation copiée et ajout de machine
 
-- [ ] **R6.1 · Assistant depuis Compte et paramètres**
+- [x] **R6.1 · Assistant depuis Compte et paramètres**
   - Action : sur la copie, ouvrir **Compte et paramètres → Assistant d’installation**.
   - Attendu : il s’ouvre directement sur les étapes 4 à 8, sans redemander d’activation. Vérification affiche l’état réel de la copie.
   - Si échec : noter l’étape affichée et le message.
@@ -188,37 +188,37 @@ Se fait dans la copie, avec une seconde instance JSON sur un autre port. Arrête
 
 Avec un compte local de test sur la copie, et deux téléphones A et B.
 
-- [ ] **R7.1 · Activation par QR code**
+- [X] **R7.1 · Activation par QR code**
   - Action : **Compte et paramètres → Sécurité · 2FA**, confirmer le mot de passe, afficher un QR, **Annuler**, afficher un nouveau QR, le scanner avec A. Saisir un code faux, puis le bon.
   - Attendu : le premier QR ne fonctionne plus, le code faux est refusé, le bon active le 2FA. Dix codes de récupération s’affichent une seule fois. Les autres sessions du compte sont fermées.
   - Si échec : vérifier l’heure du téléphone et du serveur (`timedatectl`). Après cinq erreurs, recommencer avec un nouveau QR.
 
-- [ ] **R7.2 · Mot de passe seul refusé**
+- [X] **R7.2 · Mot de passe seul refusé**
   - Action : se déconnecter, essayer le mot de passe seul, puis via **Autres moyens de connexion**. Se connecter avec un code de A, puis réessayer le même code.
   - Attendu : le mot de passe seul est refusé partout. Le code est accepté une fois, puis refusé au rejeu.
   - Si échec : bloquant pour la bascule. Noter le chemin de connexion utilisé.
 
-- [ ] **R7.3 · Persistance après redémarrage**
+- [X] **R7.3 · Persistance après redémarrage**
   - Action : `systemctl restart fabcore`, puis se connecter avec un nouveau code de A.
   - Attendu : connexion acceptée. `totp.key` est présent dans le dossier de données en mode `0600` (`ls -l <données>/totp.key`) et dans une nouvelle archive (`fabcore backup`, puis la commande de R1.3).
   - Si échec : clé absente ou illisible → bloquant, le 2FA serait perdu à la restauration.
 
-- [ ] **R7.4 · Codes de récupération**
+- [X] **R7.4 · Codes de récupération**
   - Action : se connecter avec **Utiliser un code de récupération**. Se déconnecter et réutiliser le même code.
   - Attendu : accepté la première fois, refusé la seconde. La page Sécurité indique 9 codes restants.
   - Si échec : noter le compteur affiché.
 
-- [ ] **R7.5 · Changer de téléphone**
+- [X] **R7.5 · Changer de téléphone**
   - Action : **Changer de téléphone** avec un mot de passe faux, puis sans code : refus. Préparer avec un code de récupération, scanner avec B, **Annuler** : A fonctionne encore. Recommencer et confirmer avec un code de B.
   - Attendu : après confirmation, seul B fonctionne. Dix nouveaux codes s’affichent et les anciens sont refusés.
   - Si échec : noter l’étape. Ne supprimer l’entrée de A qu’après le succès.
 
-- [ ] **R7.6 · Régénérer les codes**
+- [X] **R7.6 · Régénérer les codes**
   - Action : **Régénérer les codes de récupération** avec mot de passe et code de B. Redémarrer le service et utiliser un nouveau code.
   - Attendu : les codes précédents sont refusés, un nouveau code fonctionne après redémarrage.
   - Si échec : noter le compteur avant et après.
 
-- [ ] **R7.7 · Désactiver**
+- [X] **R7.7 · Désactiver**
   - Action : **Désactiver le 2FA** avec un code déjà utilisé, puis avec un nouveau code de B.
   - Attendu : le code déjà utilisé est refusé, le nouveau désactive. La connexion par mot de passe seul fonctionne de nouveau.
   - Si échec : noter le message. Un compte protégé par une règle serveur ne doit pas pouvoir retirer sa protection.
@@ -232,12 +232,12 @@ Avec un compte local de test sur la copie, et deux téléphones A et B.
 
 Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de retour `https://<nom de la copie>/api/oidc/callback`. Ne pas modifier le client de production. La copie doit être servie en HTTPS.
 
-- [ ] **R8.1 · Configurer**
+- [X] **R8.1 · Configurer**
   - Action : renseigner `FABCORE_OIDC_ISSUER`, `FABCORE_OIDC_CLIENT_ID`, `FABCORE_OIDC_CLIENT_SECRET`, `FABCORE_OIDC_ADMIN_GROUP` et `FABCORE_OIDC_OBSERVER_GROUP` dans l’environnement du service de la copie, puis redémarrer.
   - Attendu : le bouton **Se connecter avec Pocket ID** apparaît sur l’écran de connexion.
   - Si échec : FabCore nomme la variable fautive au démarrage. Vérifier que le LXC joint l’URL HTTPS de Pocket ID.
 
-- [ ] **R8.2 · Groupes**
+- [X] **R8.2 · Groupes**
   - Action : se connecter avec un utilisateur du groupe administrateur, puis du groupe observateur, puis d’aucun groupe FabCore.
   - Attendu : rôles Administrateur puis Observateur. L’utilisateur sans groupe revient sur la page de connexion, sans session.
   - Si échec : vérifier la portée `groups` du client et les noms exacts des groupes.
@@ -259,19 +259,19 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
 
 ## R9 · Notifications réelles
 
-- [ ] **R9.1 · ntfy**
+- [X] **R9.1 · ntfy**
   - Action : dans **Notifications**, choisir le serveur interne ou le serveur existant, enregistrer, **Envoyer un test**.
   - Attendu : l’interface confirme l’acceptation et le message arrive sur le téléphone abonné.
   - Si échec : serveur interne → `systemctl status fabcore-ntfy` et `curl -s http://127.0.0.1:8086/v1/health`. Identifiants d’abonné : `/etc/fabcore-ntfy/subscriber.txt`.
 
-- [ ] **R9.2 · SMTP**
+- [X] **R9.2 · SMTP**
   - Action : renseigner le relais, choisir STARTTLS ou TLS, enregistrer, **Envoyer un test** vers une adresse de test.
   - Attendu : le message arrive, hors courrier indésirable de préférence.
   - Si échec : noter le code renvoyé (authentification, TLS, refus du destinataire). Aucun mot de passe ne doit apparaître dans l’interface après enregistrement.
 
 ## R10 · Découverte dans l’atelier
 
-- [ ] **R10.1 · Scanner le réseau**
+- [X] **R10.1 · Scanner le réseau**
   - Action : **Ajouter une machine → Détecter sur le réseau**, choisir le sous-réseau de l’atelier, lancer le scan.
   - Attendu : les machines détectables apparaissent : Moonraker (port 7125 et instances voisines), CC1 (SDCP), P2S (certificat Bambu), CC2 selon le firmware. Les machines déjà enregistrées sont signalées.
   - Si échec : une CC2 absente du scan reste ajoutable à la main, c’est une limite connue. Noter le modèle et le firmware.
@@ -291,12 +291,12 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 | xTool M2 *(facultatif)* | Session, caméra | ☐ |
 | Longer Ray5 *(facultatif)* | État GRBL, carte SD à l’arrêt | ☐ |
 
-- [ ] **R11.1 · Coupure réseau d’une machine**
+- [X] **R11.1 · Coupure réseau d’une machine**
   - Action : débrancher ou couper le Wi-Fi de la P2S puis d’une CC2 pendant une minute, puis rétablir.
   - Attendu : la machine passe hors ligne, puis revient sans redémarrer FabCore, sans état périmé et sans commande rejouée.
   - Si échec : noter la durée avant retour et exporter le journal machine.
 
-- [ ] **R11.2 · Modifier puis supprimer une machine connectée**
+- [X] **R11.2 · Modifier puis supprimer une machine connectée**
   - Action : renommer une machine, puis supprimer une machine ajoutée pour l’essai.
   - Attendu : aucune connexion résiduelle dans le journal de diagnostic après suppression.
   - Si échec : noter l’heure et le `requestId`.
@@ -305,7 +305,7 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 
 Devant la machine, avec un petit fichier de test, uniquement les commandes que le modèle annonce.
 
-- [ ] **R12.1 · Envoi et lancement séparés**
+- [X] **R12.1 · Envoi et lancement séparés**
   - Action : envoyer un fichier, relire la liste, puis lancer avec confirmation.
   - Attendu : l’envoi n’entraîne aucun lancement. Le lancement n’est annoncé qu’une fois l’impression réellement démarrée.
   - Si échec : arrêter depuis la machine. Noter le résultat affiché (refusé, inconnu) et vérifier qu’il n’y a pas eu de double envoi.
@@ -327,12 +327,12 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Attendu : aucun secret en clair. La taille reste bornée (2 × 1 Mio par machine, 2 × 256 Kio par compte cloud).
   - Si échec : bloquant. Ne pas joindre le fichier à une issue, noter seulement le nom du champ en cause.
 
-- [ ] **R13.2 · Sessions**
+- [X] **R13.2 · Sessions**
   - Action : redémarrer le service, puis recharger l’interface.
   - Attendu : la session est fermée et la connexion est redemandée (sessions en mémoire, 8 heures maximum).
   - Si échec : noter le comportement.
 
-- [ ] **R13.3 · Parc simulé**
+- [X] **R13.3 · Parc simulé**
   - Action : avec toutes les machines déclarées, compter les connexions ouvertes par FabCore (`ss -tnp | grep -c node`) et reporter les délais de retour observés en R4.5 et R11.1.
   - Attendu : une connexion au plus par machine à session persistante (P2S, CC2, xTool M2, Ray5, compte cloud) et des délais relevés dans le relevé final.
   - Si échec : noter « non mesuré ».
@@ -341,7 +341,7 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
 
 La preuve est le redémarrage de la version précédente avec les données restaurées.
 
-- [ ] **R14.1 · Revenir à la version et aux données de départ**
+- [X] **R14.1 · Revenir à la version et aux données de départ**
   - Action : dans la copie, `systemctl stop fabcore`. Si R3 a été fait, retirer `/etc/systemd/system/fabcore.service.d/database.conf` puis `systemctl daemon-reload`. Revenir au commit de départ : `git switch --detach <commit R0.1>` puis `npm ci --include=dev --no-audit --no-fund`. Restaurer l’archive `avant-mise-a-jour` : `fabcore restore <archive> --yes`. Démarrer `systemctl start fabcore`.
   - Attendu : `fabcore status` affiche le commit de départ et le stockage d’origine. Mêmes comptes, machines, observateurs et accès qu’en R3.1. Connexion administrateur et observateur possibles.
   - Si échec : noter la commande et son message. La production n’est pas concernée. Un JSON restauré alors que PostgreSQL est encore configuré est refusé : vérifier que le complément `database.conf` est retiré.
