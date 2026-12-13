@@ -33,6 +33,7 @@ Ce fichier est la référence commune pour les assistants. Choisir le sujet ci-d
 | Planning Production autonome / prévu-réalisé | `src/application/projects.ts` → `saveWork` (parent facultatif) ; `src/http/routes/projects.ts` → `/api/production` ; [contrat](docs/protocols/PRODUCTION-PLANNING.md) | `src/application/production.test.ts`, `poc/production-http.test.mjs`, `src/application/production-executions.test.ts` |
 | Projets créatifs / Kanban / travaux | `src/application/projects.ts` → `createProjectService` ; UI `web/src/components/projects/ProjectsPage.tsx` ; [périmètre](docs/protocols/PROJECT-KANBAN.md) | `src/application/projects.test.ts`, `poc/projects-http.test.mjs`, `web/test/projects.test.mjs` |
 | Découverte / multi-instance | `poc/discovery.mjs` → `scanNetwork`, `detectMoonraker` | `poc/discovery.test.mjs` |
+| Ajouter un connecteur / conformité (MIG-07) | `connectors/example/src/index.ts` → `exampleDefinition`, `createSimulatedBench` ; suite `src/application/connector-conformance.ts` → `connectorConformance` ; [guide](docs/ADD-CONNECTOR.md) | `src/application/connector-conformance.test.ts`, `connectors/example/test/simulator.test.ts` |
 | Contrats du domaine (MIG) | `src/domain/` → `mergeOutcome` (`command.ts`), `restrictCapabilities` (`capabilities.ts`) ; adaptateur `src/application/connectors.ts` → `createTypedConnectorRegistry` | `src/domain/contracts.test.ts`, `src/application/connectors.test.ts` |
 | PostgreSQL / import `state.json` (MIG-04) | configuration `src/config/database.ts` → `loadDatabaseConfig` ; `src/persistence/postgres-store.ts` → `openPostgresStore` ; `import.ts` → `importState` ; `mapping.ts` ; CLI `scripts/import-state.mjs` | `src/config/database.test.ts`, `src/persistence/mapping.test.ts`, `src/persistence/postgres.test.ts` (`FABCORE_TEST_DATABASE_URL`) |
 | Commande `fabcore` (update, backup, restore, database) | `scripts/fabcore.sh` → `cmd_backup`, `cmd_restore`, `cmd_database_setup` ; `scripts/database.mjs` (check, env) ; lanceurs `scripts/install.sh` | `scripts/fabcore-cli.test.mjs` |
@@ -49,7 +50,8 @@ Autre sujet ou références actuelles avec lignes/empreintes : `node scripts/ai-
 
 ## Références à la demande
 
-- Connecteur : [contrat](poc/CONNECTORS.md), puis guide fabricant dans `docs/protocols/`.
+- Connecteur : [guide d'ajout](docs/ADD-CONNECTOR.md), [contrat](poc/CONNECTORS.md), puis guide fabricant dans `docs/protocols/` ; [compatibilité](docs/COMPATIBILITY.md).
+- Contribution et sécurité : [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md).
 - Décisions d'architecture : [ADR](docs/adr/README.md).
 - Interface : [règles produit](docs/PRODUCT.md).
 - Exploitation : [guide](poc/README.md).

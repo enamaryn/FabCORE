@@ -509,6 +509,33 @@
     ]
   },
   {
+    "id": "connector-conformance",
+    "title": "Ajouter un connecteur : exemple simulé et suite de conformité",
+    "files": [
+      "connectors/example/src/index.ts",
+      "src/application/connector-conformance.ts",
+      "src/application/connectors.ts",
+      "poc/connectors.mjs"
+    ],
+    "symbols": [
+      "exampleDefinition",
+      "createExampleServices",
+      "createSimulatedBench",
+      "connectorConformance",
+      "definitionManifest",
+      "catalogEntry"
+    ],
+    "tests": [
+      "src/application/connector-conformance.test.ts",
+      "connectors/example/test/simulator.test.ts"
+    ],
+    "docs": [
+      "docs/ADD-CONNECTOR.md",
+      "poc/CONNECTORS.md",
+      "docs/COMPATIBILITY.md"
+    ]
+  },
+  {
     "id": "persistence",
     "title": "PostgreSQL : schéma, magasin d'état et import state.json (MIG-04)",
     "files": [

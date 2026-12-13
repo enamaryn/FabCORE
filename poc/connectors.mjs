@@ -193,9 +193,11 @@ function identified(result, tolerated) {
     ...(result.pairingToken ? { pairingToken: result.pairingToken } : {}) };
 }
 export const connectorDefinition = kind => typeof kind === 'string' && Object.hasOwn(definitions, kind) ? definitions[kind] : null;
-export const connectorCatalog = Object.fromEntries(Object.entries(definitions).map(([kind, {
+// Métadonnées publiques d'une définition, valeurs par défaut comprises (aussi utilisé par la suite de conformité).
+export const catalogEntry = ({
   model, form, port, required, camera = false, commands = false, commandActions = [], files = false, projects = false, retainedOnly = false, externalFilament = false, terminal = false, filaments = null, temperatures = true, printJob = true, controls = false, configuration, fileFamily = 'fdm'
-}]) => [kind, { model, form, port, required, camera, commands, commandActions, files, projects, retainedOnly, externalFilament, terminal, filaments, temperatures, printJob, controls, fileFamily, ...(configuration === undefined ? {} : { configuration }) }]));
+}) => ({ model, form, port, required, camera, commands, commandActions, files, projects, retainedOnly, externalFilament, terminal, filaments, temperatures, printJob, controls, fileFamily, ...(configuration === undefined ? {} : { configuration }) });
+export const connectorCatalog = Object.fromEntries(Object.entries(definitions).map(([kind, definition]) => [kind, catalogEntry(definition)]));
 
 export function createConnectorRegistry(options, definition = connectorDefinition) {
   const pending = new Map();
