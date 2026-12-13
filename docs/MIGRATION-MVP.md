@@ -1,6 +1,6 @@
 # Migration du POC vers le socle MVP
 
-**État : migration engagée. MIG-01 et MIG-02 fusionnés ; MIG-03 en revue de clôture (routage complet, corrélation et niveaux de journal).** Référence : [bilan POC v0](POC-BILAN.md). Ce plan détaille MVP-00/01/02/03/12/13 ; il ne remplace pas le périmètre produit du [MVP](MVP.md).
+**État au 13 décembre 2026 : MIG-01 à MIG-06 fusionnés, ancienne interface retirée (#164). Restent la documentation (MIG-07), puis l’installation propre, la recette sur les machines de l’utilisateur et la bascule officielle (MIG-08).** Référence : [bilan POC v0](POC-BILAN.md). Ce plan détaille MVP-00/01/02/03/12/13 ; il ne remplace pas le périmètre produit du [MVP](MVP.md).
 
 ## Règles de passage
 
@@ -8,15 +8,15 @@ Une étape correspond à une petite PR révisable. Elle avance de « À faire »
 
 Les connecteurs et leurs comportements sont conservés, les tests existants restent verts. Pas de nouveau protocole pendant la migration hors correction de régression. Aucun ordre machine, rejeu après reconnexion ou lancement d'impression au démarrage. Les essais matériels restent explicites et supervisés. Une machine conserve un seul transport configuré, LAN ou cloud, sans bascule implicite.
 
-| Phase | Objet | Dépendance | État initial |
+| Phase | Objet | Dépendance | État |
 | --- | --- | --- | --- |
 | MIG-00 | Référence et recette de non-régression | Clôture POC | POC v0 publié ; bilan accepté |
 | MIG-01 | Architecture, contrats et outillage | MIG-00 | Fusionné : PR #100 et #101 ([ADR](adr/README.md)) |
 | MIG-02 | Domaine et connecteurs TypeScript | MIG-01 | Fusionné (#102 à #107, #109) ; recette physique à faire |
-| MIG-03 | Services backend et API | MIG-02 | Fusionné jusqu'à #114 ; dernière étape (routage complet, corrélation, niveaux) en revue |
-| MIG-04 | PostgreSQL et reprise des données | MIG-03 | En revue (04.1, 04.2, services, configuration et mise en place) |
-| MIG-05 | Événements et SSE | MIG-03/04 | En revue |
-| MIG-06 | Interface React par parcours | MIG-05 | Socle, parc, cockpit, fichiers fusionnés (#126–#128) ; visualiseur en revue |
+| MIG-03 | Services backend et API | MIG-02 | Fusionné jusqu'à #115 (routage complet Fastify, corrélation, niveaux de journal) |
+| MIG-04 | PostgreSQL et reprise des données | MIG-03 | Fusionné (#119, #122 à #124) ; bascule d’une installation réelle à faire en MIG-08 |
+| MIG-05 | Événements et SSE | MIG-03/04 | Fusionné (#125) |
+| MIG-06 | Interface React par parcours | MIG-05 | Fusionné (#126 à #132, #161 à #163) ; ancienne interface retirée (#164) ; recette navigateur et matériel en MIG-08 ([matrice](MIG-06-PARITY.md)) |
 | MIG-07 | Documentation et extensibilité | MIG-02 à 06 | À faire |
 | MIG-08 | Installation, recette et bascule | MIG-04 à 07 | À faire |
 
@@ -174,7 +174,7 @@ Validation locale Node 24 : types, lint, **154 tests**, licences et navigation. 
 
 ## MIG-06 · React sans régression des parcours
 
-Premier lot fusionné dans #126 : React, TypeScript, TanStack Query invalidé par SSE et i18next/ICU, parc complet sur `/app`. Deuxième lot fusionné dans #127 : fiche à six blocs stables, modules et humidité, bobine informative, chauffe/éclairage/ventilation/vitesse/déplacements et commandes de fabrication selon les capacités existantes. Le cloud reste en lecture seule. La caméra utilise les relais serveur, avec aperçu à l’ouverture et direct uniquement à la demande. Aucune réécriture des protocoles : la validation pure des paramètres est partagée entre React et le chemin HTTP existant. Troisième lot en revue sur `mig/06-files-transfers` : inventaire, tri/recherche/pages, téléchargement original, envoi avec progression et confirmation du stockage, transferts séquentiels simples/multiples et lancements séparés avec confirmation. Le visualiseur reste relié au fichier exact par lien entrant contrôlé ; logs et consoles restent dans l’interface conservée. Compilation locale automatique au premier accès ; la mise à jour habituelle conserve les outils de build. MIG-06 reste ouverte : visualiseur et administration suivent. État précis et recette restante : [matrice MIG-06](MIG-06-PARITY.md). Aucune recette physique ni navigateur complète revendiquée.
+Premier lot fusionné dans #126 : React, TypeScript, TanStack Query invalidé par SSE et i18next/ICU, parc complet sur `/app`. Deuxième lot fusionné dans #127 : fiche à six blocs stables, modules et humidité, bobine informative, chauffe/éclairage/ventilation/vitesse/déplacements et commandes de fabrication selon les capacités existantes. Le cloud reste en lecture seule. La caméra utilise les relais serveur, avec aperçu à l’ouverture et direct uniquement à la demande. Aucune réécriture des protocoles : la validation pure des paramètres est partagée entre React et le chemin HTTP existant. Troisième lot en revue sur `mig/06-files-transfers` : inventaire, tri/recherche/pages, téléchargement original, envoi avec progression et confirmation du stockage, transferts séquentiels simples/multiples et lancements séparés avec confirmation. Le visualiseur reste relié au fichier exact par lien entrant contrôlé ; logs et consoles restent dans l’interface conservée. Compilation locale automatique au premier accès ; la mise à jour habituelle conserve les outils de build. MIG-06 reste ouverte : visualiseur et administration suivent. *Mise à jour du 13/12/2026 : ces lots sont fusionnés (#129 à #132, #161 à #163) et l’ancienne interface est retirée (#164) ; voir le tableau d’état ci-dessus.* État précis et recette restante : [matrice MIG-06](MIG-06-PARITY.md). Aucune recette physique ni navigateur complète revendiquée.
 
 ### MIG-06.1 · Interface commune
 

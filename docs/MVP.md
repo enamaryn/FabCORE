@@ -97,14 +97,22 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 ## MVP-03 · Installation, mise à jour et administration
 
-En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la réinitialisation locale du mot de passe restent à développer (MVP-03.2).
+En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la réinitialisation locale du mot de passe restent à développer (MVP-03.2).
 
 ### MVP-03.1 · État de la première installation
+
+**État au 13 décembre 2026 : fusionné, recette à faire.** Livré par [#167](https://github.com/enamaryn/FabCORE/pull/167), [#172](https://github.com/enamaryn/FabCORE/pull/172) et [#173](https://github.com/enamaryn/FabCORE/pull/173). Tests automatisés réussis en CI (Node 24 et 26, PostgreSQL 16) et parcours 2FA vérifiés dans Chromium. Aucune validation sur l’installation de l’utilisateur ni avec un fournisseur Pocket ID réel : OIDC a été testé avec un fournisseur simulé.
+
+Reste à faire pour clore le jalon :
+
+- Recette sur une copie de l’installation : les [lignes « Première installation », « Accès par compte », « QR code 2FA » et « Codes de récupération 2FA »](MVP-RECETTE.md) de la fiche, avec deux applications d’authentification physiques.
+- Connexion OIDC et hybride avec le Pocket ID réel de l’atelier.
+- La logique du jalon s’appuie aujourd’hui sur un formulaire unique, suivi de l’écran Notifications. L’assistant en huit écrans relève de [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui) ; sa recette suivra cette interface.
 
 - [x] Protéger la création du premier administrateur contre les activations concurrentes et refuser une nouvelle activation après installation ([#167](https://github.com/enamaryn/FabCORE/pull/167)).
 - [x] Tester la reprise après échec de stockage, le rejet de l’ancien jeton après redémarrage simulé et la connexion de l’administrateur local. Les deux [tests du service](../src/application/bootstrap.test.ts) ont réussi sous Node 24 selon la PR. Les dépendances ont été installées pour la reprise du jalon.
 - [x] Vérifier la reprise après rechargement dans Chromium et le refus HTTP `409 installed` après installation.
-- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate.
+- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate (après livraison de MVP-02.3).
 - [x] Intégrer le choix local, hybride ou OIDC, les [règles TOTP et OIDC par compte](../poc/README.md#règles-par-identifiant), le secours administrateur avec code distinct, le contrôle du fournisseur et le passage aux tests SMTP et ntfy.
 
 - [x] Activer le [2FA personnel par QR code](../poc/README.md#activer-le-2fa-par-qr-code) depuis le menu Compte, avec vérification du mot de passe et du premier code TOTP.
@@ -115,7 +123,7 @@ En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauratio
 
 ### Périmètre du jalon
 
-- [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.
+- [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, 2FA personnel avec codes de récupération, tests des services et verrouillage du bootstrap. Fusionné ; recette à faire.
 - [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale, diagnostic.
 - [ ] MVP-03.3 Sauvegarde et restauration.
 - [ ] MVP-03.4 Mise à jour avec migrations et procédure de retour arrière documentée.
