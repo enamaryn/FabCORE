@@ -1,6 +1,6 @@
 # Phase 2 · MVP — produit utilisable au quotidien
 
-**État : cadrage actif après clôture du POC le 22 novembre 2026.** Migration technique engagée : MIG-01 et MIG-02 (connecteurs typés et cycle de vie) fusionnés ; MIG-03 (API Fastify, OpenAPI) fusionné jusqu'à l'administration du parc ; routage complet, corrélation et niveaux de journal en revue. Voir le [bilan technique](POC-BILAN.md) et le [plan détaillé MIG-00 à MIG-08](MIGRATION-MVP.md).
+**Point du 13 décembre 2026.** Le [POC](POC-BILAN.md) est clôturé depuis le 22 novembre. Le [plan de migration](MIGRATION-MVP.md) décrit les travaux techniques. La [fiche de recette](MVP-RECETTE.md) ajoutée par [#168](https://github.com/enamaryn/FabCORE/pull/168) définit les essais à réaliser avant la bascule. Une fusion ne confirme ni le déploiement ni la validation sur machine.
 Objectif ([prompt d’origine](../MASTER_PROMPT_ORIGIN.md#phase-mvp--produit-utilisable)) : un produit assez fiable pour un usage réel, sans repousser la sécurité ni les autorisations.
 
 Le découpage suit la même convention que le [POC](POC.md#lire-ce-plan) : étapes `MVP-xx`, sous-étapes `MVP-xx.y`, états `À faire` · `En cours` · `Ouvert` · `Fusionné` · `Déployé` · `Testé matériel` · `Reporté`. L’ordre des étapes est l’ordre de travail recommandé. MVP-00 est un préalable bloquant.
@@ -13,16 +13,16 @@ Recherche initiale : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md
 | --- | --- | --- |
 | MVP-00 | Cadrage et décisions d’architecture | En cours |
 | MVP-01 | Socle technique et migration TypeScript | En cours : outillage/contrats fusionnés, connecteurs en migration |
-| MVP-02 | Interface complète de la maquette UX/UI | À faire |
-| MVP-03 | Installation, mise à jour et administration | À faire |
+| MVP-02 | Interface complète de la maquette UX/UI | En cours |
+| MVP-03 | Installation, mise à jour et administration | En cours |
 | MVP-04 | Comptes, rôles et permissions | À faire |
-| MVP-05 | Connecteurs P0 validés modèle par modèle | À faire |
-| MVP-06 | Supervision et pilotage | À faire |
-| MVP-07 | Caméras | À faire |
+| MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
+| MVP-06 | Supervision et pilotage | En cours |
+| MVP-07 | Caméras | En cours |
 | MVP-08 | Notifications et alertes | À faire |
-| MVP-09 | Historique et fichiers | À faire |
+| MVP-09 | Historique et fichiers | En cours |
 | MVP-10 | Agent local et FabCore Cloud | À faire |
-| MVP-10b | Comptes constructeur multiples et parc LAN/cloud multisite | À faire |
+| MVP-10b | Comptes constructeur multiples et parc LAN/cloud multisite | En cours |
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | À faire |
 | MVP-13 | Open source et documentation | À faire |
@@ -45,7 +45,7 @@ En cours. Décisions acquises synthétisées dans le [bilan](POC-BILAN.md) ; cho
 
 ## MVP-01 · Socle technique et migration TypeScript
 
-En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel pendant toute la migration.
+En cours. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stockage PostgreSQL avec import JSON et les événements SSE sont intégrés. La recette de la candidate doit encore confirmer la restauration et le retour arrière sur l’installation cible.
 
 - [ ] MVP-01.0 Migration vers TypeScript :
   - [x] Outillage : Node.js LTS, `tsconfig` strict, lint, formatage limité aux fichiers migrés.
@@ -63,7 +63,9 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-02 · Interface complète de la maquette UX/UI
 
-À faire. Dépend de MVP-01.7. Reconstruire en React tous les écrans, états et parcours du [prototype](../design/prototype.html) ([revue](../design/README.md)), reliés aux données réelles, en respectant les [règles produit et interface](PRODUCT.md). Chaque écran est livré quand sa fonction serveur existe (étapes suivantes). En attendant, il affiche clairement que la fonction n’est pas disponible, sans donnée fictive présentée comme réelle. Chaque écran est vérifié en FR/EN, en thème sombre et clair, sur desktop, tablette et mobile.
+En cours. Les parcours machine, console, comptes cloud et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md).
+
+Objectif de couverture des écrans, états et parcours du [prototype](../design/prototype.html) ([revue](../design/README.md)), reliés aux données réelles, en respectant les [règles produit et interface](PRODUCT.md). Chaque écran est livré quand sa fonction serveur existe (étapes suivantes). En attendant, il affiche clairement que la fonction n’est pas disponible, sans donnée fictive présentée comme réelle. Chaque écran est vérifié en FR/EN, en thème sombre et clair, sur desktop, tablette et mobile.
 
 - [ ] MVP-02.1 Navigation : barre latérale desktop, barre mobile (Atelier, Machines, Alertes, Plus), page « Plus ».
 - [ ] MVP-02.2 Connexion : compte local et Pocket ID / OIDC.
@@ -95,9 +97,19 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-03 · Installation, mise à jour et administration
 
-À faire.
+En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la réinitialisation locale du mot de passe restent à développer (MVP-03.2).
 
-- [ ] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.
+### MVP-03.1 · État de la première installation
+
+- [x] Protéger la création du premier administrateur contre les activations concurrentes et refuser une nouvelle activation après installation ([#167](https://github.com/enamaryn/FabCORE/pull/167)).
+- [x] Tester la reprise après échec de stockage, le rejet de l’ancien jeton après redémarrage simulé et la connexion de l’administrateur local. Les deux [tests du service](../src/application/bootstrap.test.ts) ont réussi sous Node 24 selon la PR. Les dépendances ont été installées pour la reprise du jalon.
+- [x] Vérifier la reprise après rechargement dans Chromium et le refus HTTP `409 installed` après installation.
+- [ ] Recette de l’ensemble des huit écrans de MVP-02.3, avec les services réels de la candidate.
+- [x] Intégrer le choix local, hybride ou OIDC, les [règles TOTP et OIDC par compte](../poc/README.md#règles-par-identifiant), le secours administrateur avec code distinct, le contrôle du fournisseur et le passage aux tests SMTP et ntfy.
+
+### Périmètre du jalon
+
+- [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.
 - [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale, diagnostic.
 - [ ] MVP-03.3 Sauvegarde et restauration.
 - [ ] MVP-03.4 Mise à jour avec migrations et procédure de retour arrière documentée.
@@ -120,7 +132,9 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-05 · Connecteurs P0 validés modèle par modèle
 
-À faire. Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, authentification, capacités, limites et maturité (`Expérimental`, `Partiellement compatible`, `Validé`, `Non compatible`).
+En cours. Les connecteurs disposent de scénarios de conformité. La recette par modèle et firmware reste à consigner ([#168](https://github.com/enamaryn/FabCORE/pull/168)).
+
+Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, authentification, capacités, limites et maturité (`Expérimental`, `Partiellement compatible`, `Validé`, `Non compatible`).
 
 - [ ] MVP-05.1 Matrice de compatibilité `docs/COMPATIBILITY.md`, alimentée par la recette.
 - [ ] MVP-05.2 Contrat des connecteurs stabilisé (capacités : découverte, état, événements, caméras, fichiers, lancement, pause, reprise, annulation, actions).
@@ -137,7 +151,7 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-06 · Supervision et pilotage
 
-À faire.
+En cours. Le cockpit React intègre la console G-code ([#162](https://github.com/enamaryn/FabCORE/pull/162)). La recette matérielle reste ouverte.
 
 - [ ] MVP-06.1 Durée écoulée, temps restant et travail en cours pour tous les connecteurs qui les fournissent.
 - [ ] MVP-06.2 Annulation d’une fabrication avec confirmation.
@@ -147,7 +161,7 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-07 · Caméras
 
-À faire.
+En cours. Diagnostics CC2 fusionnés dans [#166](https://github.com/enamaryn/FabCORE/pull/166). Le traitement des en-têtes MJPEG reste en revue dans [#169](https://github.com/enamaryn/FabCORE/pull/169). Le [suivi #170](https://github.com/enamaryn/FabCORE/issues/170) distingue la disponibilité caméra MQTT de la réception effective d’images. La cause du refus de connexion reste à confirmer.
 
 - [ ] MVP-07.1 Vue globale de toutes les caméras.
 - [ ] MVP-07.2 Plein écran et reconnexion automatique du flux.
@@ -167,7 +181,7 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-09 · Historique et fichiers
 
-À faire.
+En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours.
 
 - [ ] MVP-09.1 Historique persistant des fabrications et événements, filtrable.
 - [ ] MVP-09.2 Bibliothèque de fichiers FabCore et transfert vers plusieurs machines.
@@ -189,7 +203,9 @@ En cours. MIG-01 et MIG-02 fusionnés, MIG-03 engagé ; le POC reste fonctionnel
 
 ## MVP-10b · Comptes constructeur multiples et parc LAN/cloud multisite
 
-À faire · demandes utilisateur des 18 et 19 novembre 2026. Distinguer les comptes constructeur du compte FabCore Cloud et de l’authentification Pocket ID.
+En cours. La gestion des comptes constructeur et des certificats Bambu est intégrée dans React ([#163](https://github.com/enamaryn/FabCORE/pull/163)). Le multisite reste à réaliser.
+
+Périmètre · demandes utilisateur des 18 et 19 novembre 2026. Distinguer les comptes constructeur du compte FabCore Cloud et de l’authentification Pocket ID.
 
 **Règle produit : un seul mode actif par machine, LAN ou cloud.** FabCore vise un maximum de fonctions via les clouds constructeur quand elles sont disponibles et validées. Une machine choisie en LAN est suivie et pilotée en LAN ; une machine choisie en cloud l’est via le compte constructeur associé. Une fonction absente du mode choisi reste indiquée indisponible : ne pas ouvrir une connexion dans l’autre mode pour la compléter.
 

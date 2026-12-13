@@ -7,6 +7,9 @@ Cette fiche rassemble les preuves attendues pour clôturer [MIG‑06 et MIG‑08
 | Parcours | Critère de réussite |
 | --- | --- |
 | Première installation | Un échec de stockage permet de reprendre. Une fois l’administrateur créé, un deuxième appel à `/api/setup` renvoie `409 installed`. |
+| Reprise | Recharger après le contrôle du jeton. L’identifiant et le mode sont restaurés dans l’onglet. Les secrets sont à ressaisir. |
+| Accès par compte | Tester les [trois modes](../poc/README.md#première-installation-et-connexion-par-compte). Vérifier que le formulaire secondaire et un POST direct sans second facteur échouent pour les identifiants protégés. Contrôler le refus de rejeu TOTP et la sortie du mode secours. |
+| Services | Vérifier une vraie connexion OIDC avec groupe administrateur et avec groupe refusé. Tester SMTP et ntfy sur des destinataires de test autorisés. |
 | Admin et observateur | L’observateur peut lire le parc, la fiche et les données autorisées. Les écritures réservées à l’admin sont refusées côté API. |
 | Navigation | Vérifier parc → fiche → fichiers → visualiseur → retour, au clavier et sur écran étroit. Vérifier les thèmes et les langues FR/EN. |
 | Caméra | L’aperçu et le direct se ferment à la sortie de la fiche. Une interruption CC2 est rattachée au `requestId` et indique la phase, le code sûr et si la première image a été vue. |

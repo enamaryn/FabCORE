@@ -275,9 +275,11 @@
       "src/application/errors.ts",
       "poc/server.mjs",
       "poc/oidc.mjs",
+      "src/config/account-auth.ts",
       "poc/store.mjs"
     ],
     "symbols": [
+      "loadAccountAuth",
       "createAccountService",
       "ServiceError",
       "createFabCore",

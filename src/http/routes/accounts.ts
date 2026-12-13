@@ -20,7 +20,8 @@ interface Granted { body: Type.Static<typeof SignedIn>; cookie: string }
 export interface AccountDependencies {
   installed(): boolean;
   /** Création de l'administrateur avec le jeton d'activation à usage unique. */
-  setup(data: Body): Promise<Granted>;
+  checkSetup(data: Body): Promise<{ totp?: boolean; requiresOidc?: boolean; oidc: 'disabled' | 'ready' | 'observer' | 'unavailable' }>;
+  setup(data: Body): Promise<Granted | { body: Type.Static<typeof SignedOut>; cookie: string }>;
   login(data: Body, activeSession: string | null): Promise<Granted>;
   logout(activeSession: string | null): { body: Type.Static<typeof SignedOut>; cookie: string };
   addObserver(data: Body): Promise<Type.Static<typeof Observer>>;
@@ -32,6 +33,18 @@ export interface AccountDependencies {
  */
 export const accountRoutes = (dependencies: AccountDependencies): RouteModule => (app, guards) => {
   const body = { body: JsonBody };
+  app.post<{ Body: Body }>('/api/setup/check', {
+    onRequest: async request => {
+      guards.json(request);
+      if (dependencies.installed()) throw new HttpError(409, 'installed');
+      guards.rate('/api/setup/check');
+    },
+    schema: { summary: 'Vérifier le jeton et la découverte OIDC sans activer FabCore', tags: ['session'], ...body,
+      response: { 200: Type.Object({
+        totp: Type.Optional(Type.Boolean()), requiresOidc: Type.Optional(Type.Boolean()),
+        oidc: Type.Union(['disabled', 'ready', 'observer', 'unavailable'].map(value => Type.Literal(value))) }),
+        ...errorResponses(400, 403, 409, 410, 415, 421, 429) } },
+  }, async request => dependencies.checkSetup(request.body));
   app.post<{ Body: Body }>('/api/setup', {
     onRequest: async request => {
       guards.json(request);
@@ -39,7 +52,7 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
       guards.rate('/api/setup');
     },
     schema: { summary: 'Créer l’administrateur avec le jeton d’activation', tags: ['session'], ...body,
-      response: { 200: SignedIn, ...errorResponses(400, 403, 409, 410, 415, 421, 429) } },
+      response: { 200: Type.Union([SignedIn, SignedOut]), ...errorResponses(400, 403, 409, 410, 415, 421, 429, 503) } },
   }, async (request, reply) => {
     const { body: result, cookie } = await dependencies.setup(request.body);
     return reply.header('Set-Cookie', cookie).send(result);

@@ -41,6 +41,13 @@ export function createOidc(origin, env = process.env, fetcher) {
   }
 
   return {
+    adminConfigured: Boolean(adminGroup),
+    async check() {
+      const metadata = (await configuration()).serverMetadata();
+      for (const key of ['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri']) {
+        if (new URL(metadata[key]).protocol !== 'https:') throw new Error('oidc-unavailable');
+      }
+    },
     async begin() {
       const config = await configuration();
       const state = openid.randomState();

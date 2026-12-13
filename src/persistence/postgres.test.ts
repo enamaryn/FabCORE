@@ -31,7 +31,7 @@ test('nouvelle installation : schéma migré, état vide, sauvegardes durables e
   const { url, directory } = await isolated(t);
   const store = await openPostgresStore({ url, directory });
   assert.deepEqual(store.state, { version: 1, admin: null, observers: [], machines: [], cloudAccounts: [] });
-  const state = sampleState();
+  const state: FabCoreState = { ...sampleState(), authMode: 'oidc' };
   await store.save(state);
   await store.save({ ...state, machines: state.machines.slice(1) });
   await assert.rejects(openPostgresStore({ url, directory }), /database-in-use/, 'une seule instance par base');

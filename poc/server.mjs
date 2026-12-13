@@ -5,6 +5,7 @@ import { createProjectService } from '../src/application/projects.ts';
 import { bambuCameraInfo } from '../src/domain/camera.ts';
 import { manualSpool, supportsManualSpool } from './manual-spool.mjs';
 import { createServer } from 'node:http';
+import { loadAccountAuth } from '../src/config/account-auth.ts';
 import { createHttpApp } from '../src/http/app.ts';
 import { currentRequestId } from '../src/http/correlation.ts';
 import { HttpError } from '../src/http/errors.ts';
@@ -115,7 +116,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc, cloudFetch, cloudMqtt, certificateFetch, resolveBambuHost, notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, cloudCameraStream, experimentalCloudCamera = process.env.FABCORE_EXPERIMENTAL_BAMBU_CAMERA !== '0' } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc, accountAuth = loadAccountAuth(), cloudFetch, cloudMqtt, certificateFetch, resolveBambuHost, notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, cloudCameraStream, experimentalCloudCamera = process.env.FABCORE_EXPERIMENTAL_BAMBU_CAMERA !== '0' } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -138,6 +139,15 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const cloud = createCloudAccounts({ store, directory, fetcher: cloudFetch, connectMqtt: cloudMqtt, context: currentRequestId, locateBambuHost: resolveBambuHost ?? ((serial, signal) => bambuLan.resolve(serial, signal)),
     createSigner: () => { const material = bambuCertificates.load(); return material ? createBambuSigner(material) : null; } });
   const token = store.state.admin ? null : (activationToken ?? randomBytes(24).toString('base64url'));
+  const recovery = accountAuth.recovery;
+  const mode = () => store.state.authMode ?? (secure && oidc ? 'hybrid' : 'local');
+  const oidcEnabled = () => Boolean(secure && oidc && store.state.admin && mode() !== 'local');
+  const oidcOnly = () => mode() === 'oidc' && !recovery;
+  if (!['local', 'hybrid', 'oidc'].includes(mode())) throw new Error('Invalid auth mode');
+  if (recovery && !store.state.admin) throw new Error('Recovery requires an existing administrator');
+  if (oidcOnly() && accountAuth.totp) throw new Error('TOTP requires local or hybrid authentication');
+  if (store.state.admin && accountAuth.oidc && !recovery && !oidcEnabled()) throw new Error('OIDC required for protected accounts');
+  if (oidcOnly() && !oidcEnabled()) throw new Error('OIDC unavailable. Use FABCORE_RECOVERY_CODE for local administrator recovery.');
   const activation = token ? { hash: digest(token), expires: Date.now() + activationAge } : null;
   // Cas d'usage migrés en TypeScript (MIG-04) : comptes, notifications, bobine manuelle.
   const accountService = createAccountService({ store, persist, activation });
@@ -264,7 +274,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const path = req.url;
     const activeSession = session(req);
     const viewer = sessions.get(activeSession);
-    if (!secure || !oidc || !store.state.admin) return error(res, 404, 'missing');
+    if (!oidcEnabled()) return error(res, 404, 'missing');
     const redirect = (destination, cookies) => {
       res.writeHead(303, { Location: destination, 'Set-Cookie': cookies });
       res.end();
@@ -277,7 +287,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       }
       const query = new URLSearchParams(path.split('?').slice(1).join('?'));
       const account = await oidc.complete(query, req.headers.cookie);
-      if (account) {
+      if (account && accountAuth.method(account.username) !== 'totp') {
         if (activeSession) {
           sessions.delete(activeSession);
           stopCameraStreams(activeSession);
@@ -285,7 +295,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         }
         return redirect('/', [oidc.clearCookie, newSession(account.username, account.role)]);
       }
-    } catch { /* The local login page remains available when OIDC fails. */ }
+    } catch { /* Never expose provider errors. */ }
     return redirect('/app#oidc-failed', oidc.clearCookie);
   }
 
@@ -937,12 +947,47 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const grant = (username, role) => ({ body: { authenticated: true, username, role }, cookie: newSession(username, role) });
   const accounts = {
     installed: accountService.installed,
+    async checkSetup(data) {
+      accountService.verifyActivation(data);
+      const options = {
+        ...(accountAuth.totp ? { totp: true } : {}),
+        ...(accountAuth.oidc ? { requiresOidc: true } : {}),
+      };
+      if (!secure || !oidc) return { ...options, oidc: 'disabled' };
+      try {
+        await oidc.check();
+      } catch {
+        accountService.verifyActivation(data);
+        return { ...options, oidc: 'unavailable' };
+      }
+      accountService.verifyActivation(data);
+      return { ...options, oidc: oidc.adminConfigured ? 'ready' : 'observer' };
+    },
     async setup(data) {
-      const { username, role } = await accountService.setup(data);
+      accountService.verifyActivation(data);
+      const selected = data.authMode;
+      if (selected !== undefined && !['local', 'hybrid', 'oidc'].includes(selected)) throw new HttpError(400, 'invalid');
+      if (selected === 'oidc' || selected === 'hybrid') {
+        const { oidc: status } = await accounts.checkSetup(data);
+        if (status !== 'ready' && !(selected === 'hybrid' && status === 'observer')) throw new HttpError(503, 'oidc-unavailable');
+      }
+      const adminName = typeof data.username === 'string' ? data.username.trim() : '';
+      const protectedAdmin = accountAuth.method(adminName);
+      if (accountAuth.oidc && (selected === 'local' || !secure || !oidc)) throw new HttpError(503, 'oidc-unavailable');
+      if (protectedAdmin === 'oidc' && !oidc?.adminConfigured) throw new HttpError(503, 'oidc-unavailable');
+      if (selected === 'oidc' && accountAuth.totp) throw new HttpError(400, 'invalid');
+      const { username, role } = await accountService.setup(data, selected);
+      if (selected === 'oidc' || protectedAdmin !== 'password' || recovery) return { body: { authenticated: false }, cookie: cookie('', 0) };
       return grant(username, role);
     },
     async login(data, activeSession) {
+      if (oidcOnly()) throw new HttpError(403, 'oidc-required');
       const { username, role } = await accountService.authenticate(data);
+      // Ne jamais accorder de session à partir du seul mot de passe d'un compte protégé.
+      const verified = recovery
+        ? role === 'admin' && accountAuth.recover(data.code)
+        : accountAuth.verify(username, data.code);
+      if (!verified) throw new HttpError(401, 'credentials');
       if (activeSession) {
         sessions.delete(activeSession);
         stopCameraStreams(activeSession);
@@ -1013,7 +1058,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback }, migratedRoutes({
     accounts,
     projects: projectService,
-    session: { installed: () => Boolean(store.state.admin), oidcEnabled: () => Boolean(secure && oidc && store.state.admin), viewer: viewerOf },
+    session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
+      secondFactor: () => recovery ? 'recovery' : accountAuth.totp ? 'totp' : undefined, viewer: viewerOf },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     fleet: { list: viewer => listFleet(viewer.session) },
     machines: {
@@ -1077,7 +1123,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       process.exit(1);
     }
   }
-  const { server, token } = createFabCore({ directory, ...(store ? { store } : {}), origin, oidc: createOidc(origin), logLevel });
+  const accountAuth = loadAccountAuth(process.env.FABCORE_ACCOUNT_AUTH_FILE, process.env.FABCORE_RECOVERY_CODE);
+  const recovery = accountAuth.recovery;
+  if (recovery) console.warn('FabCore · récupération locale active. Retirez FABCORE_RECOVERY_CODE après intervention.');
+  const { server, token } = createFabCore({ directory, ...(store ? { store } : {}), origin,
+    oidc: recovery ? null : createOidc(origin), accountAuth, logLevel });
   if (store) server.on('close', () => { void store.close(); });
   server.listen(port, host, () => {
     console.log(`FabCore · ${origin.origin}`);

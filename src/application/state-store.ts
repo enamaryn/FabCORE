@@ -12,6 +12,7 @@ export type CloudAccountRecord = { id: string; provider: string; name: string; [
 export type FabCoreState = {
   version: 1;
   admin: Account | null;
+  authMode?: 'local' | 'hybrid' | 'oidc';
   observers?: Account[];
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];

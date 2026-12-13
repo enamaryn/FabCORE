@@ -83,6 +83,28 @@
                         }
                       ]
                     },
+                    "secondFactor": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "totp"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recovery"
+                          ]
+                        }
+                      ]
+                    },
+                    "oidcOnly": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "oidcEnabled": {
                       "type": "boolean",
                       "enum": [
@@ -108,9 +130,9 @@
         }
       }
     },
-    "/api/setup": {
+    "/api/setup/check": {
       "post": {
-        "summary": "Créer l’administrateur avec le jeton d’activation",
+        "summary": "Vérifier le jeton et la découverte OIDC sans activer FabCore",
         "tags": [
           "session"
         ],
@@ -134,26 +156,27 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "authenticated",
-                    "username",
-                    "role"
+                    "oidc"
                   ],
                   "properties": {
-                    "authenticated": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                    "totp": {
+                      "type": "boolean"
                     },
-                    "username": {
-                      "type": "string"
+                    "requiresOidc": {
+                      "type": "boolean"
                     },
-                    "role": {
+                    "oidc": {
                       "anyOf": [
                         {
                           "type": "string",
                           "enum": [
-                            "admin"
+                            "disabled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ready"
                           ]
                         },
                         {
@@ -161,11 +184,16 @@
                           "enum": [
                             "observer"
                           ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
                         }
                       ]
                     }
-                  },
-                  "additionalProperties": false
+                  }
                 }
               }
             }
@@ -231,6 +259,170 @@
             }
           },
           "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "summary": "Créer l’administrateur avec le jeton d’activation",
+        "tags": [
+          "session"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "authenticated",
+                        "username",
+                        "role"
+                      ],
+                      "properties": {
+                        "authenticated": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "admin"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "observer"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "authenticated"
+                      ],
+                      "properties": {
+                        "authenticated": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Default Response",
             "content": {
               "application/json": {

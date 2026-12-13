@@ -68,7 +68,23 @@
       "mismatch": "Les mots de passe diffèrent.",
       "rate": "Trop de tentatives : patientez une minute.",
       "storage-unavailable": "Stockage indisponible : activation non enregistrée.",
-      "network": "Serveur FabCore injoignable."
+      "network": "Serveur FabCore injoignable.",
+      "oidc-unavailable": "Fournisseur OIDC indisponible. Réessayez ou choisissez le compte local."
+    },
+    "notifications": "Ouvrir les tests SMTP et ntfy après la connexion",
+    "totp": "Les comptes protégés par 2FA devront saisir le code de leur application après activation.",
+    "verify": "Vérifier le jeton et les services",
+    "mode": "Mode de connexion",
+    "local": "Compte local",
+    "hybrid": "Hybride · compte local et OIDC",
+    "oidc": "OIDC uniquement",
+    "recovery": "Conservez les identifiants locaux de secours. Après activation, connectez-vous via OIDC. En cas de panne, le responsable du serveur pourra autoriser le compte de secours avec un code de secours supplémentaire.",
+    "resume": "Saisissez à nouveau le jeton pour reprendre. Les mots de passe ne sont pas conservés.",
+    "provider": {
+      "ready": "Découverte OIDC réussie. Vérifiez votre appartenance au groupe administrateur avant de choisir OIDC seul.",
+      "disabled": "OIDC non configuré ou HTTPS indisponible.",
+      "observer": "OIDC sans groupe administrateur. Conservez un accès local.",
+      "unavailable": "Fournisseur OIDC indisponible. Réessayez ou choisissez le compte local."
     }
   }
 }
