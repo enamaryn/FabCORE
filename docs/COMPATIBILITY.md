@@ -1,0 +1,42 @@
+# Matrice de compatibilité FabCore
+
+Relevé du **13 décembre 2026**, branche principale après #175. Ce tableau distingue ce qui a été **vu fonctionner sur une machine réelle** de ce qui est **implémenté et couvert par des tests simulés**. Un test automatique ne prouve pas un effet physique. Les versions de firmware des essais n’ont pas toutes été relevées : une validation ne s’étend ni à un autre modèle ni à un autre firmware.
+
+Sources : [bilan du POC](POC-BILAN.md), [journal POC](POC.md), [guides protocoles](protocols/README.md), [matrice d’urgence](protocols/EMERGENCY-STOP.md) et [couverture LAN](../poc/CONNECTORS.md#couverture-lan-des-imprimantes-3d--audit-du-23-novembre-2026). Capacités déclarées : `GET /api/connectors` ou `connectorCatalog` dans [le registre](../poc/connectors.mjs).
+
+## Niveaux de preuve
+
+| Repère | Signification |
+| --- | --- |
+| **Matériel** | Confirmé sur une machine réelle par le propriétaire, avec la date ou la source indiquée. |
+| **Partiel** | Une partie seulement a été vue sur machine réelle ; le reste de la ligne est indiqué. |
+| **Code** | Implémenté et testé avec des réponses simulées ; aucun essai physique enregistré. |
+| — | Non disponible : la capacité n’est pas déclarée par le connecteur. |
+
+Après la migration TypeScript (MIG-02), les acquis matériels du POC restent à reconfirmer pendant la [recette MIG-08](MVP-RECETTE.md). Reporter chaque résultat dans son relevé R16, puis mettre à jour ce tableau.
+
+## Par connecteur
+
+| Connecteur (id) | Transport | Supervision | Caméra | Fichiers / lancement | Commandes | Contrôles manuels | Terminal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bambu Lab P2S (`bambu`) | MQTT/TLS LAN, FTPS | **Matériel** : températures, AMS, impression de 9 h (18 nov. 2026) | **Matériel** | **Partiel** : téléchargement, transfert simple et aperçu confirmés au POC (modèle non précisé au bilan) ; lots à tester | **Matériel** : Pause, reprise, Stop | **Matériel** : pilotage confirmé (mode développeur) | **Code** : `gcode_line`, issue « acceptée » |
+| Bambu Lab Cloud (`bambu-cloud`) | HTTPS + MQTT cloud | **Matériel** : authentification, inventaire, températures, AMS en lecture | **Code**, expérimental ([hybride LAN](protocols/BAMBU-CLOUD-CAMERA.md)) | **Code** | **Code** | **Code** | **Code** |
+| Elegoo Centauri Carbon 2 (`elegoo`) | MQTT LAN, HTTP | **Matériel** : deux machines, CANVAS | **Matériel** | **Matériel** : inventaire interne et lancement | **Matériel** : Pause, Stop ; pas de reprise | **Partiel** : chauffe et coupure buse/plateau confirmées ; éclairage, ventilateurs, déplacements en **Code** | — |
+| Elegoo Centauri Carbon (`elegoo-cc1`) | SDCP WebSocket | **Code** | **Code** | **Code** : copies des envois FabCore | **Code** : Pause, reprise, Stop | **Code** | — |
+| Klipper / Moonraker (`klipper`) | HTTP local | **Matériel** : deux instances, températures (20 nov. 2026) | **Code** | **Partiel** : lecture et téléchargement confirmés ; envoi et lancement en **Code** | **Code** : Pause, reprise, Stop ; urgence logicielle | **Code** | **Code** |
+| OctoPrint (`octoprint`) | HTTP local, clé API | **Partiel** : service détecté sur le réseau, sans imprimante raccordée | **Code** | **Code** | **Code** | **Code** | **Code** : mise en file seulement |
+| PrusaLink (`prusalink`) | HTTP local, API v1 | **Code** | — | **Code** | **Code** | — | — |
+| xTool M2 (`xtool-m2`) | WS-V2 TLS LAN | **Matériel** : appairage et session (18 nov. 2026) | **Matériel** : trois vues (17-18 nov. 2026) | Aperçu G-code local ; transfert natif non implémenté | **Code** : lancer le projet préparé, pause, reprise, Stop | — | — |
+| Longer Ray5 Wi-Fi (`longer-ray5`) | GRBL TCP ou ESP3D | **Partiel** : lecture d’état observée | — | **Code** : carte SD | **Code** : Pause, reprise, Stop | **Partiel** : homing confirmé ; autres contrôles en **Code** | — |
+
+L’arrêt d’urgence logiciel n’existe que pour Klipper (`POST /printer/emergency_stop`), en **Code**. Les autres connecteurs l’affichent comme indisponible : [raisons par modèle](protocols/EMERGENCY-STOP.md).
+
+## Hors périmètre
+
+Aucun connecteur générique n’est validé pour la résine, les autres CNC ou lasers, ni pour d’autres modèles Bambu, Elegoo ou xTool. La détection d’un service sur le réseau ne donne aucune capacité. Pour ajouter une famille, suivre le [guide « ajouter un connecteur »](ADD-CONNECTOR.md).
+
+## Mettre à jour cette matrice
+
+1. Relever la date, le modèle, la version exacte du firmware (ou « non relevée »), le mode LAN ou cloud, l’action, la réponse native et l’état réellement observé.
+2. Passer une cellule à **Matériel** seulement après un essai supervisé sur la machine réelle. Citer la source : relevé R16, PR ou guide protocole.
+3. Une évolution de protocole ou de firmware ramène les commandes concernées à **Code** jusqu’à un nouvel essai.

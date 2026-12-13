@@ -2,14 +2,14 @@
 // Les protocoles, sessions, identifiants et temporisations restent ceux de poc/connectors.mjs ;
 // ce module ne fait que valider les métadonnées et normaliser lectures et résultats vers le domaine.
 import Value from 'typebox/value';
-import { connectorCatalog, connectorDefinition, createConnectorRegistry } from '../../poc/connectors.mjs';
+import { catalogEntry, connectorCatalog, connectorDefinition, createConnectorRegistry } from '../../poc/connectors.mjs';
 import {
   ConnectorManifest, ErrorCode, type CommandAction, type CommandResult, type ConnectorLifecycle,
   type MachineStatus, type Telemetry,
 } from '../domain/index.ts';
 
 /** Forme minimale d'une définition du POC, lue sans charger le client réseau. */
-interface LegacyDefinition {
+export interface LegacyDefinition {
   model: string;
   form: string;
   port?: number | '';
@@ -26,7 +26,7 @@ interface LegacyConnector {
   command?(machine: unknown, action: CommandAction): Promise<unknown>;
 }
 
-interface LegacyRegistry {
+export interface LegacyRegistry {
   get(kind: string): Promise<LegacyConnector | null>;
   forget(kind: string, id: string, changed: boolean): void;
   close(): void;
@@ -37,9 +37,16 @@ const statuses: readonly MachineStatus[] = ['ready', 'printing', 'paused', 'done
 /** Construit et valide le manifeste d'un connecteur du POC. Lève une erreur si la déclaration est invalide. */
 export function connectorManifest(kind: string): ConnectorManifest {
   const definition = connectorDefinition(kind) as LegacyDefinition | null;
-  const catalog = (connectorCatalog as Record<string, Record<string, unknown>>)[kind];
-  if (!definition || !catalog) throw new Error(`connector.unknown:${kind}`);
-  const { model, form, port, required, ...capabilities } = catalog;
+  if (!definition || !Object.hasOwn(connectorCatalog, kind)) throw new Error(`connector.unknown:${kind}`);
+  return definitionManifest(kind, definition);
+}
+
+/**
+ * Manifeste d'une définition hors registre (connecteur en cours d'écriture, exemple simulé).
+ * Mêmes valeurs par défaut et même validation que pour les connecteurs déclarés.
+ */
+export function definitionManifest(kind: string, definition: LegacyDefinition): ConnectorManifest {
+  const { model, form, port, required, ...capabilities } = catalogEntry(definition as Parameters<typeof catalogEntry>[0]) as Record<string, unknown>;
   const manifest = {
     id: kind,
     model: definition.model,
@@ -96,12 +103,15 @@ export interface TypedConnectorRegistry {
  * Enveloppe le registre du POC : une seule instance par type de connecteur, sessions et
  * temporisations inchangées. `registry` est injectable pour les tests.
  */
-export function createTypedConnectorRegistry(options: Record<string, unknown>, registry?: LegacyRegistry, now: () => Date = () => new Date()): TypedConnectorRegistry {
+export function createTypedConnectorRegistry(
+  options: Record<string, unknown>, registry?: LegacyRegistry, now: () => Date = () => new Date(),
+  manifestOf: (kind: string) => ConnectorManifest = connectorManifest,
+): TypedConnectorRegistry {
   const legacy = registry ?? createConnectorRegistry(options) as LegacyRegistry;
   const manifests = new Map<string, ConnectorManifest>();
   const manifest = (kind: string): ConnectorManifest => {
     let found = manifests.get(kind);
-    if (!found) manifests.set(kind, found = connectorManifest(kind));
+    if (!found) manifests.set(kind, found = manifestOf(kind));
     return found;
   };
   const load = async (kind: string): Promise<LegacyConnector> => {

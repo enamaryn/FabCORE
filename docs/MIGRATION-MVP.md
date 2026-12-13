@@ -1,6 +1,6 @@
 # Migration du POC vers le socle MVP
 
-**État au 13 décembre 2026 : MIG-01 à MIG-06 fusionnés, ancienne interface retirée (#164). Restent la documentation (MIG-07), puis l’installation propre, la recette sur les machines de l’utilisateur et la bascule officielle (MIG-08).** Référence : [bilan POC v0](POC-BILAN.md). Ce plan détaille MVP-00/01/02/03/12/13 ; il ne remplace pas le périmètre produit du [MVP](MVP.md).
+**État au 13 décembre 2026 : MIG-01 à MIG-06 fusionnés, ancienne interface retirée (#164). La documentation de contribution (MIG-07) est en revue. Restent l’installation propre, la recette sur les machines de l’utilisateur et la bascule officielle (MIG-08).** Référence : [bilan POC v0](POC-BILAN.md). Ce plan détaille MVP-00/01/02/03/12/13 ; il ne remplace pas le périmètre produit du [MVP](MVP.md).
 
 ## Règles de passage
 
@@ -17,7 +17,7 @@ Les connecteurs et leurs comportements sont conservés, les tests existants rest
 | MIG-04 | PostgreSQL et reprise des données | MIG-03 | Fusionné (#119, #122 à #124) ; bascule d’une installation réelle à faire en MIG-08 |
 | MIG-05 | Événements et SSE | MIG-03/04 | Fusionné (#125) |
 | MIG-06 | Interface React par parcours | MIG-05 | Fusionné (#126 à #132, #161 à #163) ; ancienne interface retirée (#164) ; recette navigateur et matériel en MIG-08 ([matrice](MIG-06-PARITY.md)) |
-| MIG-07 | Documentation et extensibilité | MIG-02 à 06 | À faire |
+| MIG-07 | Documentation et extensibilité | MIG-02 à 06 | En revue : [guide connecteur](ADD-CONNECTOR.md), exemple simulé et suite de conformité, [matrice de compatibilité](COMPATIBILITY.md), CONTRIBUTING et SECURITY |
 | MIG-08 | Installation, recette et bascule | MIG-04 à 07 | En cours : [feuille de recette pas à pas](MVP-RECETTE.md) prête ; exécution sur copie et bascule à faire |
 
 ## MIG-00 · Figer les acquis
@@ -194,9 +194,9 @@ Premier lot fusionné dans #126 : React, TypeScript, TanStack Query invalidé pa
 
 ### MIG-07.1 · Contrats publiés
 
-- MIG-07.1.1 Documenter types/versionnement, capacités, erreurs, sécurité et cycle de vie des connecteurs.
-- MIG-07.1.2 Fournir un exemple de connecteur simulé et une suite de conformité ; documenter ajout d'un fabricant et recette par modèle.
-- MIG-07.1.3 Mettre à jour OpenAPI, guides locaux, commandes et sources, procédures de contribution et matrice de compatibilité.
+- MIG-07.1.1 Documenter types/versionnement, capacités, erreurs, sécurité et cycle de vie des connecteurs : [contrat](../poc/CONNECTORS.md) et [guide d’ajout](ADD-CONNECTOR.md).
+- MIG-07.1.2 Fournir un exemple de connecteur simulé et une suite de conformité ; documenter ajout d'un fabricant et recette par modèle : [`connectors/example`](../connectors/example/src/index.ts), [`connectorConformance`](../src/application/connector-conformance.ts).
+- MIG-07.1.3 Mettre à jour OpenAPI, guides locaux, commandes et sources, procédures de contribution et matrice de compatibilité : [CONTRIBUTING](../CONTRIBUTING.md), [SECURITY](../SECURITY.md), [compatibilité](COMPATIBILITY.md). OpenAPI inchangé : aucune route modifiée.
 
 ### MIG-07.2 · Limites de l'extensibilité
 
