@@ -90,20 +90,31 @@ Chaque administrateur ou observateur connecté avec son compte local peut active
 2. Confirmez votre mot de passe puis choisissez **Afficher le QR code**.
 3. Scannez le QR code dans une application TOTP. Ne le partagez pas. Le navigateur le génère localement, sans service tiers.
 4. Saisissez les six chiffres et choisissez **Activer le 2FA**. La confirmation doit arriver depuis la même session sous cinq minutes. Après cinq erreurs, recommencez avec un nouveau QR code.
-5. Les autres sessions du compte sont fermées. À la prochaine connexion, attendez un nouveau code de l’application. Le mot de passe seul est refusé, y compris via « Autres moyens de connexion ».
+5. FabCore affiche une seule fois dix [codes de récupération](#codes-de-récupération-2fa). Copiez-les ou notez-les hors du téléphone, puis choisissez **J’ai noté mes codes**.
+6. Les autres sessions du compte sont fermées. À la prochaine connexion, attendez un nouveau code de l’application. Le mot de passe seul est refusé, y compris via « Autres moyens de connexion ».
 
-Avant confirmation, **Annuler** invalide le QR code. Une interruption ou un échec d’enregistrement laisse le compte inchangé. Les comptes fédérés et les facteurs imposés par une règle serveur restent gérés par leur fournisseur ou leur administrateur. En cas de perte du téléphone, contactez l’exploitant. Le [secours administrateur](#accès-de-secours) ne réinitialise pas le second facteur.
+Avant confirmation, **Annuler** invalide le QR code. Une interruption ou un échec d’enregistrement laisse le compte inchangé. Les comptes fédérés et les facteurs imposés par une règle serveur restent gérés par leur fournisseur ou leur administrateur. En cas de perte du téléphone, utilisez un code de récupération. Sans code, contactez l’exploitant. Le [secours administrateur](#accès-de-secours) ne réinitialise pas le second facteur.
 
-**Sauvegardes** — FabCore crée automatiquement `totp.key` en mode `0600` dans son répertoire de données. Le secret chiffré par AES-256-GCM est enregistré dans l’état JSON ou PostgreSQL. Conservez la clé avec les données lors des migrations et protégez les archives complètes, car elles contiennent les deux. Une clé manquante ou illisible empêche la validation des codes sans autoriser la connexion par mot de passe seul.
+**Sauvegardes** — FabCore crée automatiquement `totp.key` en mode `0600` dans son répertoire de données. Le secret chiffré par AES-256-GCM est enregistré dans l’état JSON ou PostgreSQL. Conservez la clé avec les données lors des migrations et protégez les archives complètes, car elles contiennent les deux. Les codes de récupération n’y figurent que sous forme d’empreintes HMAC-SHA-256 calculées avec cette même clé. Une clé manquante ou illisible empêche la validation des codes, codes de récupération compris, sans autoriser la connexion par mot de passe seul.
+
+### Codes de récupération 2FA
+
+Ils remplacent le code à six chiffres quand le téléphone est perdu, en panne ou réinitialisé. Ils concernent uniquement le 2FA personnel activé par QR code. Les règles TOTP du fichier serveur et le code de [secours administrateur](#accès-de-secours) `FABCORE_RECOVERY_CODE` en restent distincts.
+
+- **Émission** — Dix codes de douze caractères, au format `xxxx-xxxx-xxxx`, sont générés à l’activation, à chaque changement de téléphone et à la demande. Ils ne s’affichent qu’une fois. Le serveur ne garde que leurs empreintes.
+- **Connexion** — Sur l’écran de connexion, choisissez **Utiliser un code de récupération** puis saisissez l’un des codes avec le mot de passe. Majuscules, espaces et tirets sont tolérés. Chaque code n’est accepté qu’une fois. Il est effacé durablement avant l’ouverture de la session. Si cet enregistrement échoue, la connexion est refusée et le code reste valable.
+- **Après une perte** — Une fois connecté, ouvrez **Sécurité · 2FA** et choisissez **Changer de téléphone** avec un autre code de récupération. La confirmation du nouveau téléphone émet dix nouveaux codes et invalide les anciens. Un code de récupération permet aussi de **Désactiver le 2FA**.
+- **Suivi et régénération** — La page indique le nombre de codes restants et alerte à partir de deux. **Régénérer les codes de récupération** exige le mot de passe et un code du téléphone ou de récupération. Les anciens codes cessent aussitôt de fonctionner. Les sessions ouvertes sont conservées.
+- Les 2FA personnels activés avant cette version n’ont aucun code et la page le signale. Régénérez-les une fois.
 
 ### Changer de téléphone ou désactiver le 2FA
 
-Dans **Compte et paramètres → Sécurité · 2FA**, choisissez l’action souhaitée. Les deux opérations exigent le mot de passe et un code inédit du téléphone actuel. Si vous venez de vous connecter, attendez le prochain code.
+Dans **Compte et paramètres → Sécurité · 2FA**, choisissez l’action souhaitée. Les deux opérations exigent le mot de passe et un code inédit du téléphone actuel, ou un code de récupération. Si vous venez de vous connecter avec le téléphone, attendez le prochain code.
 
-- **Changer de téléphone** — Conservez l’ancienne entrée. Scannez le nouveau QR avec le nouveau téléphone, puis confirmez avec un code de ce dernier dans les cinq minutes. L’ancienne clé reste active pendant la préparation. Annuler, laisser expirer le QR ou échouer à enregistrer le changement conserve cette clé. Supprimez l’ancienne entrée seulement après confirmation.
+- **Changer de téléphone** — Conservez l’ancienne entrée. Scannez le nouveau QR avec le nouveau téléphone, puis confirmez avec un code de ce dernier dans les cinq minutes. La confirmation remplace les codes de récupération par dix nouveaux codes, affichés une fois. L’ancienne clé reste active pendant la préparation. Annuler, laisser expirer le QR ou échouer à enregistrer le changement conserve cette clé. Supprimez l’ancienne entrée seulement après confirmation.
 - **Désactiver le 2FA** — Vérifiez l’avertissement puis sélectionnez **Confirmer la désactivation**. Le compte local pourra ensuite se connecter avec son mot de passe seul. Si d’autres comptes utilisent le 2FA, sélectionnez **Autres moyens de connexion**.
 
-Après succès, FabCore ferme les autres sessions du compte. Les codes du facteur retiré ne sont plus acceptés. Si le téléphone actuel est inaccessible, ces deux opérations restent bloquées. Le mot de passe seul ne permet pas de retirer la protection.
+Après succès, FabCore ferme les autres sessions du compte. Les codes du facteur retiré ne sont plus acceptés. Si le téléphone actuel est inaccessible, utilisez un code de récupération. Sans téléphone ni code, ces deux opérations restent bloquées. Le mot de passe seul ne permet pas de retirer la protection.
 
 ### Règles par identifiant
 

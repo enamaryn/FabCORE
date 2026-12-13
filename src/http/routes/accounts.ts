@@ -20,7 +20,7 @@ interface Granted { body: Type.Static<typeof SignedIn>; cookie: string }
 export interface AccountDependencies {
   installed(): boolean;
   /** Création de l'administrateur avec le jeton d'activation à usage unique. */
-  enrollment(viewer: Viewer, data: Body): Promise<{ active: boolean } | { uri: string; expires: number }>;
+  enrollment(viewer: Viewer, data: Body): Promise<{ active: boolean; remaining?: number; recoveryCodes?: string[] } | { uri: string; expires: number }>;
   checkSetup(data: Body): Promise<{ totp?: boolean; requiresOidc?: boolean; oidc: 'disabled' | 'ready' | 'observer' | 'unavailable' }>;
   setup(data: Body): Promise<Granted | { body: Type.Static<typeof SignedOut>; cookie: string }>;
   login(data: Body, activeSession: string | null): Promise<Granted>;
@@ -39,8 +39,10 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
       guards.json(request);
       guards.signedIn(request);
     },
-    schema: { summary: 'Activer, remplacer ou désactiver TOTP sur son compte local', tags: ['session'], security: [{ session: [] }], ...body,
-      response: { 200: Type.Union([Type.Object({ active: Type.Boolean() }), Type.Object({ uri: Type.String(), expires: Type.Number() })]),
+    schema: { summary: 'Activer, remplacer ou désactiver TOTP et régénérer ses codes de récupération', tags: ['session'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Union([Type.Object({ active: Type.Boolean(), remaining: Type.Optional(Type.Integer({ minimum: 0 })),
+        recoveryCodes: Type.Optional(Type.Array(Type.String(), { description: 'Codes de récupération à usage unique, renvoyés une seule fois (confirm, codes).' })) }),
+      Type.Object({ uri: Type.String(), expires: Type.Number() })]),
         ...errorResponses(400, 401, 403, 409, 410, 415, 421, 429, 503) } },
   }, async request => dependencies.enrollment(guards.signedIn(request), request.body));
   app.post<{ Body: Body }>('/api/setup/check', {

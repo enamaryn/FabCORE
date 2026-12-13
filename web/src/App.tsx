@@ -162,6 +162,8 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
   const { t } = useTranslation('auth'); const client = useQueryClient();
   const [code, setCode] = useState('');
   const [alternative, setAlternative] = useState(false);
+  // Téléphone perdu : code de récupération personnel à usage unique à la place du code TOTP.
+  const [backup, setBackup] = useState(false);
   const recovery = factor === 'recovery';
   const totp = factor === 'totp' && !alternative;
   const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [visible, setVisible] = useState(false);
@@ -181,11 +183,14 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
       <label className="auth-field" htmlFor="login-username">{t('username')}</label><input id="login-username" autoComplete="username" required maxLength={40} value={username} onChange={event => setUsername(event.target.value)} />
       <label className="auth-field" htmlFor="login-password">{t('password')}</label>
       <div className="secret-field auth-secret"><input id="login-password" type={visible ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} value={password} onChange={event => setPassword(event.target.value)} /><button type="button" className="ghost" aria-label={t(visible ? 'hide' : 'show')} aria-pressed={visible} onClick={() => setVisible(value => !value)}><svg viewBox="0 0 24 24" className="ico" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{visible && <path d="m3 3 18 18" />}</svg></button></div>
-      {(totp || recovery) && <label className="stack">{t(recovery ? 'recovery' : 'totp')}
-        <input type={recovery ? 'password' : 'text'} autoComplete="one-time-code" inputMode={recovery ? 'text' : 'numeric'}
-          required pattern={recovery ? undefined : '[0-9]{6}'} maxLength={recovery ? 128 : 6}
+      {(totp || recovery) && <label className="stack">{t(recovery ? 'recovery' : backup ? 'backupCode' : 'totp')}
+        <input type={recovery ? 'password' : 'text'} autoComplete="one-time-code" inputMode={recovery || backup ? 'text' : 'numeric'}
+          autoCapitalize="none" spellCheck={false}
+          required pattern={recovery || backup ? undefined : '[0-9]{6}'} maxLength={recovery ? 128 : backup ? 20 : 6}
           value={code} onChange={event => setCode(event.target.value)} />
       </label>}
+      {totp && <button type="button" className="ghost" aria-pressed={backup} disabled={login.isPending}
+        onClick={() => { setBackup(value => !value); setCode(''); login.reset(); }}>{t(backup ? 'useTotp' : 'recoveryCode')}</button>}
       {login.isError && <p className="error" role="alert">{t('error.' + error)}</p>}
       <button type="submit" className="primary auth-submit" disabled={login.isPending}>{login.isPending ? t('loading') : t('submit')}</button>
     </form>}

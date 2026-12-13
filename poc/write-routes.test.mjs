@@ -221,10 +221,16 @@ test('2FA personnel : session, confirmation, révocation, chiffrement et reconne
   assert.equal((await action(confirm, second)).status, 410);
   assert.equal((await action({ ...confirm, code: 'bad' })).status, 400);
   assert.equal((await action({ action: 'status' })).body.active, false);
-  assert.deepEqual((await action(confirm)).body, { active: true });
+  const confirmed = (await action(confirm)).body;
+  assert.equal(confirmed.active, true);
+  assert.equal(confirmed.remaining, 10);
+  assert.equal(confirmed.recoveryCodes.length, 10);
+  assert.deepEqual((await action({ action: 'status' })).body, { active: true, remaining: 10 });
   assert.equal((await action({ action: 'status' }, second)).status, 401);
   assert.equal((await action(begin)).status, 409);
-  assert.ok(!(await readFile(join(directory, 'state.json'), 'utf8')).includes(otp.secret.base32));
+  const saved = await readFile(join(directory, 'state.json'), 'utf8');
+  assert.ok(!saved.includes(otp.secret.base32));
+  for (const code of confirmed.recoveryCodes) assert.ok(!saved.includes(code));
   assert.equal((await stat(join(directory, 'totp.key'))).mode & 0o777, 0o600);
   const restarted = await start(ctx, { directory });
   const login = code => restarted.send('/api/login', { body: { ...activationData, code } });
@@ -262,8 +268,42 @@ test('2FA personnel : changement et désactivation exigent le mot de passe et le
   assert.equal((await call('replace')).status, 400);
   const next = URI.parse((await call('replace', old.generate())).body.uri);
   assert.equal((await send('/api/login', { body: activationData })).status, 401);
-  assert.deepEqual((await call('confirm', previous(next))).body, { active: true });
+  assert.equal((await call('confirm', previous(next))).body.active, true);
   assert.equal((await call('disable', 'bad')).status, 400);
   assert.deepEqual((await call('disable', next.generate())).body, { active: false });
   assert.equal((await send('/api/login', { body: activationData })).status, 200);
+});
+
+test('2FA personnel : codes de récupération pour la connexion, le remplacement et la régénération', async ctx => {
+  const { send, token } = await start(ctx);
+  const cookie = cookieOf(await send('/api/setup', { body: { token, ...activationData } }));
+  const call = (action, code, password = activationData.password, session = cookie) =>
+    send('/api/account/totp', { cookie: session, body: { action, password, code } });
+  const login = code => send('/api/login', { body: { ...activationData, code } });
+  const otp = URI.parse((await call('begin')).body.uri);
+  const { recoveryCodes: codes } = (await call('confirm', otp.generate({ timestamp: Date.now() - 30000 }))).body;
+  assert.equal(codes.length, 10);
+  // Téléphone perdu : connexion avec un code, refusé au second usage.
+  const recovered = await login(codes[0]);
+  assert.equal(recovered.status, 200);
+  assert.equal((await login(codes[0])).status, 401);
+  const session = cookieOf(recovered);
+  assert.deepEqual((await call('status', undefined, undefined, session)).body, { active: true, remaining: 9 });
+  // Régénération : mot de passe et facteur exigés, réponse non mise en cache, anciens codes invalidés.
+  assert.equal((await call('codes', codes[1], 'wrong', session)).status, 403);
+  assert.equal((await call('codes', 'bad', undefined, session)).status, 400);
+  const regenerated = await call('codes', codes[1], undefined, session);
+  assert.equal(regenerated.status, 200);
+  assert.equal(regenerated.headers['cache-control'], 'no-store');
+  assert.equal(regenerated.body.remaining, 10);
+  const fresh = regenerated.body.recoveryCodes;
+  assert.equal((await login(codes[2])).status, 401);
+  // Remplacement du téléphone avec un code de récupération.
+  const next = URI.parse((await call('replace', fresh[0], undefined, session)).body.uri);
+  assert.equal((await call('status', undefined, undefined, session)).body.remaining, 9);
+  const replaced = (await call('confirm', next.generate({ timestamp: Date.now() - 30000 }), undefined, session)).body;
+  assert.equal(replaced.recoveryCodes.length, 10);
+  assert.equal((await login(fresh[1])).status, 401);
+  assert.equal((await call('disable', replaced.recoveryCodes[0], undefined, session)).body.active, false);
+  assert.equal((await login()).status, 200);
 });

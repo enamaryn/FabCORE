@@ -954,21 +954,32 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (!entry || entry.federated || recovery || oidcOnly() || accountAuth.method(entry.username) !== 'password') {
         throw new HttpError(403, 'forbidden');
       }
-      if (data.action === 'status') return { active: enrollment.active(entry.username) };
+      // Codes de récupération restants (`remaining`) présents seulement avec un 2FA personnel actif.
+      const status = () => {
+        const remaining = enrollment.remaining(entry.username);
+        return { active: enrollment.active(entry.username), ...(remaining === null ? {} : { remaining }) };
+      };
+      if (data.action === 'status') return status();
       if (data.action === 'cancel') {
         enrollment.cancel(entry);
-        return { active: enrollment.active(entry.username) };
+        return status();
       }
       if (!withinLimit('totp:' + entry.username)) throw new HttpError(429, 'rate');
-      if (['begin', 'replace', 'disable'].includes(data.action)) {
+      let recoveryCodes;
+      if (['begin', 'replace', 'disable', 'codes'].includes(data.action)) {
         try { await accountService.authenticate({ username: entry.username, password: data.password }); }
         catch { throw new HttpError(403, 'credentials'); }
         if (sessions.get(viewer.session) !== entry || entry.expires <= Date.now()) throw new HttpError(401, 'sign-in');
         if (data.action === 'begin') return enrollment.begin(entry);
         if (data.action === 'replace') return enrollment.begin(entry, data.code ?? '');
+        // Nouveaux codes de récupération : les anciens sont invalidés, les sessions ouvertes restent valides.
+        if (data.action === 'codes') {
+          const codes = await enrollment.regenerate(entry, data.code);
+          return { ...status(), recoveryCodes: codes };
+        }
         await enrollment.disable(entry, data.code);
       } else if (data.action === 'confirm') {
-        await enrollment.confirm(entry, data.code);
+        recoveryCodes = await enrollment.confirm(entry, data.code);
       } else throw new HttpError(400, 'invalid');
       for (const [key, other] of sessions) {
         if (other !== entry && other.username === entry.username) {
@@ -977,7 +988,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           cloud.forgetOwner(key);
         }
       }
-      return { active: enrollment.active(entry.username) };
+      return { ...status(), ...(recoveryCodes ? { recoveryCodes } : {}) };
     },
     async checkSetup(data) {
       accountService.verifyActivation(data);
@@ -1019,7 +1030,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const verified = recovery
         ? role === 'admin' && accountAuth.recover(data.code)
         : enrollment.active(username)
-          ? accountAuth.method(username) !== 'oidc' && enrollment.verify(username, data.code)
+          ? accountAuth.method(username) !== 'oidc' && await enrollment.verify(username, data.code)
           : accountAuth.verify(username, data.code);
       if (!verified) throw new HttpError(401, 'credentials');
       if (activeSession) {

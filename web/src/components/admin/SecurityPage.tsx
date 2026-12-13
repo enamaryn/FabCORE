@@ -8,7 +8,11 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
   const { t } = useTranslation('auth');
   const client = useQueryClient();
   const [state, setState] = useState<'loading' | 'ready' | 'active' | 'managed' | 'failed'>('loading');
-  const [action, setAction] = useState<'replace' | 'disable' | null>(null);
+  const [action, setAction] = useState<'replace' | 'disable' | 'codes' | null>(null);
+  const [remaining, setRemaining] = useState<number | undefined>();
+  // Codes de récupération affichés une seule fois, jusqu'à ce que l'utilisateur confirme les avoir notés.
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState('');
   const [challenge, setChallenge] = useState<{ uri: string; expires: number } | null>(null);
   const [password, setPassword] = useState('');
@@ -18,7 +22,9 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
   useEffect(() => {
     let current = true;
     void api.enrollment('status').then(result => {
-      if (current) setState('active' in result && result.active ? 'active' : 'ready');
+      if (!current) return;
+      setState('active' in result && result.active ? 'active' : 'ready');
+      if ('active' in result) setRemaining(result.remaining);
     }).catch(failure => {
       if (current) setState(failure instanceof ApiError && failure.status === 403 ? 'managed' : 'failed');
     });
@@ -47,7 +53,9 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
       if (result.uri !== undefined) setChallenge(result);
       else {
         setChallenge(null); setState(result.active ? 'active' : 'ready');
-        if (!cancel && action) setNotice(action === 'replace' ? 'replaced' : 'disabled');
+        setRemaining(result.remaining);
+        if (result.recoveryCodes) { setCodes(result.recoveryCodes); setCopied(false); }
+        if (!cancel && action) setNotice(action === 'replace' ? 'replaced' : action === 'codes' ? 'regenerated' : 'disabled');
         setAction(null);
         await client.invalidateQueries({ queryKey: ['session'] });
       }
@@ -63,11 +71,26 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
     <h1 tabIndex={-1}>{t('twoFactor')}</h1>
     <p>{username}</p>
     {notice && <p role="status">{t('enroll.' + notice)}</p>}
-    {state === 'active' && !action ? <>
-      {!notice && <p role="status">{t('enroll.active')}</p>}
+    {codes ? <div className="stack">
+      <h2>{t('enroll.codesTitle')}</h2>
+      <p className="error" role="alert">{t('enroll.codesOnce')}</p>
+      <ol className="recovery-codes" aria-label={t('enroll.codesTitle')}>
+        {codes.map(code => <li key={code}><code>{code}</code></li>)}
+      </ol>
       <div className="row wrap">
-        {(['replace', 'disable'] as const).map(choice =>
-          <button key={choice} type="button" className={choice === 'replace' ? 'primary' : 'danger'}
+        <button type="button" onClick={() => {
+          void navigator.clipboard?.writeText(codes.join('\n')).then(() => setCopied(true), () => setCopied(false));
+        }}>{t(copied ? 'enroll.copied' : 'enroll.copy')}</button>
+        <button type="button" className="primary" onClick={() => { setCodes(null); setCopied(false); }}>{t('enroll.codesSaved')}</button>
+      </div>
+    </div> : state === 'active' && !action ? <>
+      {!notice && <p role="status">{t('enroll.active')}</p>}
+      {remaining !== undefined && <p className={remaining <= 2 ? 'error' : undefined}>
+        {t(remaining <= 2 ? 'enroll.remainingLow' : 'enroll.remaining', { count: remaining })}
+      </p>}
+      <div className="row wrap">
+        {(['replace', 'codes', 'disable'] as const).map(choice =>
+          <button key={choice} type="button" className={choice === 'replace' ? 'primary' : choice === 'disable' ? 'danger' : undefined}
             disabled={busy} onClick={() => { setNotice(''); setError(''); setAction(choice); }}>{t('enroll.' + choice)}</button>)}
       </div>
     </> : state !== 'ready' && !action ? <p role="status">{t('enroll.' + state)}</p> :
@@ -80,18 +103,18 @@ export function SecurityPage({ api, username }: { api: ReturnType<typeof createA
             <input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} />
           </label>
         </> : <>
-          <p>{t(action === 'replace' ? 'enroll.keep' : action === 'disable' ? 'enroll.warning' : 'enroll.help')}</p>
+          <p>{t(action === 'replace' ? 'enroll.keep' : action === 'disable' ? 'enroll.warning' : action === 'codes' ? 'enroll.regenerate' : 'enroll.help')}</p>
           <label className="stack">{t('password')}
             <input type="password" autoComplete="current-password" maxLength={128} required value={password} onChange={event => setPassword(event.target.value)} />
           </label>
           {action && <label className="stack">{t('enroll.current')}
-            <input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={event => setCode(event.target.value)} />
+            <input autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={20} required value={code} onChange={event => setCode(event.target.value)} />
           </label>}
         </>}
         {error && <p className="error" role="alert">{t('enroll.' + error)}</p>}
         <div className="row wrap">
           <button type="submit" className={action === 'disable' ? 'danger' : 'primary'} disabled={busy}>
-            {t(action === 'disable' ? 'enroll.confirmDisable' : challenge ? action === 'replace' ? 'enroll.confirmReplace' : 'enroll.confirm' : 'enroll.begin')}
+            {t(action === 'disable' ? 'enroll.confirmDisable' : action === 'codes' ? 'enroll.confirmCodes' : challenge ? action === 'replace' ? 'enroll.confirmReplace' : 'enroll.confirm' : 'enroll.begin')}
           </button>
           {(challenge || action) && <button type="button" disabled={busy} onClick={() => void submit(true)}>{t('enroll.cancel')}</button>}
         </div>

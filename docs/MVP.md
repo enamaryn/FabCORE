@@ -111,6 +111,8 @@ En cours. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauratio
 
 - [x] [Changer de téléphone ou désactiver le 2FA](../poc/README.md#changer-de-téléphone-ou-désactiver-le-2fa) avec le mot de passe et un code du facteur actuel.
 
+- [x] [Codes de récupération à usage unique](../poc/README.md#codes-de-récupération-2fa) émis à l’activation et au changement de téléphone, stockés en empreintes, utilisables à la connexion et pour remplacer le téléphone, avec compteur et régénération.
+
 ### Périmètre du jalon
 
 - [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, tests des services et verrouillage du bootstrap.

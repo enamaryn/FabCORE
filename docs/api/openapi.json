@@ -132,7 +132,7 @@
     },
     "/api/account/totp": {
       "post": {
-        "summary": "Activer, remplacer ou désactiver TOTP sur son compte local",
+        "summary": "Activer, remplacer ou désactiver TOTP et régénérer ses codes de récupération",
         "tags": [
           "session"
         ],
@@ -168,6 +168,17 @@
                       "properties": {
                         "active": {
                           "type": "boolean"
+                        },
+                        "remaining": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recoveryCodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Codes de récupération à usage unique, renvoyés une seule fois (confirm, codes)."
                         }
                       }
                     },
