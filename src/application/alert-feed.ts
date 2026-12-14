@@ -6,8 +6,12 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { Alert, AlertKind } from './alerts.ts';
 
-/** Issue de l'envoi : accepté par au moins un canal, refusé par tous, aucun canal configuré. */
-export type AlertDeliveryOutcome = 'sent' | 'failed' | 'unrouted';
+/** Issue de l'envoi : accepté par au moins un canal, refusé par tous, aucun canal configuré, exclu par les réglages d'envoi. */
+export type AlertDeliveryOutcome = 'sent' | 'failed' | 'unrouted' | 'muted';
+/** MVP-08.3 : types retenus et machines coupées, pour un compte (affichage) ou un canal (envoi). */
+export interface AlertFilter { kinds: AlertKind[]; muted: string[] }
+export type AlertRouting = { ntfy: AlertFilter; smtp: AlertFilter };
+export const alertKinds: AlertKind[] = ['job-finished', 'job-error', 'machine-offline', 'machine-online'];
 export interface AlertEntry {
   id: string;
   at: string;
@@ -21,13 +25,25 @@ export interface AlertEntry {
   channels: Array<'ntfy' | 'smtp'>;
 }
 
-const maxBytes = 1024 * 1024, memory = 500, kinds = new Set<AlertKind>(['job-finished', 'job-error', 'machine-offline', 'machine-online']);
+const maxBytes = 1024 * 1024, memory = 500, kinds = new Set<AlertKind>(alertKinds);
+const everything = (): AlertFilter => ({ kinds: [...alertKinds], muted: [] });
+/** Filtre relu ou reçu : types connus seulement, identifiants bornés et uniques ; `null` si la forme est invalide. */
+export function alertFilter(input: unknown): AlertFilter | null {
+  if (typeof input !== 'object' || input === null) return null;
+  const { kinds: wanted, muted } = input as Record<string, unknown>;
+  if (!Array.isArray(wanted) || !Array.isArray(muted) || muted.length > 500) return null;
+  if (!wanted.every(kind => kinds.has(kind as AlertKind)) || !muted.every(id => typeof id === 'string' && /^[\w-]{1,64}$/.test(id))) return null;
+  return { kinds: alertKinds.filter(kind => wanted.includes(kind)), muted: [...new Set(muted as string[])] };
+}
+const wants = (filter: AlertFilter, entry: { kind: AlertKind; machineId: string }) => filter.kinds.includes(entry.kind) && !filter.muted.includes(entry.machineId);
 const valid = (entry: AlertEntry) => typeof entry?.id === 'string' && typeof entry.at === 'string' && kinds.has(entry.kind) && typeof entry.machineId === 'string';
 
 export function createAlertFeed({ directory, now = () => new Date() }: { directory?: string | undefined; now?: () => Date } = {}) {
   const base = directory ? join(directory, 'alerts') : null;
   const path = base ? join(base, 'alerts.log') : null;
   const readPath = base ? join(base, 'read.json') : null;
+  const preferencePath = base ? join(base, 'preferences.json') : null;
+  const routingPath = base ? join(base, 'routing.json') : null;
   const recent: AlertEntry[] = [];
   let readMarks: Record<string, string> = {};
   // Reprise après redémarrage : fichier courant puis précédent, plus récent d'abord.
@@ -45,6 +61,19 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
       for (const [account, at] of Object.entries(data)) if (typeof at === 'string' && !Number.isNaN(Date.parse(at))) readMarks[account] = at;
     } catch { readMarks = {}; }
   }
+  // Préférences d'affichage par compte et réglages d'envoi par canal : absents = tout recevoir.
+  const preferences: Record<string, AlertFilter> = {};
+  let routing: AlertRouting = { ntfy: everything(), smtp: everything() };
+  const readJson = (file: string | null) => { if (!file) return null; try { return JSON.parse(readFileSync(file, 'utf8')) as unknown; } catch { return null; } };
+  const stored = readJson(preferencePath);
+  if (stored && typeof stored === 'object') for (const [account, value] of Object.entries(stored)) { const filter = alertFilter(value); if (filter) preferences[account] = filter; }
+  const storedRouting = readJson(routingPath) as Record<string, unknown> | null;
+  if (storedRouting) routing = { ntfy: alertFilter(storedRouting.ntfy) ?? everything(), smtp: alertFilter(storedRouting.smtp) ?? everything() };
+  const writeJson = (file: string | null, value: unknown) => {
+    if (!file || !base) return;
+    mkdirSync(base, { recursive: true, mode: 0o700 });
+    writeFileSync(file, JSON.stringify(value), { mode: 0o600 });
+  };
   function save(entry: AlertEntry) {
     if (!path || !base) return;
     try {
@@ -65,12 +94,27 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
     /** Alertes visibles par le compte (plus récentes d'abord) et nombre de non lues. */
     list(account: string, visible: (machineId: string) => boolean, limit = 100) {
       const mark = readMarks[account] ?? '';
-      const mine = recent.filter(entry => visible(entry.machineId));
+      const filter = preferences[account] ?? everything();
+      const mine = recent.filter(entry => visible(entry.machineId) && wants(filter, entry));
       return {
         alerts: mine.slice(0, Math.min(Math.max(Math.trunc(limit), 1), memory)).map(entry => ({ ...entry, read: entry.at <= mark })),
         unread: mine.filter(entry => entry.at > mark).length,
+        preferences: filter,
       };
     },
+    preferences: (account: string): AlertFilter => preferences[account] ?? everything(),
+    /** Préférences d'affichage du compte ; l'appelant a déjà vérifié que les machines coupées lui sont visibles. */
+    setPreferences(account: string, filter: AlertFilter) {
+      writeJson(preferencePath, { ...preferences, [account]: filter });
+      preferences[account] = filter;
+    },
+    routing: (): AlertRouting => routing,
+    setRouting(next: AlertRouting) {
+      writeJson(routingPath, next);
+      routing = next;
+    },
+    /** Le canal doit-il recevoir cette alerte (type retenu, machine non coupée) ? */
+    routes: (channel: 'ntfy' | 'smtp', alert: { kind: AlertKind; machineId: string }) => wants(routing[channel], alert),
     /** Tout marquer comme lu jusqu'à maintenant (ou jusqu'à `upTo`), pour ce compte seulement. */
     markRead(account: string, upTo?: string) {
       const at = upTo && !Number.isNaN(Date.parse(upTo)) ? new Date(upTo).toISOString() : now().toISOString();

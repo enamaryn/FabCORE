@@ -48,6 +48,8 @@
       "failed": "Échoué"
     },
     "actions": {
+      "alerts-preferences": "Préférences d’alertes enregistrées",
+      "alerts-routing": "Réglages d’envoi des alertes enregistrés",
       "alerts-read": "Alertes marquées comme lues",
       "login": "Connexion par mot de passe",
       "logout": "Déconnexion",

@@ -77,7 +77,8 @@
     "cloud-cleanup-failed": "Could not erase cloud data; will retry at next start.",
     "alert-sent": "Automatic alert sent.",
     "alert-failed": "Automatic alert rejected by ntfy and SMTP.",
-    "alert-unrouted": "Automatic alert not sent: no ntfy or SMTP channel configured."
+    "alert-unrouted": "Automatic alert not sent: no ntfy or SMTP channel configured.",
+    "alert-muted": "Automatic alert not sent: excluded by delivery settings."
   },
   "event": {
     "operation-start": "Operation requested",

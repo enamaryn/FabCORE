@@ -289,6 +289,10 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : après R9.3 et R9.4, ouvrir **Alertes** en administrateur, puis avec un opérateur limité à une autre machine.
   - Attendu : badge des non lues ; l’administrateur voit les alertes et leur issue (« envoyée par ntfy », « non envoyée : aucun canal configuré »…) ; l’opérateur ne voit que ses machines. **Tout marquer comme lu** remet le badge à zéro pour ce compte seulement. Une nouvelle alerte apparaît sans recharger la page.
 
+- [ ] **R9.6 · Préférences et envoi des alertes**
+  - Action : en administrateur, **Notifications → Envoi des alertes** : décocher une machine pour ntfy, enregistrer, puis terminer une fabrication sur cette machine. Avec l’opérateur, **Alertes → Choisir mes alertes** : décocher « De nouveau en ligne », enregistrer.
+  - Attendu : aucune notification ntfy pour cette machine ; l’alerte figure dans **Alertes** avec « non envoyée : exclue des réglages d’envoi » et `alert-muted` dans **Diagnostics**. L’opérateur ne voit plus les retours en ligne ; l’administrateur les voit toujours. L’opérateur ne peut cocher que ses machines.
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**

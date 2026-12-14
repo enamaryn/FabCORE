@@ -20,7 +20,7 @@ function build(view: () => Record<string, unknown> = () => ({ events: [] })) {
     session: { installed: () => true, oidcEnabled: () => false, viewer },
     diagnostics: { view, fleet: () => [{ id: 'm1', name: 'P2S' }] },
     audit: { read: () => ({ entries: [], storage: 'memory' }) },
-    alerts: { list: () => ({ alerts: [], unread: 0 }), markRead: () => ({ alerts: [], unread: 0 }) },
+    alerts: { list: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), markRead: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), setPreferences: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), routing: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }), setRouting: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }) },
     health: { storage: () => storage(), uptimeSeconds: () => 42.7 },
     fleet: { list: async () => [] },
     machines: { write: async () => null, spool: () => ({ manualSpool: null }), networks: () => ({ networks: [] }), catalog: () => ({ connectors: [] }), discover: async () => null },

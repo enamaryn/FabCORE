@@ -48,6 +48,8 @@
       "failed": "Failed"
     },
     "actions": {
+      "alerts-preferences": "Alert preferences saved",
+      "alerts-routing": "Alert delivery settings saved",
       "alerts-read": "Alerts marked as read",
       "login": "Password sign-in",
       "logout": "Sign-out",

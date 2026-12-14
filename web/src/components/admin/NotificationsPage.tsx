@@ -5,7 +5,8 @@ import { useEffect, useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { NotificationInputError, ntfySettings, smtpSettings } from '../../../../src/application/notifications.ts';
-import { ApiError, type createApi, type NotificationView } from '../../api.ts';
+import { ApiError, type AlertRouting, type createApi, type NotificationView } from '../../api.ts';
+import { AlertFilterFields } from '../alerts/AlertFilterFields.tsx';
 
 type Api = ReturnType<typeof createApi>;
 type Draft = Record<string, string | boolean>;
@@ -15,7 +16,7 @@ const ntfyDraft = (view: NotificationView): Draft => ({ mode: view.ntfy.mode, ur
 const smtpDraft = (view: NotificationView): Draft => ({ enabled: view.smtp.enabled, host: view.smtp.host ?? '', port: String(view.smtp.port ?? 587), tls: view.smtp.tls ?? 'starttls', from: view.smtp.from ?? '', to: view.smtp.to ?? '', auth: view.smtp.auth ?? false, username: view.smtp.username ?? '', secret: '' });
 const same = (a: Draft, b: Draft) => Object.keys(a).every(key => key === 'secret' ? a[key] === '' : a[key] === b[key]);
 
-export function NotificationsPage({ api }: { api: Api }) {
+export function NotificationsPage({ api, machines = [] }: { api: Api; machines?: Array<{ id: string; name: string }> }) {
   const { t } = useTranslation('notifications');
   const settings = useQuery({ queryKey: ['notifications'], queryFn: ({ signal }) => api.notifications(signal), staleTime: Infinity });
   if (!settings.data) return <section className="panel stack"><h1 tabIndex={-1}>{t('title')}</h1>{settings.isError ? <><p className="error" role="alert">{t('loadFailed')}</p><button type="button" onClick={() => { void settings.refetch(); }}>{t('retry')}</button></> : <p role="status">{t('loading')}</p>}</section>;
@@ -23,7 +24,40 @@ export function NotificationsPage({ api }: { api: Api }) {
     <div className="hero"><div><h1 tabIndex={-1}>{t('title')}</h1><p>{t('intro')}</p></div></div>
     <ChannelForm channel="ntfy" api={api} view={settings.data} />
     <ChannelForm channel="smtp" api={api} view={settings.data} />
+    <RoutingForm api={api} machines={machines} view={settings.data} />
   </div>;
+}
+
+/** MVP-08.3 : alertes automatiques envoyées par chaque canal (types, machines coupées). Sans effet sur l'écran Alertes. */
+function RoutingForm({ api, machines, view }: { api: Api; machines: Array<{ id: string; name: string }>; view: NotificationView }) {
+  const { t } = useTranslation('alerts');
+  const client = useQueryClient();
+  const routing = useQuery({ queryKey: ['alert-routing'], queryFn: ({ signal }) => api.alertRouting(signal), staleTime: Infinity });
+  const [draft, setDraft] = useState<AlertRouting | null>(null);
+  const [status, setStatus] = useState<'saved' | 'error' | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (routing.data && !draft) setDraft(routing.data); }, [routing.data, draft]);
+  if (!draft) return routing.isError ? <section className="panel"><p className="error" role="alert">{t('routing.loadFailed')}</p></section> : null;
+  const changed = JSON.stringify(draft) !== JSON.stringify(routing.data);
+  async function save() {
+    if (!draft || busy) return;
+    setBusy(true); setStatus(null);
+    try { const next = await api.setAlertRouting(draft); client.setQueryData(['alert-routing'], next); setDraft(next); setStatus('saved'); }
+    catch { setStatus('error'); }
+    finally { setBusy(false); }
+  }
+  const off = (channel: 'ntfy' | 'smtp') => channel === 'ntfy' ? view.ntfy.mode === 'off' : !view.smtp.enabled;
+  return <section className="panel stack alert-routing">
+    <h2>{t('routing.title')}</h2>
+    <p>{t('routing.help')}</p>
+    <div className="alert-routing-channels">{(['ntfy', 'smtp'] as const).map(channel => <div key={channel} className="stack">
+      <AlertFilterFields legend={t('routing.channel.' + channel)} value={draft[channel]} onChange={next => { setDraft({ ...draft, [channel]: next }); setStatus(null); }} machines={machines} disabled={busy} />
+      {off(channel) && <small>{t('routing.channelOff')}</small>}
+    </div>)}</div>
+    <div className="row"><button type="button" disabled={!changed || busy} onClick={() => { void save(); }}>{t('routing.save')}</button>
+      <span role="status">{status === 'saved' ? t('routing.saved') : ''}</span></div>
+    {status === 'error' && <p className="error" role="alert">{t('routing.failed')}</p>}
+  </section>;
 }
 
 /** Un seul canal, chargé à part : étapes Notifications et SMTP de l'assistant d'installation. */

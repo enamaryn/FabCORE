@@ -2891,7 +2891,8 @@
                   "type": "object",
                   "required": [
                     "alerts",
-                    "unread"
+                    "unread",
+                    "preferences"
                   ],
                   "properties": {
                     "alerts": {
@@ -2993,9 +2994,15 @@
                                 "enum": [
                                   "unrouted"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "muted"
+                                ]
                               }
                             ],
-                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré."
+                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré ; `muted` : exclu par les réglages d’envoi."
                           },
                           "channels": {
                             "type": "array",
@@ -3025,6 +3032,58 @@
                     },
                     "unread": {
                       "type": "number"
+                    },
+                    "preferences": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -3087,7 +3146,8 @@
                   "type": "object",
                   "required": [
                     "alerts",
-                    "unread"
+                    "unread",
+                    "preferences"
                   ],
                   "properties": {
                     "alerts": {
@@ -3189,9 +3249,15 @@
                                 "enum": [
                                   "unrouted"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "muted"
+                                ]
                               }
                             ],
-                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré."
+                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré ; `muted` : exclu par les réglages d’envoi."
                           },
                           "channels": {
                             "type": "array",
@@ -3221,6 +3287,58 @@
                     },
                     "unread": {
                       "type": "number"
+                    },
+                    "preferences": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -3269,6 +3387,829 @@
             }
           },
           "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/preferences": {
+      "post": {
+        "summary": "Choisir les alertes affichées pour ce compte (types, machines coupées)",
+        "tags": [
+          "notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kinds",
+                  "muted"
+                ],
+                "properties": {
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "job-finished"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "job-error"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "machine-offline"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "machine-online"
+                          ]
+                        }
+                      ]
+                    },
+                    "maxItems": 4,
+                    "description": "Types retenus."
+                  },
+                  "muted": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "maxItems": 500,
+                    "description": "Machines coupées."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "alerts",
+                    "unread",
+                    "preferences"
+                  ],
+                  "properties": {
+                    "alerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "at",
+                          "kind",
+                          "machineId",
+                          "name",
+                          "file",
+                          "issue",
+                          "delivery",
+                          "channels",
+                          "read"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "description": "Horodatage ISO 8601 de la détection."
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "machineId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nom de la machine au moment de l’alerte."
+                          },
+                          "file": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "issue": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Code natif sûr, sinon `null`."
+                          },
+                          "delivery": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sent"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unrouted"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "muted"
+                                ]
+                              }
+                            ],
+                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré ; `muted` : exclu par les réglages d’envoi."
+                          },
+                          "channels": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "ntfy"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "smtp"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "read": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "unread": {
+                      "type": "number"
+                    },
+                    "preferences": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/routing": {
+      "get": {
+        "summary": "Alertes envoyées par ntfy et par e-mail (types, machines coupées)",
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ntfy",
+                    "smtp"
+                  ],
+                  "properties": {
+                    "ntfy": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "smtp": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Régler les alertes envoyées par ntfy et par e-mail",
+        "tags": [
+          "notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ntfy",
+                  "smtp"
+                ],
+                "properties": {
+                  "ntfy": {
+                    "type": "object",
+                    "required": [
+                      "kinds",
+                      "muted"
+                    ],
+                    "properties": {
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "job-finished"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "job-error"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "machine-offline"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "machine-online"
+                              ]
+                            }
+                          ]
+                        },
+                        "maxItems": 4,
+                        "description": "Types retenus."
+                      },
+                      "muted": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 500,
+                        "description": "Machines coupées."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "smtp": {
+                    "type": "object",
+                    "required": [
+                      "kinds",
+                      "muted"
+                    ],
+                    "properties": {
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "job-finished"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "job-error"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "machine-offline"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "machine-online"
+                              ]
+                            }
+                          ]
+                        },
+                        "maxItems": 4,
+                        "description": "Types retenus."
+                      },
+                      "muted": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "maxItems": 500,
+                        "description": "Machines coupées."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ntfy",
+                    "smtp"
+                  ],
+                  "properties": {
+                    "ntfy": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "smtp": {
+                      "type": "object",
+                      "required": [
+                        "kinds",
+                        "muted"
+                      ],
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "maxItems": 4,
+                          "description": "Types retenus."
+                        },
+                        "muted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "maxItems": 500,
+                          "description": "Machines coupées."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Default Response",
             "content": {
               "application/json": {

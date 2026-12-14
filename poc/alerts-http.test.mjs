@@ -65,6 +65,24 @@ test('alertes (MVP-08.1) : fin de fabrication envoyée par SMTP sans navigateur 
   assert.ok(read.body.alerts.every(entry => entry.read));
   assert.doesNotMatch(JSON.stringify(feed), /atelier@example|smtp-secret-value/);
 
+  // Préférences (MVP-08.3) : affichage par compte, machines visibles seulement ; envoi par canal réglé par l'administrateur.
+  assert.equal((await call('/api/alerts/preferences', { kinds: ['job-error'], muted: ['00000000-0000-4000-8000-000000000000'] }, admin)).status, 400, 'machine inconnue');
+  assert.equal((await call('/api/alerts/preferences', { kinds: ['inconnu'], muted: [] }, admin)).status, 400);
+  const mine = await call('/api/alerts/preferences', { kinds: ['job-error'], muted: [] }, admin);
+  assert.equal(mine.status, 200);
+  assert.deepEqual([mine.body.alerts.length, mine.body.unread, mine.body.preferences], [0, 0, { kinds: ['job-error'], muted: [] }]);
+  assert.deepEqual((await call('/api/alerts/routing', undefined, admin)).body.smtp.kinds.length, 4, 'par défaut : tout envoyer');
+  const routing = await call('/api/alerts/routing', { ntfy: { kinds: ['job-finished'], muted: [] }, smtp: { kinds: ['job-error'], muted: [machine] } }, admin);
+  assert.equal(routing.status, 200);
+  status = 'printing';
+  await until(async () => await fleetStatus() === 'printing', 'troisième impression vue');
+  await delay(100);
+  status = 'done';
+  await until(() => traced('alert-muted'), 'alerte exclue des envois tracée');
+  assert.equal(sent.length, 1, 'rien n’est envoyé : SMTP exclut ce type, ntfy désactivé');
+  await call('/api/alerts/preferences', { kinds: ['job-finished', 'job-error', 'machine-offline', 'machine-online'], muted: [] }, admin);
+  assert.equal((await call('/api/alerts', undefined, admin)).body.alerts[0].delivery, 'muted');
+
   const diagnostics = await call('/api/diagnostics', undefined, admin);
   const codes = JSON.stringify(diagnostics.body);
   assert.match(codes, /alert-unrouted/);

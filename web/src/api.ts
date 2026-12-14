@@ -14,8 +14,11 @@ export type NotificationView = {
   internal: { url: string; topic: string } | null;
 };
 export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
-export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted'; channels: Array<'ntfy' | 'smtp'>; read: boolean }
-export interface AlertList { alerts: AlertEntry[]; unread: number }
+export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted' | 'muted'; channels: Array<'ntfy' | 'smtp'>; read: boolean }
+/** MVP-08.3 : types retenus et machines coupées (compte ou canal). */
+export interface AlertFilter { kinds: AlertKind[]; muted: string[] }
+export interface AlertRouting { ntfy: AlertFilter; smtp: AlertFilter }
+export interface AlertList { alerts: AlertEntry[]; unread: number; preferences: AlertFilter }
 export type Diagnostics = {
   fleet: { id: string; name: string }[];
   events: { at: string; area: string; code: string; id: string | null }[];
@@ -208,6 +211,21 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('alerts', undefined, signal);
       if (!value || typeof value !== 'object' || !('alerts' in value) || !Array.isArray(value.alerts) || !('unread' in value)) throw new ApiError('response', 502);
       return value as AlertList;
+    },
+    async setAlertPreferences(filter: AlertFilter, signal?: AbortSignal): Promise<AlertList> {
+      const value = await request('alerts/preferences', { kinds: filter.kinds, muted: filter.muted }, signal);
+      if (!value || typeof value !== 'object' || !('alerts' in value) || !('preferences' in value)) throw new ApiError('response', 502);
+      return value as AlertList;
+    },
+    async alertRouting(signal?: AbortSignal): Promise<AlertRouting> {
+      const value = await request('alerts/routing', undefined, signal);
+      if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value)) throw new ApiError('response', 502);
+      return value as AlertRouting;
+    },
+    async setAlertRouting(routing: AlertRouting, signal?: AbortSignal): Promise<AlertRouting> {
+      const value = await request('alerts/routing', { ntfy: routing.ntfy, smtp: routing.smtp }, signal);
+      if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value)) throw new ApiError('response', 502);
+      return value as AlertRouting;
     },
     async markAlertsRead(signal?: AbortSignal): Promise<AlertList> {
       const value = await request('alerts/read', {}, signal);

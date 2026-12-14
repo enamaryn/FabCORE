@@ -45,7 +45,7 @@ import { createEventHub } from '../src/application/events.ts';
 import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
 import { createAlertMonitor } from '../src/application/alerts.ts';
-import { createAlertFeed } from '../src/application/alert-feed.ts';
+import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
@@ -1132,17 +1132,22 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Une alerte n'est montrée qu'aux comptes qui voient sa machine ; une machine supprimée reste visible des administrateurs.
   const alertsFor = (viewer) => {
     const entry = sessions.get(viewer.session);
-    const visible = machineId => roleOf(entry) === 'admin' || (roleOf(entry) !== null && store.state.machines.some(machine => machine.id === machineId) && canSee(actorOf(entry), store.state, machineId));
-    return alertFeed.list(viewer.username, visible);
+    return alertFeed.list(viewer.username, machineId => visibleAlert(entry, machineId));
   };
+  const visibleAlert = (entry, machineId) => roleOf(entry) === 'admin' || (roleOf(entry) !== null && store.state.machines.some(machine => machine.id === machineId) && canSee(actorOf(entry), store.state, machineId));
+  // Réglages d'alertes (MVP-08.3) : fichiers du dossier de données ; une écriture impossible n'est jamais annoncée réussie.
+  const saveAlertSetting = (write) => { try { write(); } catch { throw new HttpError(503, 'storage-unavailable'); } };
   const alerts = createAlertMonitor({
     machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
     read: telemetryOf,
     intervalMs: alertIntervalMs,
-    async deliver(_alert, { title, text }) {
+    async deliver(alert, { title, text }) {
       const settings = store.state.notifications ?? {};
-      const useNtfy = (settings.ntfy?.mode ?? 'off') !== 'off', useSmtp = settings.smtp?.enabled === true;
-      if (!useNtfy && !useSmtp) return null;
+      const configuredNtfy = (settings.ntfy?.mode ?? 'off') !== 'off', configuredSmtp = settings.smtp?.enabled === true;
+      if (!configuredNtfy && !configuredSmtp) return null;
+      // Réglages d'envoi (MVP-08.3) : type et machine retenus par canal.
+      const useNtfy = configuredNtfy && alertFeed.routes('ntfy', alert), useSmtp = configuredSmtp && alertFeed.routes('smtp', alert);
+      if (!useNtfy && !useSmtp) return 'muted';
       const channel = async (name, enabled) => {
         if (!enabled) return false;
         try { return await notify(name, settings, internalNtfy(directory), { title, message: text }) === true; } catch { return false; }
@@ -1153,7 +1158,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     record: (code, alert, delivery) => {
       diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind });
       const channels = delivery ? ['ntfy', 'smtp'].filter(channel => delivery[channel]) : [];
-      alertFeed.record(alert, code === 'alert-sent' ? 'sent' : code === 'alert-failed' ? 'failed' : 'unrouted', channels);
+      alertFeed.record(alert, code === 'alert-sent' ? 'sent' : code === 'alert-failed' ? 'failed' : code === 'alert-muted' ? 'muted' : 'unrouted', channels);
       events.publish('alert.created', { machineId: alert.machineId });
     },
   });
@@ -1282,6 +1287,20 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     alerts: {
       list: viewer => alertsFor(viewer),
       markRead: (viewer, upTo) => { alertFeed.markRead(viewer.username, upTo); return alertsFor(viewer); },
+      setPreferences: (viewer, filter) => {
+        const entry = sessions.get(viewer.session);
+        // Couper une machine invisible n'a pas de sens : refusé plutôt qu'ignoré.
+        if (!filter.muted.every(id => visibleAlert(entry, id) && store.state.machines.some(machine => machine.id === id))) throw new HttpError(400, 'invalid');
+        saveAlertSetting(() => alertFeed.setPreferences(viewer.username, { kinds: alertKinds.filter(kind => filter.kinds.includes(kind)), muted: [...new Set(filter.muted)] }));
+        return alertsFor(viewer);
+      },
+      routing: () => alertFeed.routing(),
+      setRouting: (routing) => {
+        const clean = channel => ({ kinds: alertKinds.filter(kind => routing[channel].kinds.includes(kind)), muted: [...new Set(routing[channel].muted)] });
+        if (![...routing.ntfy.muted, ...routing.smtp.muted].every(id => store.state.machines.some(machine => machine.id === id))) throw new HttpError(400, 'invalid');
+        saveAlertSetting(() => alertFeed.setRouting({ ntfy: clean('ntfy'), smtp: clean('smtp') }));
+        return alertFeed.routing();
+      },
     },
     health: { storage: async () => { await store.check?.(); }, uptimeSeconds: () => process.uptime() },
     fleet: { list: viewer => listFleet(viewer.session) },

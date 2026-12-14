@@ -19,7 +19,7 @@ function build(overrides: Partial<RouteDependencies> = {}) {
     session: { installed: () => true, oidcEnabled: () => false, viewer },
     diagnostics: { view: () => ({}), fleet: () => [] },
     audit: { read: () => ({ entries: [], storage: 'memory' }) },
-    alerts: { list: () => ({ alerts: [], unread: 0 }), markRead: () => ({ alerts: [], unread: 0 }) },
+    alerts: { list: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), markRead: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), setPreferences: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), routing: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }), setRouting: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }) },
     health: { storage: async () => undefined, uptimeSeconds: () => 1 },
     machines: { write: async () => null, spool: () => ({ manualSpool: null }), networks: () => ({ networks: [] }), catalog: () => ({ connectors: [] }), discover: async () => null },
     fleet: { list: async current => { sessions.push(current.session); return [{ id, name: 'P2S', kind: 'bambu', status: 'printing', cameraOpen: false, nozzle: null, filaments: [{ slots: [] }] }]; } },
