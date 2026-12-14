@@ -2,10 +2,12 @@
 // L'envoi réel (HTTP ntfy, SMTP) est injecté : `poc/notifications.mjs` → `sendNotification`.
 import { ServiceError } from './errors.ts';
 import type { FabCoreState, StateStore } from './state-store.ts';
+import { messageLanguage, type MessageLanguage } from './mail-templates.ts';
 
 type Ntfy = { mode: 'off' | 'internal' | 'external'; url?: string; topic?: string; auth?: 'none' | 'basic' | 'bearer'; username?: string; secret?: string };
 type Smtp = { enabled: boolean; host?: string; port?: number; tls?: 'tls' | 'starttls'; from?: string; to?: string; auth?: boolean; username?: string; secret?: string };
-export type NotificationConfig = { ntfy?: Ntfy; smtp?: Smtp };
+/** `language` (MVP-08.6) : langue des messages envoyés par l'atelier ; absente = français. */
+export type NotificationConfig = { ntfy?: Ntfy; smtp?: Smtp; language?: MessageLanguage };
 export type InternalNtfy = { url: string; topic: string; username: string; secret: string };
 type Input = Record<string, unknown>;
 
@@ -69,10 +71,13 @@ export function smtpSettings(smtp: Input, previous: Smtp | undefined, { assumeSt
  * incomplet ne bloque jamais l'autre (#121). Erreurs : `notifications-invalid` (avec le champ), `ntfy-install-required`.
  */
 export function notificationSettings(input: Input, previous: NotificationConfig = {}, internal?: InternalNtfy | null): NotificationConfig {
-  if (!('ntfy' in input) && !('smtp' in input)) invalid('channel');
+  if (!('ntfy' in input) && !('smtp' in input) && !('language' in input)) invalid('channel');
+  if ('language' in input && input.language !== 'fr' && input.language !== 'en') invalid('language');
+  const language = 'language' in input ? input.language as MessageLanguage : previous.language;
   return {
     ntfy: 'ntfy' in input ? ntfySettings(object(input.ntfy), previous.ntfy, internal) : previous.ntfy ?? { mode: 'off' },
     smtp: 'smtp' in input ? smtpSettings(object(input.smtp), previous.smtp) : previous.smtp ?? { enabled: false },
+    ...(language ? { language } : {}),
   };
 }
 
@@ -80,7 +85,7 @@ export function notificationSettings(input: Input, previous: NotificationConfig 
 export function publicNotifications(config: NotificationConfig = {}, internal?: InternalNtfy | null) {
   const { secret: _ntfy, ...ntfy } = config.ntfy ?? { mode: 'off' as const };
   const { secret: _smtp, ...smtp } = config.smtp ?? { enabled: false };
-  return { ntfy, smtp, internal: internal ? { url: internal.url, topic: internal.topic } : null };
+  return { ntfy, smtp, internal: internal ? { url: internal.url, topic: internal.topic } : null, language: messageLanguage(config.language) };
 }
 
 export type NotificationServiceDependencies = {

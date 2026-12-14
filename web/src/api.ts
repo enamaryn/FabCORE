@@ -14,6 +14,8 @@ export type NotificationView = {
   ntfy: { mode: 'off' | 'internal' | 'external'; url?: string; topic?: string; auth?: 'none' | 'basic' | 'bearer'; username?: string };
   smtp: { enabled: boolean; host?: string; port?: number; tls?: 'tls' | 'starttls'; from?: string; to?: string; auth?: boolean; username?: string };
   internal: { url: string; topic: string } | null;
+  /** MVP-08.6 : langue des messages envoyés (français par défaut). */
+  language?: 'fr' | 'en';
   /** MVP-08.5 : surveillance de ntfy. */
   status?: { ntfy: { state: 'off' | 'unknown' | 'ok' | 'failing'; checkedAt: string | null; lastSuccess: string | null; lastFailure: string | null; issue: 'unreachable' | 'unhealthy' | 'rejected' | null } };
 };
@@ -210,7 +212,7 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       return value as NotificationView;
     },
     /** Un seul canal à la fois : `{ ntfy }` ou `{ smtp }` ; l'autre garde sa configuration (#121). */
-    async saveNotifications(channel: Partial<Record<'ntfy' | 'smtp', Record<string, unknown>>>, signal?: AbortSignal): Promise<NotificationView> {
+    async saveNotifications(channel: Partial<Record<'ntfy' | 'smtp', Record<string, unknown>>> | { language: 'fr' | 'en' }, signal?: AbortSignal): Promise<NotificationView> {
       const value = await request('notifications', channel, signal, 15000);
       if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value)) throw new ApiError('response', 502);
       return value as NotificationView;

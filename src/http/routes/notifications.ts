@@ -6,6 +6,7 @@ export const NotificationSettings = Type.Object({
   ntfy: Type.Object({ mode: Type.String() }, { additionalProperties: true, description: 'Réglages ntfy, sans secret.' }),
   smtp: Type.Object({ enabled: Type.Boolean() }, { additionalProperties: true, description: 'Réglages SMTP, sans secret.' }),
   internal: Type.Union([Type.Object({ url: Type.String(), topic: Type.String() }, { additionalProperties: false }), Type.Null()]),
+  language: Type.Optional(Type.Union([Type.Literal('fr'), Type.Literal('en')], { description: 'MVP-08.6 : langue des e-mails, ntfy et notifications push de l’atelier.' })),
   status: Type.Optional(Type.Object({
     ntfy: Type.Object({
       state: Type.Union([Type.Literal('off'), Type.Literal('unknown'), Type.Literal('ok'), Type.Literal('failing')], { description: '`failing` après deux échecs de suite (vérification ou envoi).' }),

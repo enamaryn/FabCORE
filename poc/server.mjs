@@ -38,6 +38,7 @@ import { createOidc, createOidcClient, oidcRedirect, validOidcSettings } from '.
 import { createOidcSettings } from '../src/application/oidc-settings.ts';
 import { checkNtfy, internalNtfy, sendNotification } from './notifications.mjs';
 import { createNtfyHealth } from '../src/application/ntfy-health.ts';
+import { messageLanguage, renderMessage } from '../src/application/mail-templates.ts';
 import { createAccountService } from '../src/application/accounts.ts';
 import { canOperate, canSee, commandsOf, machineScope, withoutMachine } from '../src/application/access.ts';
 import { createMachineMetadata } from '../src/application/machines.ts';
@@ -1066,6 +1067,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           return { ...status(), recoveryCodes: codes };
         }
         await enrollment.disable(entry, data.code);
+        securityNotice(entry.username, 'totp-disabled');
       } else if (data.action === 'confirm') {
         recoveryCodes = await enrollment.confirm(entry, data.code);
       } else throw new HttpError(400, 'invalid');
@@ -1151,11 +1153,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     acceptInvitation: async data => {
       const result = await accountService.acceptInvitation(data);
       // Mot de passe remplacé : les sessions locales ouvertes de ce compte sont fermées.
-      if (result.kind === 'reset') for (const [key, entry] of sessions) if (entry.username === result.username && !entry.federated) sessions.delete(key);
+      if (result.kind === 'reset') {
+        for (const [key, entry] of sessions) if (entry.username === result.username && !entry.federated) sessions.delete(key);
+        securityNotice(result.username, 'password-changed');
+      }
       return result;
     },
-    setDisabled: async data => { const result = await accountService.setDisabled(data); revokeCameraStreams(); events.close(subscriber => roleOf(sessions.get(subscriber.session)) === null); events.publish('fleet.changed', { machineId: null }); return result; },
-    removeTotp: data => accountService.removeTotp(data),
+    setDisabled: async data => { const result = await accountService.setDisabled(data); securityNotice(result.username, result.disabled ? 'account-disabled' : 'account-enabled'); revokeCameraStreams(); events.close(subscriber => roleOf(sessions.get(subscriber.session)) === null); events.publish('fleet.changed', { machineId: null }); return result; },
+    removeTotp: async data => { const result = await accountService.removeTotp(data); securityNotice(result.username, 'totp-removed'); return result; },
     setAccess: async data => { const result = await accountService.setAccess(data); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return result; },
     // MVP-04.2 : un groupe modifié ou supprimé change le parc visible des opérateurs concernés.
     groups: () => accountService.groups(),
@@ -1167,7 +1172,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const ntfyOn = () => (store.state.notifications?.ntfy?.mode ?? 'off') !== 'off';
   const ntfyHealth = createNtfyHealth({ onChange: (state, issue) => {
     diagnostics.record('notifications', state === 'failing' ? 'ntfy-failing' : 'ntfy-recovered', null, issue ? { issue } : {});
-    if (state === 'failing') void warnAdmins({ title: 'FabCore - ntfy ne répond plus', text: 'Les alertes ne partent plus par ntfy. Vérifier le serveur ntfy ou le désactiver dans Notifications.' });
+    if (state === 'failing') void warnAdmins({ kind: 'ntfy-failing', link: new URL('/app#notifications', publicUrl).href });
   } });
   const observeNtfy = async (sending) => {
     let ok = false;
@@ -1185,8 +1190,24 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   })();
   const ntfyTimers = [setTimeout(() => void probeNtfy(), 10_000), setInterval(() => void probeNtfy(), ntfyCheckMs)];
   for (const timer of ntfyTimers) timer.unref?.();
+  // Langue des messages envoyés par l'atelier (MVP-08.6) : e-mails, ntfy et push ; français par défaut.
+  const messageLang = () => messageLanguage(store.state.notifications?.language);
   const notificationService = createNotificationService({ store, persist, internal: () => internalNtfy(directory),
-    send: (channel, config, internal) => channel === 'ntfy' ? observeNtfy(() => notify(channel, config, internal)) : notify(channel, config, internal), withinLimit });
+    send: (channel, config, internal) => {
+      const { title, text } = renderMessage({ kind: 'test' }, messageLang(), { email: channel === 'smtp' });
+      const send = () => notify(channel, config, internal, { title, message: text });
+      return channel === 'ntfy' ? observeNtfy(send) : send();
+    }, withinLimit });
+  // Avis de sécurité (MVP-08.6) : envoyé au compte concerné s'il a une adresse et si SMTP est actif ; jamais bloquant.
+  const securityNotice = (username, event) => {
+    const settings = store.state.notifications ?? {};
+    const email = store.state.accountEmails?.[username];
+    if (!email || settings.smtp?.enabled !== true) return;
+    const { title, text } = renderMessage({ kind: 'security', event, username, at: new Date(), link: new URL('/app', publicUrl).href }, messageLang(), { email: true });
+    void Promise.resolve().then(() => notify('smtp', { ...settings, smtp: { ...settings.smtp, to: email } }, null, { title, message: text }))
+      .then(sent => diagnostics.record('notifications', sent === true ? 'security-mail-sent' : 'security-mail-failed', null, { event }))
+      .catch(() => diagnostics.record('notifications', 'security-mail-failed', null, { event }));
+  };
   const notificationView = (view) => ({ ...view, status: { ntfy: ntfyHealth.status(ntfyOn()) } });
   // Service de lecture du parc, appelé par la route typée GET /api/machines.
   // Télémétrie d'une machine telle que servie par GET /api/machines (lecture directe ou instantané en cache).
@@ -1227,11 +1248,12 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   };
   const pushRole = (owner) => owner.federated ? (accountService.disabled(owner.username) ? null : owner.role ?? null) : accountService.localRole(owner.username);
   // Avertissement des administrateurs (panne ntfy) : par e-mail si SMTP est actif, et sur leurs appareils push.
-  const warnAdmins = async ({ title, text }) => {
+  const warnAdmins = async (template) => {
     const settings = store.state.notifications ?? {};
+    const short = renderMessage(template, messageLang()), long = renderMessage(template, messageLang(), { email: true });
     const tasks = webPush.owners().filter(owner => pushRole(owner) === 'admin')
-      .map(owner => webPush.send(owner.username, { title, body: text, url: '/app#notifications', tag: 'ntfy' }, 'high'));
-    if (settings.smtp?.enabled === true) tasks.push(notify('smtp', settings, null, { title, message: text }));
+      .map(owner => webPush.send(owner.username, { title: short.title, body: short.text, url: '/app#notifications', tag: 'ntfy' }, 'high'));
+    if (settings.smtp?.enabled === true) tasks.push(notify('smtp', settings, null, { title: long.title, message: long.text }));
     await Promise.allSettled(tasks);
   };
   const pushReaches = (owner, alert) => {
@@ -1243,7 +1265,9 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
     read: telemetryOf,
     intervalMs: alertIntervalMs,
-    async deliver(alert, { title, text }) {
+    async deliver(alert) {
+      const short = renderMessage({ kind: 'alert', alert }, messageLang());
+      const long = renderMessage({ kind: 'alert', alert, link: new URL('/app#machine/' + alert.machineId, publicUrl).href }, messageLang(), { email: true });
       const settings = store.state.notifications ?? {};
       const configuredNtfy = (settings.ntfy?.mode ?? 'off') !== 'off', configuredSmtp = settings.smtp?.enabled === true;
       const owners = webPush.owners();
@@ -1255,11 +1279,12 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const urgency = alert.kind === 'job-error' || alert.kind === 'machine-offline' ? 'high' : 'normal';
       const push = async () => {
         if (!pushTargets.length) return false;
-        const results = await Promise.all(pushTargets.map(owner => webPush.send(owner.username, { title, body: text, url: '/app#machine/' + alert.machineId, tag: alert.kind + ':' + alert.machineId }, urgency)));
+        const results = await Promise.all(pushTargets.map(owner => webPush.send(owner.username, { title: short.title, body: short.text, url: '/app#machine/' + alert.machineId, tag: alert.kind + ':' + alert.machineId }, urgency)));
         return results.some(result => result.sent > 0);
       };
       const channel = async (name, enabled) => {
         if (!enabled) return false;
+        const { title, text } = name === 'smtp' ? long : short;
         const send = () => notify(name, settings, internalNtfy(directory), { title, message: text });
         try { return name === 'ntfy' ? await observeNtfy(send) : await send() === true; } catch { return false; }
       };
@@ -1302,10 +1327,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const settings = store.state.notifications ?? {};
     let emailed = false;
     if (email && settings.smtp?.enabled) {
-      const title = kind === 'invite' ? 'FabCore - Invitation' : 'FabCore - Nouveau mot de passe';
-      const message = kind === 'invite'
-        ? `Bonjour,\n\nUn compte FabCore « ${username} » vous attend. Choisissez votre mot de passe avec ce lien, valable 72 heures et utilisable une seule fois :\n${link}\n`
-        : `Bonjour,\n\nChoisissez un nouveau mot de passe pour le compte FabCore « ${username} » avec ce lien, valable 24 heures et utilisable une seule fois :\n${link}\n`;
+      const { title, text: message } = renderMessage({ kind: kind === 'invite' ? 'invite' : 'reset', username, link }, messageLang(), { email: true });
       try { emailed = await notify('smtp', { ...settings, smtp: { ...settings.smtp, to: email } }, internalNtfy(directory), { title, message }) === true; } catch { emailed = false; }
     }
     return { username, expires, link, emailed };
@@ -1421,7 +1443,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           saveAlertSetting(() => { devices = webPush.unsubscribe(viewer.username, removal); });
           return { publicKey: webPush.publicKey(), devices };
         },
-        test: (viewer) => webPush.send(viewer.username, { title: 'FabCore', body: 'Notification d’essai : cet appareil recevra les alertes.', url: '/app#alerts', tag: 'test' }),
+        test: (viewer) => { const { title, text } = renderMessage({ kind: 'push-test' }, messageLang()); return webPush.send(viewer.username, { title, body: text, url: '/app#alerts', tag: 'test' }); },
       },
       setRouting: (routing) => {
         const clean = channel => ({ kinds: alertKinds.filter(kind => routing[channel].kinds.includes(kind)), muted: [...new Set(routing[channel].muted)] });

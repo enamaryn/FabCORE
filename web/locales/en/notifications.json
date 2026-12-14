@@ -84,5 +84,9 @@
     "never": "never",
     "check": "Check now",
     "disable": "Turn off ntfy"
+  },
+  "language": {
+    "label": "Language of sent messages",
+    "help": "Invitations, password links, alerts, security notices and ntfy outages, by email, ntfy and push notification. The interface keeps the language each person chose."
   }
 }

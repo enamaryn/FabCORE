@@ -80,7 +80,9 @@
     "alert-unrouted": "Alerte automatique non envoyée : aucun canal ntfy ou SMTP configuré.",
     "alert-muted": "Alerte automatique non envoyée : exclue des réglages d’envoi.",
     "ntfy-failing": "ntfy ne répond plus : administrateurs prévenus.",
-    "ntfy-recovered": "ntfy fonctionne de nouveau."
+    "ntfy-recovered": "ntfy fonctionne de nouveau.",
+    "security-mail-sent": "Avis de sécurité envoyé par e-mail au compte concerné.",
+    "security-mail-failed": "Avis de sécurité non envoyé : e-mail refusé."
   },
   "event": {
     "operation-start": "Opération demandée",

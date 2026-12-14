@@ -84,5 +84,9 @@
     "never": "jamais",
     "check": "Vérifier maintenant",
     "disable": "Désactiver ntfy"
+  },
+  "language": {
+    "label": "Langue des messages envoyés",
+    "help": "Invitations, liens de mot de passe, alertes, avis de sécurité et panne de ntfy, par e-mail, ntfy et notification push. L’interface garde la langue choisie par chaque personne."
   }
 }

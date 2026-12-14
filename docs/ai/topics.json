@@ -1004,7 +1004,7 @@
   },
   {
     "id": "alerts",
-    "title": "Alertes automatiques, centre de notifications, préférences, Web Push et surveillance ntfy (MVP-08.1 à 08.5)",
+    "title": "Alertes automatiques, centre de notifications, préférences, Web Push, surveillance ntfy et modèles de messages FR/EN (MVP-08)",
     "files": [
       "src/application/alerts.ts",
       "poc/server.mjs",
@@ -1016,6 +1016,7 @@
       "web/src/components/alerts/AlertFilterFields.tsx",
       "src/application/web-push.ts",
       "src/application/ntfy-health.ts",
+      "src/application/mail-templates.ts",
       "web/src/components/alerts/PushPanel.tsx",
       "web/src/push.ts",
       "web/pwa/sw.js",
@@ -1033,6 +1034,7 @@
       "alertFilter",
       "createWebPush",
       "createNtfyHealth",
+      "renderMessage",
       "checkNtfy",
       "encryptPush",
       "PushPanel",
@@ -1046,7 +1048,8 @@
       "web/test/alerts.test.ts",
       "src/application/web-push.test.ts",
       "src/application/ntfy-health.test.ts",
-      "poc/ntfy-health-http.test.mjs"
+      "poc/ntfy-health-http.test.mjs",
+      "src/application/mail-templates.test.ts"
     ],
     "docs": [
       "poc/README.md",
