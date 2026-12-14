@@ -1,3 +1,4 @@
+import { p2sPlan, p2sMapping } from '../connectors/bambu/src/ams.ts';
 import { createMoonrakerConfig, configPath, configLimit } from '../connectors/moonraker/src/config.ts';
 import { createMoonrakerTramming, storedTramming, trammingResult } from '../connectors/moonraker/src/tramming.ts';
 import { encodePath, moonrakerOrigin, multipart, readResponse as readMoonrakerResponse } from './connector-http.mjs';
@@ -702,6 +703,17 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (!target) return error(res, 400, 'invalid');
       const controller = new AbortController();
       res.once('close', () => controller.abort());
+      if (params.get('ams') === '1') {
+        if (machine.kind !== 'bambu' || !/\.3mf$/i.test(target)) return error(res, 400, 'ams-invalid');
+        if (!operates(viewer, machine, 'start')) return error(res, 403, 'forbidden');
+        try {
+          const entry = await files.project(machine, target, controller.signal);
+          const snapshot = await (await connectors.get('bambu')).read(machine);
+          return answer(res, 200, p2sPlan(entry.name, entry.bytes, snapshot.filaments));
+        } catch (failure) {
+          return error(res, 400, ['project-multiple-plates', 'project-no-gcode', 'project-format'].includes(failure.message) ? failure.message : 'ams-invalid');
+        }
+      }
       let response;
       const download = params.get('download') === '1' ? files.downloadOriginal ?? files.download : files.download;
       try { response = await download.call(files, machine, target, controller.signal); } catch (failure) {
@@ -792,7 +804,9 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const target = validPath(data.path);
       if (!target || data.confirm !== true) return error(res, 400, 'invalid');
       if (machine.kind === 'longer-ray5' && data.operatorPresent !== true) return error(res, 400, 'laser-confirm');
-      if (connectorDefinition(machine.kind ?? 'klipper').externalFilament && data.filamentMode !== 'external') return error(res, 400, 'filament-confirm');
+      const ams = data.filamentMode === 'ams';
+      if (ams && (machine.kind !== 'bambu' || !/\.3mf$/i.test(target))) return error(res, 400, 'ams-invalid');
+      if (definition.externalFilament && !ams && data.filamentMode !== 'external') return error(res, 400, 'filament-confirm');
       if (pendingEmergencies.has(machine.id) || pendingCommands.has(machine.id) || pendingUploads.has(machine.id)) return error(res, 409, 'command-busy');
       pendingCommands.add(machine.id);
       try {
@@ -802,7 +816,15 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         if (!session(req)) return error(res, 401, 'sign-in');
         try {
           if (pendingEmergencies.has(machine.id)) return error(res, 409, 'command-busy');
-          if (!(await files.start(machine, target))) return error(res, 502, 'command-rejected');
+          // A 3MF download can take minutes. Recheck permissions and state after it.
+          const prepare = async entry => {
+            const snapshot = await connector.read(machine);
+            if (res.destroyed || !session(req) || !store.state.machines.includes(machine) ||
+                !operates(sessions.get(activeSession), machine, 'start') || !['ready', 'done'].includes(snapshot.status)) throw new Error('command-state');
+            if (ams) return p2sMapping(p2sPlan(entry.name, entry.bytes, snapshot.filaments), data.revision, data.slots);
+          };
+          const started = machine.kind === 'bambu' ? await files.start(machine, target, prepare) : await files.start(machine, target);
+          if (!started) return error(res, 502, 'command-rejected');
           diagnostics.record('files', 'print-started', machine.id);
           for (let attempt = 0; attempt < 6; attempt++) {
             if ((await connector.read(machine)).status === 'printing') return answer(res, 200, { status: 'printing' });
@@ -810,7 +832,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           }
         } catch (failure) {
           if (failure.message === 'bambu-authorization') return error(res, 403, 'bambu-authorization');
-          if (['project-format', 'project-no-gcode', 'project-multiple-plates'].includes(failure.message)) return error(res, 400, failure.message);
+          if (failure.message === 'command-state') return error(res, 409, 'command-state');
+          if (['ams-invalid', 'project-format', 'project-no-gcode', 'project-multiple-plates'].includes(failure.message)) return error(res, 400, failure.message);
           /* La demande a pu atteindre la machine : ne jamais la renvoyer automatiquement. */
         }
         return error(res, 504, 'command-unconfirmed');

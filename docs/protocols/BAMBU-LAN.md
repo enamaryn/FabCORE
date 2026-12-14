@@ -30,7 +30,7 @@ Après fusion/mise à jour : confirmer LAN + mode développeur sur l’écran, p
 | Supervision | MQTT TLS 8883, utilisateur `bblp`, code LAN ; topics `device/<serial>/report` et `device/<serial>/request` | Série réelle ; validation TLS et identité ; fusion des rapports partiels |
 | Pause / reprise / annulation | Canal `print`, `command=pause|resume|stop`, séquence corrélée | Session existante ; aucun rejeu ; accusé ≠ arrêt physique confirmé |
 | Fichiers | FTPS implicite 990, utilisateur `bblp` | Stockage réellement listé par la machine ; cache/USB selon ce qu’elle expose ; pas seulement les envois FabCore |
-| Lancement | Projet tranché `.3mf` ou `.gcode` selon chemin et méthode de `bambu-files.mjs` | Un plateau pour le visualiseur ; confirmation de bobine externe ; mapping AMS automatique absent |
+| Lancement | Projet tranché `.3mf` ou `.gcode` selon chemin et méthode de `bambu-files.mjs` | Un plateau. Bobine externe ou association AMS manuelle expérimentale pour les 3MF P2S compatibles |
 | Caméra P2S | TLS 322 traité côté serveur, conversion vidéo | Adaptateur propre à la P2S ; ne pas substituer les exemples RTSP X1 ou JPEG P1/A1 |
 | AMS | Modules et emplacements réellement remontés, couleurs, emplacement actif | Humidité en % = `humidity_raw` ; `humidity` 1–5 est un indice |
 | Éclairage / ventilateurs / chauffe | `manual-controls.mjs`, fonctions effectivement annoncées | Disponibilité dépend du firmware et des permissions |
@@ -43,6 +43,20 @@ Valentin confirme caméra et aperçu, suivi stable des températures, impression
 
 Bambu distingue mode LAN standard et mode développeur, avec des restrictions d’autorisation sur les opérations critiques. La présence de télémétrie ne prouve pas le droit de chauffer ou lancer. Un changement de mode ne doit pas être imposé silencieusement.
 
+## Recette P2S du 14 décembre 2026
+
+Depuis le LXC, en lecture seule sur le stockage natif de la P2S, 74 fichiers compatibles ont été listés dont 5 dans `cache/` et 69 projets 3MF. La taille téléchargée correspond à la liste. Sur un projet réel, le plateau unique utilise les filaments 2 et 3 parmi quatre. La préparation avec deux emplacements PLA **simulés** a conservé les quatre indices. Aucun envoi vers la machine, aucune nouvelle session MQTT et aucune commande de fabrication. Firmware à relever lors de la recette supervisée.
+
+L’inventaire provient uniquement du FTPS. Les anciennes copies locales sont conservées sur disque et ignorées. Un envoi est confirmé après relecture du nom et de la taille à la racine. Cette vérification ne prouve pas l’identité du contenu. En cas d’incertitude, vérifier le stockage avant toute nouvelle tentative.
+
+## Association AMS expérimentale
+
+Depuis la fiche machine, pour un 3MF tranché à un seul plateau, sélectionner explicitement le mode AMS. La préparation analyse les champs Bambu Studio `printer_model`, `filament:`, `filament_type` et `filament_colour` dans les 512 premiers Kio du G-code. Seuls les projets déclarant Bambu Lab P2S, avec des indices non ambigus et au plus 16 filaments configurés, sont admis. La couleur est indicative. FabCore ne vérifie ni le diamètre de buse ni les propriétés physiques des bobines.
+
+- `GET /api/machines/{id}/file?ams=1&path=…` exige le droit de lancement et retourne la révision du plateau et les choix par filament utilisé. Les modules standard 1 à 4 sont pris en charge, hors AMS HT. Seuls les emplacements signalés occupés dont le type de matériau correspond sont proposés.
+- `POST /api/machines/{id}/print` reçoit le chemin, `confirm: true`, `filamentMode: "ams"`, la révision et `slots` dans l’ordre du plan. Le serveur relit le plateau et le dernier état de supervision. Il vérifie droits, état, révision et sélection avant de construire les deux tableaux MQTT. Un emplacement ne peut servir deux indices. Les indices inutilisés restent libres. Aucun repli automatique ni rejeu.
+- Les champs `ams_mapping` et `ams_mapping2` suivent la [description communautaire du format P2S](https://github.com/DMontgomery40/bambu-printer-mcp/blob/main/README.md). Ce format reste à confirmer sur le firmware de l’atelier. L’accusé MQTT seul ne confirme pas le démarrage.
+
 ## Sources
 
 - [OpenBambuAPI MQTT](https://github.com/Doridian/OpenBambuAPI/blob/main/mqtt.md), [G-code](https://github.com/Doridian/OpenBambuAPI/blob/main/gcode.md), [FTPS](https://github.com/Doridian/OpenBambuAPI) : rétro-ingénierie communautaire.
@@ -51,4 +65,4 @@ Bambu distingue mode LAN standard et mode développeur, avec des restrictions d�
 
 ## Implémentation TypeScript · migration P2S LAN du 22 novembre 2026
 
-Proposée en PR, non déployée : session MQTT, accusés corrélés et sondes dans `connectors/bambu/src/monitor.ts` ; FTPS dans `files.ts`. Adaptateurs de compatibilité `poc/bambu.mjs` et `poc/bambu-files.mjs`, sans duplication du protocole. Tests du module typé : refus d'autorisation effacé au premier succès, autres refus distincts, aucune publication sans rapport frais, fermeture sans rejeu, inventaire et lancement. Aucun ordre physique pendant le développement. Après mise à jour demandée : vérifier télémétrie/AMS, liste et téléchargement FTPS, pause/reprise/arrêt sur une fabrication supervisée, et le refus explicite hors mode développeur.
+Session MQTT, accusés corrélés et sondes dans `connectors/bambu/src/monitor.ts` ; FTPS dans `files.ts`. Adaptateurs de compatibilité `poc/bambu.mjs` et `poc/bambu-files.mjs`, sans duplication du protocole. Tests du module typé : refus d'autorisation effacé au premier succès, autres refus distincts, aucune publication sans rapport frais, fermeture sans rejeu, inventaire et lancement. Aucun ordre physique pendant le développement. Après mise à jour demandée : vérifier télémétrie/AMS, liste et téléchargement FTPS, pause/reprise/arrêt sur une fabrication supervisée, et le refus explicite hors mode développeur.

@@ -93,15 +93,15 @@ export function retainedFiles(directory, native, { projects = false } = {}) {
   }
   return {
     async list(machine) {
+      // Native storage is authoritative. Old local copies must not resurrect deleted files.
+      if (native.list) return native.list(machine);
       let names = [];
       try { names = await readdir(folder(machine)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
       const entries = await Promise.all(names.filter(valid).slice(0, 300).map(async path => {
         const info = await stat(local(machine, path));
         return { path, size: info.size, modified: info.mtimeMs };
       }));
-      if (!native.list) return entries;
-      const remote = await native.list(machine);
-      return [...new Map([...entries, ...remote].map(entry => [entry.path, entry])).values()];
+      return entries;
     },
     async download(machine, path, signal) {
       if (projects && /\.3mf$/i.test(path)) return new Response((await project(machine, path, signal)).bytes);
@@ -112,8 +112,8 @@ export function retainedFiles(directory, native, { projects = false } = {}) {
       const target = local(machine, name);
       await mkdir(folder(machine), { recursive: true, mode: 0o700 });
       const entries = await this.list(machine);
-      if (entries.some(entry => entry.path === name)) throw new Error('file-exists');
-      if (entries.length >= 300 || entries.reduce((sum, entry) => sum + (entry.size ?? 0), 0) + size > 2 * 1024 ** 3) throw new Error('file-quota');
+      if (entries.some(entry => native.list ? entry.path.toLowerCase() === name.toLowerCase() : entry.path === name)) throw new Error('file-exists');
+      if (!native.list && (entries.length >= 300 || entries.reduce((sum, entry) => sum + (entry.size ?? 0), 0) + size > 2 * 1024 ** 3)) throw new Error('file-quota');
       const temp = target + '.' + randomUUID() + '.part';
       let received = 0;
       try {
@@ -125,14 +125,16 @@ export function retainedFiles(directory, native, { projects = false } = {}) {
         if (/\.3mf$/i.test(name)) await projectGcode(temp);
         const result = await native.upload(machine, name, createReadStream(temp), size);
         if (!result) return null;
-        await rename(temp, target);
+        if (!native.list) await rename(temp, target);
         return name;
       } finally { await rm(temp, { force: true }); }
     },
-    async start(machine, path) {
+    ...(projects ? { project } : {}),
+    async start(machine, path, prepare) {
       if (projects && /\.3mf$/i.test(path)) {
         const entry = await project(machine, path);
-        return native.start(machine, path, entry.name);
+        const mapping = prepare ? await prepare(entry) : undefined;
+        return native.start(machine, path, entry.name, mapping);
       }
       if (!native.list) await stat(local(machine, path));
       return native.start(machine, path);
