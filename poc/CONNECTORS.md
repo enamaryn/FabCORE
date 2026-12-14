@@ -51,7 +51,8 @@ Avec les dépendances installées, exécuter `node --test src/application/connec
 Règles tirées des essais sur le matériel :
 
 - Avant une intégration incertaine, consulter la documentation du constructeur et les projets de référence ci-dessous.
-- FabCore se connecte uniquement en LAN, avec le mode LAN ou Développeur de la machine quand il est requis (décision du 14 décembre 2026). Aucun compte ni jeton cloud constructeur.
+- Community se connecte aux machines exclusivement en LAN, avec le mode Développeur si requis. Aucun compte ni jeton cloud constructeur.
+- Pour Pro, aucun développement cloud constructeur sans [partenariat et validation explicite de l’API tierce](../docs/PRODUCT.md#community-et-professionnel) par le fabricant concerné. Sans accord, rester en LAN.
 - Maintenir une session persistante lorsque le protocole le prévoit. Éviter les authentifications répétées, la multiplication des clients MQTT et les reconnexions qui provoquent des bips.
 - Gérer reconnexions et délais sans jamais rejouer automatiquement une commande de fabrication.
 - Utiliser l’identité et le numéro de série réellement renvoyés par la machine. Les afficher en lecture seule dans le formulaire, ou indiquer une valeur indisponible quand le protocole ne la fournit pas.

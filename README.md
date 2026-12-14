@@ -16,6 +16,12 @@ Gardez un œil sur vos fabrications, ouvrez les caméras en direct et voyez quel
 
 **POC clôturé le 22 novembre 2026 sur P2S et deux CC2.** [Bilan et limites](docs/POC-BILAN.md) · [Migration vers le MVP](docs/MIGRATION-MVP.md). [Release « POC v0 » publiée](https://github.com/enamaryn/FabCORE/releases/tag/poc-v0). L’interface React sur `/app` remplace l’ancienne interface depuis la fusion de [#164](https://github.com/enamaryn/FabCORE/pull/164). Elle regroupe le parc, la fiche machine, les fichiers et transferts, la console G-code et les journaux (les comptes cloud constructeur ont été retirés le 14 décembre 2026 : connexions LAN uniquement). Consultez le [suivi du MVP](docs/MVP.md) et la [recette de la candidate](docs/MVP-RECETTE.md) pour distinguer les fonctionnalités intégrées des essais restant à réaliser.
 
+## Éditions de FabCore
+
+**Community** est auto-hébergée. Chaque instance gère un atelier et communique avec les machines exclusivement en LAN. Aucun compte cloud constructeur n’est requis ni proposé.
+
+**Professionnel** est une offre envisagée. Elle pourrait gérer plusieurs ateliers et compléter le LAN par des API cloud tierces. Aucun développement d’intégration cloud ne commencera sans validation explicite du constructeur concerné dans le cadre d’un partenariat. Retrouvez les [décisions produit dans le prompt maître V3](MASTER_PROMPT.md).
+
 ## Ce que vous pouvez faire
 
 - **Suivre vos fabrications.** Retrouvez l’état des machines, les températures et l’avancement sur une même page. Pilotez les machines selon les capacités de leur connecteur ; le pilotage P2S LAN et les commandes Pause/Stop CC2 ont été confirmés sur matériel.

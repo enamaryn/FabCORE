@@ -13,3 +13,15 @@
 .setup-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.setup-steps li{border-top:3px solid var(--line);padding-top:6px;color:var(--dim);font-size:11px;overflow-wrap:anywhere}.setup-steps li.current{border-color:var(--accent);color:var(--accent);font-weight:700}.setup-steps li.done{border-color:var(--accent)}.setup-step-title{font-size:1.15rem}.setup-actions{margin-top:4px}.setup-review{display:grid;gap:8px;margin:0}.setup-review dt{color:var(--dim)}.setup-review dd{margin:0;font-weight:600}
 @media(max-width:720px){.setup-steps li{font-size:0}.setup-steps li::after{content:attr(data-number);font-size:12px}}
 .auth-card .setup-steps li{font-size:0}.auth-card .setup-steps li::after{content:attr(data-number);font-size:12px}.setup-actions .auth-submit{flex:1;width:auto;min-width:0;margin:0}.auth-card .setup-actions{flex-wrap:nowrap;align-items:stretch}
+
+/* Nom d’édition indépendant du symbole vectoriel. */
+.brand-name { display: block; line-height: 1; }
+.brand-edition {
+  display: block;
+  margin-top: .32em;
+  color: var(--dim);
+  font-size: .41em;
+  font-weight: 650;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}

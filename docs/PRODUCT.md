@@ -1,6 +1,6 @@
 # Règles produit et interface
 
-Règles durables tirées des essais du POC. Elles s’appliquent à toute nouvelle interface, notamment à la reconstruction React du MVP. L’intention d’origine est dans le [prompt d’origine](../MASTER_PROMPT_ORIGIN.md), le plan et les décisions dans les [fichiers de phase](POC.md), les règles des connecteurs dans le [contrat des connecteurs](../poc/CONNECTORS.md).
+Le [prompt maître V3](../MASTER_PROMPT.md) fixe le périmètre des éditions. Ce document précise les règles d’interface et de comportement. Voir le [suivi du MVP](MVP.md) et le [contrat des connecteurs](../poc/CONNECTORS.md).
 
 ## Données affichées
 
@@ -51,13 +51,14 @@ Règles durables tirées des essais du POC. Elles s’appliquent à toute nouvel
 - Préserver les données, droits et réglages lors des mises à jour. Documenter les limites et les vérifications réellement faites.
 - Garder un README accessible, orienté produit, avec des compatibilités honnêtes et des liens vers les guides techniques.
 
-## Atelier unique, connexions LAN
+## Community et Professionnel
 
-Décisions du 14 décembre 2026, qui remplacent celle du 19 novembre 2026 (priorité au cloud constructeur) :
+Décision du 14 décembre 2026. La priorité au cloud constructeur du 19 novembre est abandonnée.
 
-- Une instance FabCore = **une seule organisation, un seul site, un seul atelier**. Pas de multi-sites ni de multi-ateliers ; le parc s’organise par groupes de machines et les droits par compte (rôle, machines, groupes, types de commande).
-- FabCore se connecte aux machines **uniquement en LAN**, avec le mode LAN et/ou le mode Développeur proposé par la machine lorsque le pilotage l’exige (par exemple Bambu Lab : LAN uniquement + mode Développeur). **Aucun compte cloud constructeur, aucun jeton constructeur** n’est stocké ni utilisé. Une capacité qui n’existe qu’en cloud chez le constructeur est signalée indisponible.
-- Le FabCore Cloud éventuel (MVP-10/11, service propre à FabCore) reste distinct : il ne passe pas par les clouds constructeur.
+- **FabCore Community** gère une organisation, un site et un atelier par instance. Utiliser les groupes de machines et les droits par compte pour organiser le parc. Les machines communiquent exclusivement en LAN, avec le mode Développeur si nécessaire. Aucun compte ni jeton cloud constructeur. Une capacité réservée au cloud est indisponible.
+- **FabCore Professionnel** pourrait gérer plusieurs ateliers et des parcs mixtes LAN et cloud. Le multi-atelier peut être étudié même sans cloud constructeur. Il n’est pas acquis.
+- **Partenariat obligatoire** pour le cloud constructeur Pro. Avant tout développement, y compris un prototype, obtenir la validation explicite du constructeur concerné pour l’utilisation de son API tierce dans le cadre d’un partenariat. Documenter les fonctions autorisées. Sans accord, rester en LAN. Un pilote historique ne vaut pas validation.
+- **FabCore Cloud** est un service FabCore envisagé pour Pro. La liaison avec un agent local communiquant en LAN ne donne aucun droit d’accès aux clouds des fabricants.
 
 ## Fichiers natifs de toutes les familles
 

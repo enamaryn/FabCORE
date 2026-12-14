@@ -18,7 +18,7 @@ export interface ShellProps {
   children: ReactNode;
 }
 export function Brand() {
-  return <a href="#home" className="brand" aria-label="FabCore"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 4 56 18v12l-9-5v-2L32 14 17 23v18l15 9 15-9v-7l9 5v7L32 60 8 46V18z" /><path fill="currentColor" d="m32 22 11 6v12l-11 6-11-6V28z" /></svg><span>Fab<strong>Core</strong></span></a>;
+  return <a href="#home" className="brand" aria-label="FabCore Community"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 4 56 18v12l-9-5v-2L32 14 17 23v18l15 9 15-9v-7l9 5v7L32 60 8 46V18z" /><path fill="currentColor" d="m32 22 11 6v12l-11 6-11-6V28z" /></svg><span className="brand-name">Fab<strong>Core</strong><span className="brand-edition">Community</span></span></a>;
 }
 export function Shell({ username, role, page, language, theme, onLanguage, onTheme, onLogout, version, onUpdate, children }: ShellProps) {
   const { t } = useTranslation('common');
