@@ -9944,7 +9944,7 @@
     },
     "/api/projects": {
       "get": {
-        "summary": "Kanban des projets créatifs et travaux à produire",
+        "summary": "Kanban des projets créatifs et travaux à produire (opérateur : travaux de ses machines)",
         "tags": [
           "projets"
         ],
