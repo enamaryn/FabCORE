@@ -1,4 +1,5 @@
 {
+  "unreadAlerts": "{count, plural, one {# alerte non lue} other {# alertes non lues}}",
   "skip": "Aller au contenu",
   "navigation": "Navigation principale",
   "mobileNavigation": "Navigation mobile",
@@ -22,6 +23,7 @@
     "home": "Vue d’ensemble",
     "machines": "Machines",
     "history": "Activité récente",
+    "alerts": "Alertes",
     "diagnostics": "Diagnostics",
     "audit": "Journal d’audit",
     "notifications": "Notifications",

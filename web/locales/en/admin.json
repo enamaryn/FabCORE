@@ -48,6 +48,7 @@
       "failed": "Failed"
     },
     "actions": {
+      "alerts-read": "Alerts marked as read",
       "login": "Password sign-in",
       "logout": "Sign-out",
       "setup": "Administrator creation",

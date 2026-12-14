@@ -285,6 +285,10 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : couper une machine au repos (ou son câble réseau) une minute, puis la rallumer.
   - Attendu : une alerte « hors ligne » après environ 45 s, puis « de nouveau en ligne » au retour. Aucune commande n’est envoyée à la machine.
 
+- [ ] **R9.5 · Écran Alertes**
+  - Action : après R9.3 et R9.4, ouvrir **Alertes** en administrateur, puis avec un opérateur limité à une autre machine.
+  - Attendu : badge des non lues ; l’administrateur voit les alertes et leur issue (« envoyée par ntfy », « non envoyée : aucun canal configuré »…) ; l’opérateur ne voit que ses machines. **Tout marquer comme lu** remet le badge à zéro pour ce compte seulement. Une nouvelle alerte apparaît sans recharger la page.
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**

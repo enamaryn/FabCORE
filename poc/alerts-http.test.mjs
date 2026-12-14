@@ -53,6 +53,18 @@ test('alertes (MVP-08.1) : fin de fabrication envoyée par SMTP sans navigateur 
   await delay(300);
   assert.equal(sent.length, 1, 'une seule alerte par fin');
 
+  // Centre de notifications (MVP-08.2) : historique, non lues, marque « lu » par compte.
+  const feed = (await call('/api/alerts', undefined, admin)).body;
+  assert.deepEqual(feed.alerts.map(entry => [entry.kind, entry.delivery, entry.channels, entry.read]), [['job-finished', 'sent', ['smtp'], false], ['job-finished', 'unrouted', [], false]]);
+  assert.equal(feed.unread, 2);
+  assert.equal((await call('/api/alerts')).status, 401);
+  assert.equal((await call('/api/alerts/read', { upTo: 'hier' }, admin)).status, 400);
+  const read = await call('/api/alerts/read', {}, admin);
+  assert.equal(read.status, 200);
+  assert.equal(read.body.unread, 0);
+  assert.ok(read.body.alerts.every(entry => entry.read));
+  assert.doesNotMatch(JSON.stringify(feed), /atelier@example|smtp-secret-value/);
+
   const diagnostics = await call('/api/diagnostics', undefined, admin);
   const codes = JSON.stringify(diagnostics.body);
   assert.match(codes, /alert-unrouted/);

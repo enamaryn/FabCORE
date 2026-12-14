@@ -2871,6 +2871,416 @@
         }
       }
     },
+    "/api/alerts": {
+      "get": {
+        "summary": "Alertes automatiques récentes des machines visibles, avec le nombre de non lues",
+        "tags": [
+          "notifications"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "alerts",
+                    "unread"
+                  ],
+                  "properties": {
+                    "alerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "at",
+                          "kind",
+                          "machineId",
+                          "name",
+                          "file",
+                          "issue",
+                          "delivery",
+                          "channels",
+                          "read"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "description": "Horodatage ISO 8601 de la détection."
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "machineId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nom de la machine au moment de l’alerte."
+                          },
+                          "file": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "issue": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Code natif sûr, sinon `null`."
+                          },
+                          "delivery": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sent"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unrouted"
+                                ]
+                              }
+                            ],
+                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré."
+                          },
+                          "channels": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "ntfy"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "smtp"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "read": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "unread": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/read": {
+      "post": {
+        "summary": "Marquer les alertes comme lues pour ce compte",
+        "tags": [
+          "notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "alerts",
+                    "unread"
+                  ],
+                  "properties": {
+                    "alerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "at",
+                          "kind",
+                          "machineId",
+                          "name",
+                          "file",
+                          "issue",
+                          "delivery",
+                          "channels",
+                          "read"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "description": "Horodatage ISO 8601 de la détection."
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-finished"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "job-error"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-offline"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "machine-online"
+                                ]
+                              }
+                            ]
+                          },
+                          "machineId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nom de la machine au moment de l’alerte."
+                          },
+                          "file": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "issue": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Code natif sûr, sinon `null`."
+                          },
+                          "delivery": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "sent"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unrouted"
+                                ]
+                              }
+                            ],
+                            "description": "`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré."
+                          },
+                          "channels": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "ntfy"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "smtp"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "read": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "unread": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Santé du serveur et du stockage",
