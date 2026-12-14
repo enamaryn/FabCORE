@@ -45,6 +45,9 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
   }
 
   const activeReads = new Map<string, Promise<CC2Snapshot>>();
+  // Enregistrement refusé : trois demandes au plus, espacées de 2 s (tient dans le délai global de 9 s).
+  const REGISTER_ATTEMPTS = 3;
+  const REGISTER_RETRY_MS = 2000;
 
   function elegooClientId(serial: string) {
     const fingerprint = createHash('sha256').update('FabCore CC2:' + serial).digest();
@@ -65,11 +68,17 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
       let registered = false;
       let settled = false;
       const disconnected = () => finish(empty('offline', 'elegoo-connection'));
-      const timer = setTimeout(() => finish(empty('error', 'elegoo-report')), 5000);
+      const timer = setTimeout(() => finish(empty('error', 'elegoo-report')), 9000);
+      // Juste après la fermeture d'une session au même identifiant (test, suppression, rechargement), la CC2 peut
+      // refuser l'enregistrement quelques secondes : nouvelle demande après un délai avant de conclure au refus.
+      let registerAttempts = 0;
+      let registerRetry: ReturnType<typeof setTimeout> | undefined;
+      const register = () => client.publish(`${base}/api_register`, JSON.stringify({ client_id: clientId, request_id: requestId }));
       function finish(result: CC2Snapshot) {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        clearTimeout(registerRetry);
         signal?.removeEventListener('abort', disconnected);
         client.end(true);
         resolve(result);
@@ -86,7 +95,7 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
             finish(empty('error', 'elegoo-access'));
             return;
           }
-          client.publish(`${base}/api_register`, JSON.stringify({ client_id: clientId, request_id: requestId }));
+          register();
         });
       });
       client.on('message', (topic, payload, packet) => {
@@ -94,7 +103,12 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
         let data;
         try { data = JSON.parse(payload.toString()) as CC2Message; } catch { return; }
         if (topic === registration && !registered) {
-          if (data?.error !== 'ok') return finish(empty('error', 'elegoo-register'));
+          if (data?.error !== 'ok') {
+            if (++registerAttempts >= REGISTER_ATTEMPTS) return finish(empty('error', 'elegoo-register'));
+            clearTimeout(registerRetry);
+            registerRetry = setTimeout(() => { if (!settled) register(); }, REGISTER_RETRY_MS);
+            return;
+          }
           registered = true;
           client.publish(`${base}/${clientId}/api_request`, JSON.stringify({ id: 1, method: 1002, params: {} }));
         } else if (topic === response && registered && data?.id === 1 && (data.method === undefined || data.method === 1002)) {
@@ -172,8 +186,11 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
       const latest: CC2Report = {};
       let nextCanvas = 0;
       let canvasAt: number | null = null;
-      const watchdog = setTimeout(() => fail('error', 'elegoo-report'), 8000);
+      const watchdog = setTimeout(() => fail('error', 'elegoo-report'), 8000 + REGISTER_RETRY_MS * (REGISTER_ATTEMPTS - 1));
       watchdog.unref();
+      let registerAttempts = 0;
+      let registerRetry: ReturnType<typeof setTimeout> | undefined;
+      const register = () => client.publish(root + '/api_register', JSON.stringify({ client_id: clientId, request_id: requestId }));
       const tick = setInterval(() => {
         if (!registered) return;
         const current = now();
@@ -203,6 +220,7 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
       entry.close = () => {
         clearInterval(tick);
         clearTimeout(watchdog);
+        clearTimeout(registerRetry);
         entry.close = null;
         entry.rpc = null;
         entry.controls = undefined;
@@ -230,7 +248,7 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
         client.subscribe([registration, response, status], (error, grants) => {
           if (!entry.close) return;
           if (error || grants?.length !== 3 || grants.some((grant) => grant.qos >= 128)) return fail('error', 'elegoo-access');
-          client.publish(root + '/api_register', JSON.stringify({ client_id: clientId, request_id: requestId }));
+          register();
         });
       });
       client.on('message', (topic, payload, packet) => {
@@ -238,7 +256,12 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
         let message;
         try { message = JSON.parse(payload.toString()) as CC2Message; } catch { return; }
         if (topic === registration && !registered) {
-          if (message?.error !== 'ok') return fail('error', 'elegoo-register');
+          if (message?.error !== 'ok') {
+            if (++registerAttempts >= REGISTER_ATTEMPTS) return fail('error', 'elegoo-register');
+            clearTimeout(registerRetry);
+            registerRetry = setTimeout(() => { if (entry.close) register(); }, REGISTER_RETRY_MS);
+            return;
+          }
           registered = true;
           entry.rpc = (method: number, params: Record<string, unknown>, raw = false) => new Promise<boolean | CC2Result>((resolve, reject) => {
             if (!entry.close || !client.connected) return reject(new Error('elegoo-connection'));

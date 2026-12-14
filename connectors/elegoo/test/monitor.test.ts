@@ -136,3 +136,27 @@ test('CC2 : transitions non finales et urgence conservent les codes constructeur
   assert.equal(monitor.command(m, 'emergencyStop'), false);
   assert.equal(printer.sent.some(s => s.data.method === 1007), false);
 });
+
+test('CC2 : enregistrement refusé juste après une autre session, accepté à la nouvelle demande', async () => {
+  const api = services(), m = machine('R'), clients: Printer[] = [];
+  let refusals = 1;
+  class Busy extends Printer {
+    override publish(topic: string, payload: string, options?: Sent['options'], done?: (error?: Error) => void) {
+      if (topic.endsWith('/api_register') && refusals > 0) {
+        refusals--;
+        const data = JSON.parse(payload) as Sent['data'];
+        this.sent.push({ topic, data }); done?.();
+        queueMicrotask(() => this.deliver(this.root + '/' + data.request_id + '/register_response', { error: 'busy' }));
+        return;
+      }
+      super.publish(topic, payload, options, done);
+    }
+  }
+  const connectPrinter: CC2Options['connectPrinter'] = (_origin, config) => { const p = new Busy(m, String(config.clientId)); clients.push(p); return p as unknown as MqttClient; };
+  const result = await api.readElegoo(m, { ...options(clients, m), connectPrinter });
+  assert.ok(!('issue' in result) || !result.issue, 'lecture réussie après la seconde demande');
+  assert.equal(clients[0]!.sent.filter(entry => entry.topic.endsWith('/api_register')).length, 2);
+  refusals = 3;
+  const refused = await api.readElegoo(m, { ...options(clients, m), connectPrinter });
+  assert.equal('issue' in refused && refused.issue, 'elegoo-register');
+});

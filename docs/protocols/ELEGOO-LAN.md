@@ -16,6 +16,10 @@ Relevé : 19 novembre 2026, base FabCore `7d1e6a4`. CC1 et CC2 utilisent des pro
 | Fichiers | Copies des transferts FabCore réussis | Inventaire interne natif 1044 proposé, téléchargement HTTP et lancement 1020 ; recette à faire |
 | Filaments | Pas de CANVAS validé ici | CANVAS par lecture 2005 ; aucun % d’humidité inventé |
 
+Enregistrement refusé (`elegoo-register`) : juste après la fermeture d'une session au même identifiant (test de connexion, suppression puis ré-ajout), la CC2 peut refuser `api_register` quelques secondes. Constaté en recette le 13 décembre 2026 (ajout réussi après rechargement de la page). FabCore redemande l'enregistrement deux fois, à 2 s d'intervalle, avant de conclure au refus, pour le test comme pour la session suivie.
+
+Caméra « non détectée » sur l'écran de la CC2 (recette du 13 décembre 2026, CC2 CANVAS après une mise à jour OTA, cause non confirmée) : l'imprimante ne voit pas sa propre caméra, FabCore ne peut donc rien relayer. L'interface CC2 renvoie à l'écran de l'imprimante (câble, redémarrage, firmware).
+
 CC2 : racine `elegoo/<serial>` ; enregistrement sur `api_register`, réponse sur `<request_id>/register_response` ; requêtes `<client_id>/api_request`, réponses `<client_id>/api_response`, statuts `api_status`. FabCore utilise un identifiant MQTT stable par série et une session partagée. Un second client portant le même identifiant peut expulser le premier : ne pas dépanner avec un clone concurrent de cette identité.
 
 Commandes CC2 : messages JSON `{ "id": <transaction>, "method": 1021|1022, "params": {} }`. La table active du SDK officiel confirme ces méthodes. La reprise 1023 est commentée dans cette table ; elle n’est pas exposée dans FabCore. Ne pas l’activer sur une simple correspondance documentaire.

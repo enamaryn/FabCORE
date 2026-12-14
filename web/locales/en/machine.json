@@ -6,6 +6,7 @@
   "cameraUnsupported": "No camera available with this connection.",
   "offline": "Machine disconnected: data unavailable.",
   "cameraUnavailable": "Camera unavailable. You can retry.",
+  "cameraUnavailableCC2": "Camera unavailable. Check on the CC2 screen that the camera is detected (if not: cable, restart or printer firmware), then retry.",
   "viewCamera": "Open camera",
   "liveCamera": "Live camera: {name}",
   "cameraPreview": "Camera preview: {name}",
