@@ -11,6 +11,8 @@ export const SessionState = Type.Object({
   secondFactor: Type.Optional(Type.Union([Type.Literal('totp'), Type.Literal('recovery')])),
   oidcOnly: Type.Optional(Type.Literal(true)),
   oidcEnabled: Type.Optional(Type.Literal(true)),
+  commands: Type.Optional(Type.Array(Type.Union([Type.Literal('job'), Type.Literal('start'), Type.Literal('controls'), Type.Literal('files')]), {
+    description: 'Opérateur (MVP-04.2) : types de commande permis sur ses machines ; l’arrêt d’urgence reste toujours permis.' })),
 }, { additionalProperties: false });
 export type SessionState = Type.Static<typeof SessionState>;
 
@@ -21,6 +23,8 @@ export interface SessionDependencies {
   oidcOnly?(): boolean;
   secondFactor?(): 'totp' | 'recovery' | undefined;
   viewer(request: IncomingMessage): Viewer | null;
+  /** Types de commande d'un opérateur (MVP-04.2). */
+  commands?(username: string): readonly ('job' | 'start' | 'controls' | 'files')[];
 }
 
 /** État de session public : lu par l'interface avant connexion, sans exiger de session. */
@@ -38,6 +42,7 @@ export const sessionRoutes = (dependencies: SessionDependencies): RouteModule =>
       ...(secondFactor && dependencies.installed() ? { secondFactor } : {}),
       installed: dependencies.installed(), authenticated: Boolean(viewer),
       username: viewer?.username ?? null, ...(viewer ? { role: viewer.role } : {}),
+      ...(viewer?.role === 'operator' && dependencies.commands ? { commands: [...dependencies.commands(viewer.username)] } : {}),
       ...(dependencies.oidcOnly?.() ? { oidcOnly: true as const } : {}),
       ...(dependencies.oidcEnabled() ? { oidcEnabled: true as const } : {}),
     };

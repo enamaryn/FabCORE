@@ -29,7 +29,7 @@ import { cameraPreview } from './camera-preview.mjs';
 import { createOidc } from './oidc.mjs';
 import { internalNtfy, sendNotification } from './notifications.mjs';
 import { createAccountService } from '../src/application/accounts.ts';
-import { canOperate, canSee, withoutMachine } from '../src/application/access.ts';
+import { canOperate, canSee, commandsOf, withoutMachine } from '../src/application/access.ts';
 import { createMachineMetadata } from '../src/application/machines.ts';
 import { createNotificationService } from '../src/application/notifications.ts';
 import { createPersist } from '../src/application/state-store.ts';
@@ -230,8 +230,9 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return accountService.localRole(entry.username);
   }
   const actorOf = entry => ({ username: entry?.username ?? '', role: roleOf(entry) ?? 'observer' });
-  const sees = (entry, machine) => Boolean(entry) && canSee(actorOf(entry), store.state.machineAccess, machine.id);
-  const operates = (entry, machine) => Boolean(entry) && roleOf(entry) !== null && canOperate(actorOf(entry), store.state.machineAccess, machine.id);
+  const sees = (entry, machine) => Boolean(entry) && canSee(actorOf(entry), store.state, machine.id);
+  // MVP-04.2 : `permission` = type de commande (job, start, controls, files) ou `emergency`, toujours permis.
+  const operates = (entry, machine, permission) => Boolean(entry) && roleOf(entry) !== null && canOperate(actorOf(entry), store.state, machine.id, permission);
   function withinLimit(route) {
     const now = Date.now();
     let bucket = attempts.get(route);
@@ -540,7 +541,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     if (!['start', 'pause', 'resume', 'stop', 'emergencyStop'].includes(action)) return error(res, 400, 'invalid');
     const machine = store.state.machines.find(({ id }) => id === command[1]);
     if (!machine || !connectorDefinition(machine.kind ?? 'klipper')?.commands || !sees(viewer, machine)) return error(res, 404, 'missing');
-    if (!operates(viewer, machine)) return error(res, 403, 'forbidden');
+    if (!operates(viewer, machine, action === 'emergencyStop' ? 'emergency' : action === 'start' ? 'start' : 'job')) return error(res, 403, 'forbidden');
     if (!connectorDefinition(machine.kind ?? 'klipper').commandActions.includes(action)) return error(res, 400, 'command-unsupported');
     if (['stop', 'start', 'emergencyStop'].includes(action) && data.confirm !== true) return error(res, 400, 'invalid');
     const emergency = action === 'emergencyStop';
@@ -601,7 +602,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const controlsRoute = path.match(/^\/api\/machines\/([a-f0-9-]{36})\/controls$/);
     const machine = store.state.machines.find(entry => entry.id === controlsRoute[1]);
     if (!machine || !connectorDefinition(machine.kind ?? 'klipper')?.controls || !sees(viewer, machine)) return error(res, 404, 'missing');
-    if (req.method === 'POST' && !operates(viewer, machine)) return error(res, 403, 'forbidden');
+    if (req.method === 'POST' && !operates(viewer, machine, 'controls')) return error(res, 403, 'forbidden');
     if (req.method === 'POST' && !requireJson(req, res)) return;
     let data;
     if (req.method === 'POST') { try { data = await readJson(req); } catch { return error(res, 400, 'invalid'); } }
@@ -733,7 +734,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         return res.end();
       } catch { return res.destroy(); }
     }
-    if (!operates(viewer, machine)) return error(res, 403, 'forbidden');
+    // Lancement : type `start` ; envoi, suppression, transfert : type `files`.
+    if (!operates(viewer, machine, route === 'print' ? 'start' : 'files')) return error(res, 403, 'forbidden');
     if (req.headers.origin !== publicUrl.origin) return error(res, 403, 'origin');
     if (req.method === 'POST' && route === 'transfer') {
       if (!requireJson(req, res)) return;
@@ -741,7 +743,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       try { data = await readJson(req); } catch { return error(res, 400, 'invalid'); }
       const sourcePath = validPath(data.path);
       // Opérateur : destination parmi ses machines attribuées (sinon traitée comme absente).
-      const destination = store.state.machines.find(entry => entry.id === data.destination && operates(viewer, entry));
+      const destination = store.state.machines.find(entry => entry.id === data.destination && operates(viewer, entry, 'files'));
       const definition = destination && connectorDefinition(destination.kind ?? 'klipper');
       const destinationPath = destination?.kind === 'longer-ray5' ? ray5Path : definition?.projects ? productionPath : filePath;
       const name = data.name;
@@ -873,7 +875,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (action === 'delete') {
         if (!existing) throw new HttpError(404, 'missing');
         const machines = store.state.machines.filter((machine) => machine !== existing);
-        await persist({ ...store.state, machines, ...(store.state.machineAccess ? { machineAccess: withoutMachine(store.state.machineAccess, existing.id) } : {}) });
+        await persist({ ...store.state, machines, ...withoutMachine(store.state, existing.id) });
         snapshot.forget(existing.id);
         machineLogs.forget(existing.id);
         connectors.forget(existing.kind ?? 'klipper', existing.id, true);
@@ -1087,7 +1089,11 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     },
     addObserver: data => accountService.addObserver(data),
     users: () => accountService.users(),
-    setAccess: async data => { const result = await accountService.setAccess(data); events.publish('fleet.changed', { machineId: null }); return result; }
+    setAccess: async data => { const result = await accountService.setAccess(data); events.publish('fleet.changed', { machineId: null }); return result; },
+    // MVP-04.2 : un groupe modifié ou supprimé change le parc visible des opérateurs concernés.
+    groups: () => accountService.groups(),
+    saveGroup: async data => { const result = await accountService.saveGroup(data); events.publish('fleet.changed', { machineId: null }); return result; },
+    deleteGroup: async data => { await accountService.deleteGroup(typeof data.id === 'string' ? data.id : ''); events.publish('fleet.changed', { machineId: null }); return { deleted: true }; },
   };
   // Services des notifications, appelés par src/http/routes/notifications.ts.
   const notificationService = createNotificationService({ store, persist, internal: () => internalNtfy(directory), send: notify, withinLimit });
@@ -1146,7 +1152,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     accounts,
     projects: projectService,
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
-      secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf },
+      secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf,
+      commands: username => commandsOf(store.state, username) },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     health: { storage: async () => { await store.check?.(); }, uptimeSeconds: () => process.uptime() },
     fleet: { list: viewer => listFleet(viewer.session) },

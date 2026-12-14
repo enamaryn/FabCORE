@@ -102,7 +102,7 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
   const current = result?.layers[layer];
   const number = (value: number) => value.toLocaleString(i18n.resolvedLanguage);
   const status = cursor != null ? t('simulation') : printed != null && result ? t(machine.status === 'paused' ? 'livePaused' : 'live', { layer: layerOfSegment(result, Math.max(0, printed - 1)) + 1, layers: result.layers.length, progress: machine.progress ?? 0 }) : t('preview');
-  const canPrint = canPilot(role) && source.kind === 'machine' && !stale && (machine.status === 'ready' || machine.status === 'done') && load.status === 'ready';
+  const canPrint = canPilot(role, 'start') && source.kind === 'machine' && !stale && (machine.status === 'ready' || machine.status === 'done') && load.status === 'ready';
 
   return <div className="react-viewer">
     <MachineHeader machine={machine} role={role} tab="files" />

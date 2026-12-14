@@ -1,4 +1,5 @@
 import { ProductionPage } from './components/production/ProductionPage.tsx';
+import { setCommands } from './roles.ts';
 import { ProjectsPage } from './components/projects/ProjectsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -66,6 +67,8 @@ export function App() {
   const toggleLanguage = () => { const language = i18n.resolvedLanguage?.startsWith('fr') ? 'en' : 'fr'; savePreference('fabcore-lang', language); void i18n.changeLanguage(language); };
   const toggleTheme = () => { const next = theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark'; savePreference('fabcore-theme', next); setTheme(next); };
   if (!session.data) return <main className="setup area"><Brand /><h1 tabIndex={-1}>{session.isError ? t('failed') : t('loading')}</h1>{session.isError && <button type="button" onClick={() => { void session.refetch(); }}>{t('retry')}</button>}</main>;
+  // MVP-04.2 : types de commande de l'opérateur, relus avec la session (toutes les 30 s et après connexion).
+  setCommands(session.data.authenticated ? session.data.commands : undefined);
   // Page unique de connexion et d'installation (l'interface historique renvoie ici) : carte centrée, préférences en bas.
   if (!session.data.authenticated || !session.data.role || !session.data.username) return <main className="auth-page">
     <div className="auth-column"><Brand />

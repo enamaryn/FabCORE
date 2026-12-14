@@ -11,13 +11,13 @@ export function transferCandidates(source: MachineData, path: string, machines: 
     fileFamily(machine) === fileFamily(source) && (!/\.3mf$/i.test(path) || machine.capabilities?.projects === true));
 }
 export function canCopy(source: MachineData | undefined, destination: MachineData | undefined, path: string, role: string) {
-  return canPilot(role) && !!source && !!destination && source.capabilities?.files === true &&
+  return canPilot(role, 'files') && !!source && !!destination && source.capabilities?.files === true &&
     !['offline', 'connecting'].includes(source.status) && !['offline', 'connecting'].includes(destination.status) &&
     [source, destination].every(machine => machine.kind !== 'longer-ray5' || ['ready', 'done'].includes(machine.status)) &&
     transferCandidates(source, path, [destination]).length === 1;
 }
 export function canLaunch(machine: MachineData | undefined, role: string) {
-  return canPilot(role) && !!machine && machine.capabilities?.files === true && machine.capabilities?.printJob !== false && machine.transport !== 'esp3d' &&
+  return canPilot(role, 'start') && !!machine && machine.capabilities?.files === true && machine.capabilities?.printJob !== false && machine.transport !== 'esp3d' &&
     ['ready', 'done'].includes(machine.status);
 }
 export function authorizationLost(error: unknown) {

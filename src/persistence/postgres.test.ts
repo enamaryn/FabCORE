@@ -177,16 +177,18 @@ test('TOTP : secret chiffré et réutilisable après réouverture PostgreSQL', {
   assert.equal(await reopened.verify(session.username, recovery), false);
 });
 
-test('opérateur (MVP-04.1) : rôle et machines attribuées conservés après réouverture PostgreSQL', { skip }, async t => {
+test('opérateur (MVP-04.1/04.2) : rôle, machines, groupes et types de commande conservés après réouverture PostgreSQL', { skip }, async t => {
   const { url, directory } = await isolated(t);
   const store = await openPostgresStore({ url, directory });
   const base = sampleState();
   const machine = base.machines[0]!.id;
-  const state: FabCoreState = { ...base, observers: [{ username: 'julie', salt: 'aa', hash: 'bb', role: 'operator' }, { username: 'lecture', salt: 'cc', hash: 'dd' }], machineAccess: { julie: [machine], pocket: [machine] } };
+  const state: FabCoreState = { ...base, observers: [{ username: 'julie', salt: 'aa', hash: 'bb', role: 'operator' }, { username: 'lecture', salt: 'cc', hash: 'dd' }], machineAccess: { julie: [machine], pocket: [machine] },
+    machineGroups: [{ id: 'g1', name: 'Atelier', machines: [machine] }], groupAccess: { julie: ['g1'] }, commandAccess: { julie: ['job', 'files'] } };
   await store.save(state);
   await store.close();
   const reopened = await openPostgresStore({ url, directory });
   t.after(() => reopened.close());
   assert.deepEqual(reopened.state.observers, state.observers);
   assert.deepEqual(reopened.state.machineAccess, state.machineAccess);
+  assert.deepEqual([reopened.state.machineGroups, reopened.state.groupAccess, reopened.state.commandAccess], [state.machineGroups, state.groupAccess, state.commandAccess]);
 });

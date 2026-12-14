@@ -13,11 +13,11 @@ export interface ControlProps {
   busy: boolean;
   onControl(command: Record<string, unknown>): Promise<void>;
 }
-export const online = (props: ControlProps) => canPilot(props.role) && !props.busy && !!props.controls && ['ready', 'done', 'printing', 'paused'].includes(props.machine.status) && ['ready', 'done', 'printing', 'paused'].includes(props.controls.status ?? '');
+export const online = (props: ControlProps) => canPilot(props.role, 'controls') && !props.busy && !!props.controls && ['ready', 'done', 'printing', 'paused'].includes(props.machine.status) && ['ready', 'done', 'printing', 'paused'].includes(props.controls.status ?? '');
 export const printing = (props: ControlProps) => [props.machine.status, props.controls?.status].some(status => status === 'printing' || status === 'paused');
 export function allowed(props: ControlProps, command: ControlCommand) {
   const special = props.machine.kind === 'longer-ray5' && ['reset', 'unlock', 'jog-cancel'].includes(String(command.action));
-  const statusAllowed = special ? canPilot(props.role) && !props.busy && !!props.controls && ['ready', 'done', 'printing', 'paused', 'error'].includes(props.machine.status) && ['ready', 'done', 'printing', 'paused', 'error'].includes(props.controls.status ?? '') : online(props);
+  const statusAllowed = special ? canPilot(props.role, 'controls') && !props.busy && !!props.controls && ['ready', 'done', 'printing', 'paused', 'error'].includes(props.machine.status) && ['ready', 'done', 'printing', 'paused', 'error'].includes(props.controls.status ?? '') : online(props);
   if (!statusAllowed || !props.controls || !validateControl({ ...command, confirm: true }, props.controls)) return false;
   if (['home', 'move', 'zero', 'laser-pulse'].includes(String(command.action)) && printing(props)) return false;
   const laser = props.controls.laser;
@@ -58,7 +58,7 @@ export function useControls(props: ControlProps) {
     else void execute(command);
   };
   const confirmationKey = pending?.action === 'home' ? 'confirmHome' : pending?.action === 'laser-pulse' ? 'confirmPulse' : ['zero', 'unlock', 'reset'].includes(String(pending?.action)) ? 'confirmLaser' : 'confirmPrinting';
-  const confirmation = canPilot(props.role) && props.controls ? <dialog ref={dialog} className="control-dialog" aria-labelledby={title} onCancel={() => setPending(null)} onClose={() => setPending(null)}>
+  const confirmation = canPilot(props.role, 'controls') && props.controls ? <dialog ref={dialog} className="control-dialog" aria-labelledby={title} onCancel={() => setPending(null)} onClose={() => setPending(null)}>
     <h3 id={title}>{t('confirmation')}</h3><p>{t(confirmationKey)}</p>
     <div className="control-actions"><button type="button" autoFocus onClick={() => setPending(null)}>{t('cancel')}</button><button type="button" disabled={!pending || props.machine.id !== targetMachine.current || !allowed(props, pending) || sending} onClick={() => { if (pending) void execute(pending); }}>{t('confirm')}</button></div>
   </dialog> : null;

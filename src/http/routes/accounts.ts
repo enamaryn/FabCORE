@@ -13,12 +13,16 @@ export const SignedIn = Type.Object({
 }, { additionalProperties: false });
 export const SignedOut = Type.Object({ authenticated: Type.Literal(false) }, { additionalProperties: false });
 export const Observer = Type.Object({ username: Type.String() }, { additionalProperties: false });
+export const CommandKind = Type.Union([Type.Literal('job'), Type.Literal('start'), Type.Literal('controls'), Type.Literal('files')]);
 export const UserAccess = Type.Object({
   username: Type.String(),
   role: Type.Union([Type.Literal('operator'), Type.Literal('observer'), Type.Null()], { description: 'Rôle du compte local ; `null` : compte Pocket ID, rôle donné par son groupe.' }),
   local: Type.Boolean(),
-  machines: Type.Array(Type.String(), { description: 'Machines attribuées (opérateur).' }),
+  machines: Type.Array(Type.String(), { description: 'Machines attribuées une à une (opérateur).' }),
+  groups: Type.Array(Type.String(), { description: 'Groupes de machines attribués (MVP-04.2).' }),
+  commands: Type.Array(CommandKind, { description: 'Types de commande permis (MVP-04.2) ; l’arrêt d’urgence reste toujours permis.' }),
 }, { additionalProperties: false });
+export const MachineGroup = Type.Object({ id: Type.String(), name: Type.String(), machines: Type.Array(Type.String()) }, { additionalProperties: false });
 
 type Body = Record<string, unknown>;
 interface Granted { body: Type.Static<typeof SignedIn>; cookie: string }
@@ -34,6 +38,9 @@ export interface AccountDependencies {
   addObserver(data: Body): Promise<Type.Static<typeof Observer>>;
   users(): { users: Type.Static<typeof UserAccess>[] };
   setAccess(data: Body): Promise<Type.Static<typeof UserAccess>>;
+  groups(): { groups: Type.Static<typeof MachineGroup>[] };
+  saveGroup(data: Body): Promise<Type.Static<typeof MachineGroup>>;
+  deleteGroup(data: Body): Promise<{ deleted: true }>;
 }
 
 /**
@@ -109,4 +116,19 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
     schema: { summary: 'Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur', tags: ['administration'], security: [{ session: [] }], ...body,
       response: { 200: UserAccess, ...errorResponses(400, 401, 403, 415, 421, 503) } },
   }, async request => dependencies.setAccess(request.body));
+  // MVP-04.2 · groupes de machines attribuables aux opérateurs ; administrateur seulement.
+  app.get('/api/machine-groups', {
+    schema: { summary: 'Groupes de machines', tags: ['administration'], security: [{ session: [] }],
+      response: { 200: Type.Object({ groups: Type.Array(MachineGroup) }), ...errorResponses(401, 403, 421) } },
+  }, async request => { guards.admin(request); return dependencies.groups(); });
+  app.post<{ Body: Body }>('/api/machine-groups', {
+    onRequest: async request => { guards.json(request); guards.admin(request); },
+    schema: { summary: 'Créer (sans `id`) ou modifier un groupe de machines', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: MachineGroup, ...errorResponses(400, 401, 403, 404, 409, 415, 421, 503) } },
+  }, async request => dependencies.saveGroup(request.body));
+  app.post<{ Body: Body }>('/api/machine-groups/delete', {
+    onRequest: async request => { guards.json(request); guards.admin(request); },
+    schema: { summary: 'Supprimer un groupe de machines (retiré des comptes)', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Object({ deleted: Type.Literal(true) }), ...errorResponses(400, 401, 403, 404, 415, 421, 503) } },
+  }, async request => dependencies.deleteGroup(request.body));
 };
