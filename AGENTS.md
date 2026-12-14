@@ -1,6 +1,10 @@
 # Travailler sur FabCore
 
-**Phase active : MVP — cadrage et migration.** POC clôturé. [Bilan](docs/POC-BILAN.md) · [Plan de migration](docs/MIGRATION-MVP.md) · [Périmètre MVP](docs/MVP.md).
+**Phase active · MVP.** [Prompt maître V3](MASTER_PROMPT.md) · [Règles produit](docs/PRODUCT.md).
+
+Community gère un atelier par instance et se connecte aux machines exclusivement en LAN. Le multi-atelier est une piste Pro. Pour Pro, ne développer aucune intégration cloud constructeur, même expérimentale, sans validation explicite de l’API tierce par le constructeur concerné dans le cadre d’un partenariat.
+
+POC clôturé. [Bilan](docs/POC-BILAN.md) · [Plan de migration](docs/MIGRATION-MVP.md) · [Périmètre MVP](docs/MVP.md).
 
 ## Accès direct — lire ceci avant d'explorer le dépôt
 
@@ -56,7 +60,7 @@ Autre sujet ou références actuelles avec lignes/empreintes : `node scripts/ai-
 - Exploitation : [guide](poc/README.md) ; [HTTPS derrière reverse proxy](docs/REVERSE-PROXY.md).
 - Organisation IA/délégation : [routine](docs/ai/WORKFLOW.md) ; [relais court](docs/ai/HANDOFF.md).
 - Étapes futures : [développement complet](docs/FULL-DEVELOPPEMENT.md).
-- Intention d'origine : `MASTER_PROMPT_ORIGIN.md`, seulement pour cadrage.
+- Archive V2 : `MASTER_PROMPT_ORIGIN.md`. Ses consignes de première exécution sont closes.
 
 ## Modifier et vérifier
 

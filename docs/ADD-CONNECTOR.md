@@ -2,6 +2,8 @@
 
 Guide pas à pas pour brancher une nouvelle famille de machines. Il complète [le contrat des connecteurs](../poc/CONNECTORS.md), qui reste la référence détaillée, et s’appuie sur le [connecteur d’exemple simulé](../connectors/example/src/index.ts). Objectif : un contributeur lance les tests et ajoute un connecteur simulé sans lire tout le serveur.
 
+**Périmètre** — Community prend en charge les connexions machine en LAN exclusivement. Le cloud constructeur est réservé à une éventuelle offre Pro. Avant tout développement, appliquer les [conditions de partenariat](PRODUCT.md#community-et-professionnel).
+
 ## Ce qu’un connecteur fait, et ne fait pas
 
 Un connecteur traduit le protocole d’un fabricant vers le contrat commun : lecture d’état, sonde d’identité, commandes déclarées et, si elles existent, fichiers, caméra, terminal et contrôles manuels. Il ne décide ni des droits, ni des confirmations, ni de la persistance : le serveur s’en charge.

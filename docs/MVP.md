@@ -1,11 +1,11 @@
 # Phase 2 · MVP — produit utilisable au quotidien
 
-**Point du 13 décembre 2026.** Le [POC](POC-BILAN.md) est clôturé depuis le 22 novembre. Le [plan de migration](MIGRATION-MVP.md) décrit les travaux techniques. La [fiche de recette](MVP-RECETTE.md) ajoutée par [#168](https://github.com/enamaryn/FabCORE/pull/168) définit les essais à réaliser avant la bascule. Une fusion ne confirme ni le déploiement ni la validation sur machine.
-Objectif ([prompt d’origine](../MASTER_PROMPT_ORIGIN.md#phase-mvp--produit-utilisable)) : un produit assez fiable pour un usage réel, sans repousser la sécurité ni les autorisations.
+**Point du 14 décembre 2026.** Le [POC](POC-BILAN.md) est clôturé depuis le 22 novembre. Le [plan de migration](MIGRATION-MVP.md) décrit les travaux techniques. La [fiche de recette](MVP-RECETTE.md) ajoutée par [#168](https://github.com/enamaryn/FabCORE/pull/168) définit les essais à réaliser avant la bascule. Une fusion ne confirme ni le déploiement ni la validation sur machine.
+Objectif du [prompt maître V3](../MASTER_PROMPT.md) · livrer un outil quotidien fiable et sécurisé. Les pistes Pro ne conditionnent pas la bêta Community.
 
 Le découpage suit la même convention que le [POC](POC.md#lire-ce-plan) : étapes `MVP-xx`, sous-étapes `MVP-xx.y`, états `À faire` · `En cours` · `Ouvert` · `Fusionné` · `Déployé` · `Testé matériel` · `Reporté`. L’ordre des étapes est l’ordre de travail recommandé. MVP-00 est un préalable bloquant.
 
-Recherche initiale, abandonnée le 14 décembre 2026 avec les comptes cloud constructeur : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md), [pilote #79](https://github.com/enamaryn/FabCORE/issues/79). Le pilote demandé après l’urgence #78 ne signifie pas que le socle SaaS multisite du MVP est implémenté.
+Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [#190](https://github.com/enamaryn/FabCORE/pull/190). Les conditions d’un éventuel partenariat Pro figurent dans [les règles produit](PRODUCT.md#community-et-professionnel).
 
 ## Vue d’ensemble
 
@@ -21,8 +21,8 @@ Recherche initiale, abandonnée le 14 décembre 2026 avec les comptes cloud cons
 | MVP-07 | Caméras | En cours |
 | MVP-08 | Notifications et alertes | À faire |
 | MVP-09 | Historique et fichiers | En cours |
-| MVP-10 | Agent local et FabCore Cloud | À faire |
-| MVP-10b | Comptes constructeur multiples et parc mixte LAN/cloud | Retiré (14 décembre 2026) |
+| MVP-10 | Agent local et FabCore Cloud | Piste Pro à cadrer |
+| MVP-10b | Cloud constructeur | Retiré de Community · Pro sous condition de partenariat |
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | À faire |
 | MVP-13 | Open source et documentation | À faire |
@@ -37,11 +37,11 @@ En cours. Décisions acquises synthétisées dans le [bilan](POC-BILAN.md) ; cho
 - [x] MVP-00.3 Persistance · **décidé** : PostgreSQL en auto-hébergement comme en cloud (un seul chemin de code), installé par l’installateur, avec reprise du `state.json` du POC.
 - [x] MVP-00.4 Interface et temps réel · **décidé** : React pour l’interface définitive ([MVP-02](#mvp-02--interface-complète-de-la-maquette-uxui)), SSE à la place de l’interrogation toutes les deux secondes.
 - [x] MVP-00.5 Modèle d’hébergement · **décidé** :
-  - Auto-hébergement gratuit, sans compte cloud, limité à **10 machines**.
-  - Au-delà : **offre professionnelle** avec compte FabCore Cloud, connexion cloud constructeur ou agent local selon les capacités, et abonnement ([MVP-11](#mvp-11--offre-professionnelle-et-tarification)).
+  - FabCore Community est gratuite et auto-hébergée, sans compte FabCore Cloud obligatoire. Le seuil de 10 machines reste à mettre en œuvre (MVP-11.1).
+  - FabCore Professionnel est envisagé pour les besoins avancés. L’offre et son abonnement restent à préciser (MVP-11).
 - [ ] MVP-00.6 Priorité des connecteurs et liste du matériel de recette disponible.
-- [x] MVP-00.7 Licence et modèle économique · **décidé** : le code reste sous GPL-3.0. L’offre professionnelle vend le service FabCore Cloud et tout ce qui l’accompagne (hébergement, agent relié au compte, accès à distance, multi-ateliers, sauvegardes, support). La limite de 10 machines est le réglage de l’édition auto-hébergée, pas une protection technique.
-- [x] MVP-00.8 Modèle de connexion · **révisé le 14 décembre 2026** : connexions **LAN uniquement** (mode LAN et/ou mode Développeur des machines), sans compte cloud constructeur ni jeton ; une seule organisation, un seul site, un seul atelier. Décision d’origine du 19 novembre 2026, remplacée : priorité aux connexions cloud lorsque les capacités requises sont validées ; une machine utilise **un seul mode configuré, LAN ou cloud**, sans connexion parallèle ni basculement automatique. Le parc peut mélanger ces modes et plusieurs comptes du même constructeur, sur plusieurs sites et fermes. La disponibilité des API reste à vérifier par marque/modèle. Le socle organisation/site/ferme et les comptes constructeur font partie du MVP.
+- [x] MVP-00.7 Le dépôt reste sous [GPL-3.0](../LICENSE). Les services professionnels envisagés comprennent l’hébergement, un agent local, l’accès à distance, les sauvegardes et le support. Le seuil de parc prévu est un réglage produit.
+- [x] MVP-00.8 **Community** utilise uniquement le LAN pour ses machines, dans un seul atelier par instance. **Pro** pourrait proposer plusieurs ateliers et compléter le LAN par des intégrations cloud validées individuellement par les fabricants partenaires. Voir [MVP-10b](#mvp-10b--comptes-constructeur-multiples-et-parc-mixte-lancloud).
 
 ## MVP-01 · Socle technique et migration TypeScript
 
@@ -63,7 +63,7 @@ En cours. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stoc
 
 ## MVP-02 · Interface complète de la maquette UX/UI
 
-En cours. Les parcours machine, console, comptes cloud et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md). Au 13 décembre 2026, les écrans parc, fiche, fichiers, visualiseur, historique, notifications, accès et diagnostics existent en React, mais leurs états n’ont pas encore été revus un par un face à la maquette : les cases MVP-02.x restent ouvertes jusqu’à cette revue.
+En cours. Les parcours machine, console et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md). Au 13 décembre 2026, les écrans parc, fiche, fichiers, visualiseur, historique, notifications, accès et diagnostics existent en React, mais leurs états n’ont pas encore été revus un par un face à la maquette : les cases MVP-02.x restent ouvertes jusqu’à cette revue.
 
 Objectif de couverture des écrans, états et parcours du [prototype](../design/prototype.html) ([revue](../design/README.md)), reliés aux données réelles, en respectant les [règles produit et interface](PRODUCT.md). Chaque écran est livré quand sa fonction serveur existe (étapes suivantes). En attendant, il affiche clairement que la fonction n’est pas disponible, sans donnée fictive présentée comme réelle. Chaque écran est vérifié en FR/EN, en thème sombre et clair, sur desktop, tablette et mobile.
 
@@ -141,8 +141,8 @@ Fusionné ([#184](https://github.com/enamaryn/FabCORE/pull/184) à [#189](https:
 - [x] MVP-04.4 Gestion des utilisateurs : invitation par e-mail, désactivation, réinitialisation. Écran **Comptes et accès** : invitation d’un observateur ou opérateur (attributions comprises) par lien à usage unique de 72 h, envoyé par e-mail si SMTP est configuré, sinon affiché une fois ; l’invité choisit son mot de passe. Lien de nouveau mot de passe (24 h, ferme les sessions du compte), désactivation et réactivation (compte local ou Pocket ID, sessions coupées aussitôt), retrait du 2FA. Jetons conservés par leur empreinte. L’administrateur se récupère toujours par `fabcore account`. Fusionné (#187).
 - [x] MVP-04.5 Journal d’audit des opérations sensibles. Chaque écriture de l’API (connexions par mot de passe ou Pocket ID, comptes, droits, invitations, réglages, machines, commandes, contrôles, G-code, fichiers, projets) est tracée avec son auteur, sa machine, une précision bornée (type de commande, nom de fichier…) et son issue (réussi, refusé, échoué). Jamais de mot de passe, de secret ni de corps de requête. Fichier JSON Lines `audit/audit.log` du dossier de données (droits 0600, rotation 2 Mio × 4, inclus dans les sauvegardes) ; écran administrateur **Journal d’audit** (menu du compte) avec filtres par compte, machine, issue et texte ; `fabcore logs --audit [--errors]`. Lectures et vérifications sans effet non tracées. Fusionné (#188).
 - [x] MVP-04.6 Tests de permissions sur toutes les routes, flux vidéo et fichiers. Matrice automatique sur le vrai serveur (`poc/permissions-matrix.test.mjs`) : chaque route publiée dans l’OpenAPI est appelée sans session, en observateur et en opérateur (machine attribuée ou non) ; une route nouvelle doit être classée (publique, lecture, lecture machine, pilotage) sinon elle doit refuser. Corrections : projets et production de l’opérateur limités aux travaux de ses machines (et travaux sans machine) ; flux caméra ouverts coupés dès qu’une machine est retirée d’un compte, qu’un groupe change ou qu’un compte est désactivé (flux temps réel du compte désactivé fermés aussi) ; compte sans rôle (désactivé, groupe Pocket ID retiré) ne voit plus aucune machine ; commande sur une machine hors portée refusée (404) avant lecture du corps. Fusionné (#189).
-- [x] MVP-04.7 **Retiré du MVP le 14 décembre 2026** : une instance FabCore = une seule organisation, un seul site, un seul atelier ; pas de multi-sites ni de multi-ateliers. Les groupes de machines (MVP-04.2) suffisent pour organiser le parc. Le besoin d’origine est renvoyé en [FD-05.1](FULL-DEVELOPPEMENT.md#fd-05--production-et-multi-ateliers). Énoncé d’origine : une organisation peut avoir plusieurs sites, chaque site plusieurs fermes/ateliers ; un gestionnaire peut être membre de plusieurs périmètres avec des droits différents. Un administrateur de site ne gagne aucun accès aux autres sites ou organisations. Préparer ces relations dès MVP-01.2.
-- [x] MVP-04.8 **Retiré du MVP le 14 décembre 2026** avec les comptes cloud constructeur (FabCore fonctionne en LAN uniquement). Énoncé d’origine : affectation et délégation des comptes constructeur, compte rattaché à l’instance, responsable identifié, import et actions limités aux machines autorisées. Partager un accès FabCore ne révèle ni jeton ni identifiants constructeur. Prévoir la réaffectation du responsable et la révocation des accès.
+- [x] MVP-04.7 Retiré du MVP Community. Une organisation, un site et un atelier par instance. Utiliser les groupes de machines. Le multi-atelier reste une possibilité Pro ([FD-05.1](FULL-DEVELOPPEMENT.md#fd-05--production-et-multi-ateliers)).
+- [x] MVP-04.8 La délégation de comptes cloud constructeur est exclue de Community. Tout éventuel usage Pro est soumis à MVP-10b.
 
 ## MVP-05 · Connecteurs P0 validés modèle par modèle
 
@@ -150,7 +150,7 @@ En cours. Les connecteurs disposent de scénarios de conformité. La recette par
 
 Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, authentification, capacités, limites et maturité (`Expérimental`, `Partiellement compatible`, `Validé`, `Non compatible`).
 
-- [ ] MVP-05.1 Matrice de compatibilité `docs/COMPATIBILITY.md`, alimentée par la recette.
+- [x] MVP-05.1 [Matrice de compatibilité](COMPATIBILITY.md) publiée. L’enrichir à chaque recette et distinguer preuve matérielle, simulation et historique.
 - [ ] MVP-05.2 Contrat des connecteurs stabilisé (capacités : découverte, état, événements, caméras, fichiers, lancement, pause, reprise, annulation, actions).
 - [ ] MVP-05.3 Klipper/Moonraker : validé.
 - [ ] MVP-05.4 Bambu Lab : P2S validée, puis A1, P1, X1. Fichiers (FTPS) et lancement. Le code MIT de [print-farm-manager](https://github.com/joeltelling/print-farm-manager) peut servir de référence pour le transfert FTPS, Elegoo SDCP et PrusaLink, avec mention de copyright en cas de reprise.
@@ -205,45 +205,31 @@ En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matric
 
 ## MVP-10 · Agent local et FabCore Cloud
 
-À faire · [Ticket #30](https://github.com/enamaryn/FabCORE/issues/30). Un agent par atelier, sur Raspberry Pi ou LXC, découvre les machines et remonte leur télémétrie par une connexion sortante authentifiée. Il dessert les machines configurées en LAN lorsque le serveur central ne peut pas joindre directement leur réseau ; il n’est pas imposé à un atelier dont toutes les machines et fonctions utilisées sont validées en cloud direct (MVP-10b). Chaque machine garde le mode LAN ou cloud choisi ; le parc mixte ne signifie pas une double connexion à la même machine.
+Piste Pro à cadrer · [Ticket #30](https://github.com/enamaryn/FabCORE/issues/30). Un agent local pourrait relier le LAN de l’atelier à FabCore Cloud par une connexion sortante authentifiée. Aucune dépendance aux clouds constructeurs. Community doit rester utilisable en autonomie.
 
 - [ ] MVP-10.1 Architecture agent / serveur et protocole de liaison.
 - [ ] MVP-10.2 Appairage de l’agent avec un atelier.
 - [ ] MVP-10.3 Découverte et supervision par l’agent.
 - [ ] MVP-10.4 Suivi navigateur fermé et commandes relayées sans renvoi automatique.
 - [ ] MVP-10.5 Reconnexion après coupure.
-- [ ] MVP-10.6 Isolation entre deux ateliers qui utilisent les mêmes adresses privées.
+- [ ] MVP-10.6 Isoler les données des clients. Si le multi-atelier Pro est retenu, tester aussi les ateliers qui partagent les mêmes plages IP privées.
 - [ ] MVP-10.7 Pilote sur un atelier réel.
 
 ## MVP-10b · Comptes constructeur multiples et parc mixte LAN/cloud
 
-**Retiré du MVP le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur des machines) ; plus de comptes cloud constructeur, de jetons ni de commandes signées. Le pilote livré ([#163](https://github.com/enamaryn/FabCORE/pull/163) et suivantes) est retiré du code par une PR dédiée ; les recherches restent dans `docs/protocols/BAMBU-CLOUD*.md` pour mémoire. Les cases ci-dessous ne seront pas réalisées.
+**Retiré de Community. Développement Pro conditionnel.** Aucun développement, prototype ou réemploi du pilote cloud avant validation explicite, par chaque constructeur concerné, d’une API tierce dans le cadre d’un partenariat. Le code historique et la documentation publique ne constituent pas une autorisation.
 
-Périmètre · demandes utilisateur des 18 et 19 novembre 2026. Distinguer les comptes constructeur du compte FabCore Cloud et de l’authentification Pocket ID.
+Si un accord est obtenu, consigner sa référence et son périmètre avant d’ouvrir un jalon Pro dédié. Préciser les modèles, fonctions et droits couverts. Évaluer alors la gestion des secrets, la révocation, la détection des doublons LAN et les essais par firmware. Conserver un seul transport actif par machine et ne jamais renvoyer automatiquement une commande par l’autre transport.
 
-**Règle produit : un seul mode actif par machine, LAN ou cloud.** FabCore vise un maximum de fonctions via les clouds constructeur quand elles sont disponibles et validées. Une machine choisie en LAN est suivie et pilotée en LAN ; une machine choisie en cloud l’est via le compte constructeur associé. Une fonction absente du mode choisi reste indiquée indisponible : ne pas ouvrir une connexion dans l’autre mode pour la compléter.
-
-Le parc peut être mixte : par exemple une Centauri Carbon 2 connectée via le compte cloud A et une autre CC2 en LAN, éventuellement liée à un autre compte dans l’application constructeur. Ce second compte n’est pas nécessaire à la connexion LAN FabCore. Plusieurs comptes Bambu Lab, Creality ou Elegoo peuvent être associés à une organisation ; un compte peut présenter des machines réparties sur plusieurs sites. Un compte constructeur n’est pas un site, une ferme ou un utilisateur FabCore.
-
-Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accès cloud direct doit pouvoir être livré sans attendre le développement de l’agent.
-
-- [ ] MVP-10b.1 Écran « Comptes constructeur » : associer, nommer, reconnecter, révoquer et supprimer plusieurs comptes **du même constructeur**, avec sessions, régions et statuts indépendants. Aucun identifiant ou jeton global unique par marque. Protéger ces actions selon le périmètre organisation/site et le rôle du gestionnaire.
-- [ ] MVP-10b.2 Étude puis intégration cloud Bambu Lab, Elegoo et Creality en priorité ; autres marques seulement après vérification de leurs API, conditions d’accès et compatibilités réelles. Références : [OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI) et [elegoo-link](https://github.com/elegooofficial/elegoo-link). Ne pas promettre d’OAuth public ou de toutes les fonctions du logiciel constructeur.
-- [ ] MVP-10b.3 Association par un parcours autorisé par le fournisseur, avec code de vérification/2FA si nécessaire ; jetons et secrets chiffrés côté serveur, jamais dans les logs, réponses publiques ou stockage navigateur. Préférer les jetons révocables, ne pas conserver le mot de passe après échange lorsqu’il n’est plus nécessaire. Gérer expiration, renouvellement, révocation et limites de débit.
-- [ ] MVP-10b.4 Importer les machines de chaque compte. Détecter les doublons à partir d’une identité constructeur fiable : une machine déjà configurée en LAN ne doit pas être ajoutée une deuxième fois en cloud, et inversement. Signaler le mode actuel et proposer un changement explicite, sans fusion sur le nom ou l’IP.
-- [ ] MVP-10b.5 Matrice par modèle, firmware et transport : état, températures, AMS/CANVAS, fichiers, lancement, pause/reprise, arrêt et caméras. Valider chaque fonction séparément ; un accès à la télémétrie ne prouve pas un accès au flux vidéo ou au pilotage.
-- [ ] MVP-10b.6 Atelier entièrement en cloud direct, sans agent, lorsque toutes les fonctions demandées sont disponibles et testées via les clouds constructeur. Le serveur FabCore utilise les interfaces cloud authentifiées ; il ne tente pas de scanner un LAN distant.
-- [ ] MVP-10b.7 Parc mixte : certaines machines en cloud, d’autres en LAN direct depuis le serveur local ou via un agent sur le réseau de l’atelier. Afficher le mode choisi, le compte constructeur le cas échéant et la dernière synchronisation ; une machine n’a jamais deux connecteurs actifs LAN/cloud.
-- [ ] MVP-10b.8 Changement volontaire de mode : vérifier l’autorisation et l’absence de commande en cours, fermer l’ancienne session puis établir la nouvelle après confirmation. Préserver l’identité et l’historique. Aucun envoi parallèle, basculement implicite ni rejeu automatique d’une commande dont le résultat est inconnu.
-- [ ] MVP-10b.9 Recette : parcours complet navigateur fermé et sans agent, expiration du jeton, panne cloud, perte agent, plusieurs comptes simultanés du même constructeur, plusieurs gestionnaires et parc mixte. Tester la révocation d’un compte sans perturber les autres, les permissions par compte, les identités de machines similaires et l’absence de double connexion ou de basculement automatique. Indiquer explicitement la perte de fonctionnement hors ligne d’un parcours entièrement cloud.
+Les anciens lots MVP-10b.1 à MVP-10b.9 sont [archivés dans l’historique](https://github.com/enamaryn/FabCORE/blob/4ecf61bafe519531f52d31393eccf6f66d27dc3c/docs/MVP.md#L218-L238). Ils ne sont plus au programme de la bêta.
 
 ## MVP-11 · Offre professionnelle et tarification
 
-À faire. Dépend de MVP-00.5, MVP-00.7 et MVP-10.
+À cadrer. Voir MVP-00.5 et MVP-00.7. Étudier l’agent local séparément des partenariats constructeur.
 
 - [ ] MVP-11.1 Limite de 10 machines en auto-hébergement : comptage côté serveur, message clair à l’ajout de la 11e machine, aucune machine existante désactivée.
-- [ ] MVP-11.2 Comptes FabCore Cloud : inscription et accès à l’atelier (une organisation, un site, un atelier par instance ; MVP-04.7 retiré) ; une seule interface selon les droits, sans partager les identifiants constructeur entre gestionnaires.
-- [ ] MVP-11.3 Passage de l’auto-hébergement à l’offre professionnelle : association des comptes constructeur et/ou appairage de l’agent selon le besoin, reprise des machines et des réglages.
+- [ ] MVP-11.2 Définir les comptes FabCore Cloud et les droits professionnels. Évaluer le multi-atelier Pro sans le rendre obligatoire.
+- [ ] MVP-11.3 Préparer la reprise des machines LAN, des réglages et des droits lors d’un passage de Community à Pro. Étudier l’appairage de l’agent si nécessaire. Aucun compte constructeur requis.
 - [ ] MVP-11.0 Positionnement face à la concurrence :
   - [ ] Étude des offres existantes ([benchmark](../design/README.md#benchmark)) : SimplyPrint (cloud, relevé initial), print-farm-manager (auto-hébergé, relevé initial), Printago (production 3D, cloud et auto-hébergement annoncés ; relevé du 19 novembre 2026), OctoEverywhere, Obico et autres acteurs pertinents. Fonctions, matériel pris en charge, auto-hébergement, prix.
   - [ ] Différences de FabCore à mettre en avant (sécurité et rôles, open source, auto-hébergement gratuit, caméras, lasers et CNC) et fonctions attendues absentes du plan (par exemple tranchage dans le cloud).
@@ -269,7 +255,7 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 
 À faire.
 
-- [ ] MVP-13.1 Licence confirmée selon MVP-00.7, après vérification des licences des dépendances.
+- [x] MVP-13.1 [Licence GPL-3.0](../LICENSE) retenue. Maintenir le contrôle des licences des dépendances en CI.
 - [ ] MVP-13.2 `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`.
 - [ ] MVP-13.3 Modèles d’issues et de PR.
 - [ ] MVP-13.4 Documentation utilisateur et guide d’installation FR/EN.
@@ -280,8 +266,6 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 
 À faire.
 
-- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé, un parcours cloud direct sans agent et un parc mixte (machines LAN via agent et autres machines cloud). Deux comptes du même constructeur doivent fonctionner simultanément, sans mélange de machines ni de droits.
-- [ ] MVP-14.2 Critères de sortie : parcours du [résultat recherché](../MASTER_PROMPT_ORIGIN.md#21-résultat-recherché) réalisable de bout en bout.
+- [ ] MVP-14.1 Bêta Community sur une instance auto-hébergée et un seul atelier, avec des machines en LAN et sans compte cloud constructeur. Valider les droits, les parcours dégradés et la restauration.
+- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp) et joindre les preuves de la [recette](MVP-RECETTE.md).
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).
-
-Pilote de compte constructeur Bambu (abandonné le 14 décembre 2026, voir MVP-10b) : [gestion et journaux](CLOUD-ACCOUNTS.md), proposé sur `feat/cloud-accounts`. Les comptes du POC restent globaux à l’administrateur ; les permissions déléguées restent à implémenter au MVP (MVP-04.8) ; pas d’organisations ni de sites multiples.

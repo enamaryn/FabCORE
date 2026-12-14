@@ -1,7 +1,7 @@
 # Phase 3 · Développement complet — écosystème FabCore
 
 **État : à cadrer après le [MVP](MVP.md#mvp-14--bêta-et-recette-de-sortie).**
-Objectif ([prompt d’origine](../MASTER_PROMPT_ORIGIN.md#phase-fulldev--plateforme-complète)) : étendre FabCore en réutilisant le socle du MVP, sans réécriture globale.
+Objectif du [prompt maître V3](../MASTER_PROMPT.md) · étendre le socle MVP sans réécriture globale.
 
 Même convention que le [POC](POC.md#lire-ce-plan) : étapes `FD-xx`, sous-étapes `FD-xx.y`. Les étapes sont indépendantes. Leur ordre sera fixé au bilan du MVP selon les retours de la bêta et le matériel disponible.
 
@@ -63,7 +63,7 @@ Mêmes règles de sécurité que les lasers.
 
 Jalon #94 autorisé le 26 novembre 2026 : [planning autonome](protocols/PRODUCTION-PLANNING.md), création directe sans Kanban, jour avec heures et travaux courts, semaine, réserve et alertes de chevauchement. Ce premier périmètre manuel ne clôture pas les fonctions avancées ci-dessous.
 
-- [ ] FD-05.1 Socle multi-organisations, sites et fermes/ateliers : périmètre remonté au MVP le 19 novembre 2026, puis **retiré du MVP le 14 décembre 2026** (une seule organisation, un seul site, un seul atelier) ; reste à faire ici si le besoin revient. Voir [MVP-04.7](MVP.md#mvp-04--comptes-rôles-et-permissions) et [MVP-10b](MVP.md#mvp-10b--comptes-constructeur-multiples-et-parc-mixte-lancloud). La planification avancée de production reste en FD-05.5 à FD-05.7.
+- [ ] FD-05.1 Évaluer le multi-atelier pour FabCore Professionnel uniquement. Définir la séparation des parcs, des droits et des données, même avec des réseaux identiques. Community conserve un atelier par instance. Ce chantier est indépendant des [partenariats cloud](PRODUCT.md#community-et-professionnel).
 - [ ] FD-05.2 Files d’attente de fabrication.
 - [ ] FD-05.3 Gestion des commandes clients.
 - [ ] FD-05.4 Calcul des coûts.
