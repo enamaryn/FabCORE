@@ -470,6 +470,34 @@
     ]
   },
   {
+    "id": "audit",
+    "title": "Journal d’audit des opérations sensibles (MVP-04.5)",
+    "files": [
+      "src/application/audit.ts",
+      "src/http/app.ts",
+      "src/http/routes/audit.ts",
+      "web/src/components/admin/AuditPage.tsx",
+      "web/src/audit.ts"
+    ],
+    "symbols": [
+      "createAuditLog",
+      "outcomeOf",
+      "auditBody",
+      "auditRoutes",
+      "AuditPage",
+      "auditActionKey"
+    ],
+    "tests": [
+      "src/application/audit.test.ts",
+      "poc/audit-http.test.mjs",
+      "web/test/audit.test.ts",
+      "scripts/fabcore-cli.test.mjs"
+    ],
+    "docs": [
+      "docs/MVP.md"
+    ]
+  },
+  {
     "id": "install",
     "title": "Installation, mise à jour et données",
     "files": [

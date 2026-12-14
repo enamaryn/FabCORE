@@ -10,6 +10,7 @@ import { loadAccountAuth } from '../src/config/account-auth.ts';
 import { clearSetupToken, readSetupToken } from '../src/application/setup-token.ts';
 import { createHttpApp } from '../src/http/app.ts';
 import { currentRequestId } from '../src/http/correlation.ts';
+import { auditBody } from '../src/http/app.ts';
 import { HttpError } from '../src/http/errors.ts';
 import { migratedRoutes } from '../src/http/routes/index.ts';
 import { once } from 'node:events';
@@ -23,6 +24,7 @@ import { discoveryNetworks, reconcileDiscovery, scanNetwork } from './discovery.
 import { connectorCatalog, connectorDefinition, createConnectorRegistry } from './connectors.mjs';
 import { createMachineLogs } from './machine-logs.mjs';
 import { createDiagnostics } from './diagnostics.mjs';
+import { createAuditLog } from '../src/application/audit.ts';
 import { cameraInterruptedDetails } from './camera.mjs';
 import { cameraRelay } from './camera-viewers.mjs';
 import { cameraPreview } from './camera-preview.mjs';
@@ -86,6 +88,8 @@ async function readJson(req, maxBytes = 4096) {
   }
   const data = JSON.parse(Buffer.concat(parts).toString('utf8'));
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('body');
+  // Journal d'audit (MVP-04.5) : le socle HTTP n'en recopie que des champs choisis.
+  req[auditBody] = data;
   return data;
 }
 
@@ -190,6 +194,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const attempts = new Map();
   const machineLogs = createMachineLogs({ directory, machines: () => store.state.machines, context: currentRequestId, minLevel: logLevel });
   const diagnostics = createDiagnostics({ journal: machineLogs, context: currentRequestId });
+  const audit = createAuditLog({ directory });
   diagnostics.record('server', 'started');
   const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera, cloud, experimentalCloudCamera, cloudCameraStream });
   const snapshot = monitor(async (machine) => {
@@ -358,9 +363,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           stopCameraStreams(activeSession);
           cloud.forgetOwner(activeSession);
         }
+        audit.record({ actor: resolved.username, role: resolved.role, action: 'GET /api/oidc/callback', status: 303, detail: 'kind=oidc', requestId: currentRequestId() });
         return redirect('/', [oidc.clearCookie, newSession(resolved.username, resolved.role, true)]);
       }
-    } catch { /* Never expose provider errors. */ }
+      if (path.startsWith('/api/oidc/callback')) audit.record({ actor: null, role: null, action: 'GET /api/oidc/callback', status: 403, outcome: 'refused', ...(account?.username ? { subject: account.username } : {}), detail: 'kind=oidc', requestId: currentRequestId() });
+    } catch {
+      /* Never expose provider errors. */
+      if (path.startsWith('/api/oidc/callback')) audit.record({ actor: null, role: null, action: 'GET /api/oidc/callback', status: 502, detail: 'kind=oidc', requestId: currentRequestId() });
+    }
     return redirect('/app#oidc-failed', oidc.clearCookie);
   }
 
@@ -1281,13 +1291,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       return oidcView(viewer);
     },
   };
-  const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback }, migratedRoutes({
+  const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback, audit: entry => audit.record(entry) }, migratedRoutes({
     accounts,
     projects: projectService,
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
       secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf,
       commands: username => commandsOf(store.state, username) },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
+    audit: { read: query => audit.read(query) },
     health: { storage: async () => { await store.check?.(); }, uptimeSeconds: () => process.uptime() },
     fleet: { list: viewer => listFleet(viewer.session) },
     machines: {

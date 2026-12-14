@@ -286,6 +286,8 @@ Un ancien code face à une base déjà migrée par une version plus récente ref
 
 `fabcore logs` affiche le journal du service systemd (100 dernières lignes ; `-n 500`, `-f` pour suivre, `--errors` pour les avertissements et erreurs). `fabcore logs --machine <identifiant>` lit le journal JSON d’une machine dans `FABCORE_DATA/machine-logs`, même interface arrêtée ; le début de l’identifiant suffit (visible dans l’adresse de la fiche, `/app#machines/<identifiant>`), et une valeur inconnue liste les journaux présents. Le niveau du journal serveur se règle par `FABCORE_LOG_LEVEL` (`debug`, `info`, `warn`, `error`).
 
+Journal d’audit (MVP-04.5) : chaque écriture de l’API (connexions, comptes, droits, invitations, réglages, commandes, contrôles, G-code, fichiers, projets) est ajoutée à `FABCORE_DATA/audit/audit.log` (JSON Lines, droits 0600, rotation 2 Mio × 4, compris dans `fabcore backup`) avec l’auteur, la machine, une précision bornée et l’issue (`ok`, `refused`, `failed`). Aucun mot de passe, secret ni corps de requête n’y figure. Lecture : écran administrateur **Journal d’audit** (menu du compte, `/app#audit`), `GET /api/audit` ou `fabcore logs --audit` (`--errors` : refus et échecs seuls).
+
 `fabcore doctor` ajoute à ses contrôles la santé `/api/health`, le nombre de relances du service après un arrêt inattendu et les erreurs du journal sur 24 heures (journal lisible par root ou le groupe `systemd-journal`). Pour que systemd relance FabCore après un arrêt inattendu, l’unité doit contenir `Restart=on-failure` (par exemple `RestartSec=5`) dans sa section `[Service]`.
 
 ### Limite des envois derrière un reverse proxy
