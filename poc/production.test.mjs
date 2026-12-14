@@ -167,10 +167,10 @@ test('Fichiers retenus : persistants, isolés, sans fichier fantôme après refu
 });
 
 // Minimal ZIP container with central directory, sufficient to exercise bounds/plate selection.
-function project(names) {
+function project(names, content = 'G1 X1 E1\n') {
   const locals = [], entries = []; let offset = 0;
   for (const name of names) {
-    const filename = Buffer.from(name), bytes = Buffer.from('G1 X1 E1\n');
+    const filename = Buffer.from(name), bytes = Buffer.from(content);
     const head = Buffer.alloc(30); head.writeUInt32LE(0x04034b50); head.writeUInt16LE(filename.length, 26);
     const central = Buffer.alloc(46); central.writeUInt32LE(0x02014b50);
     central.writeUInt32LE(crc32(bytes), 16); central.writeUInt32LE(bytes.length, 20); central.writeUInt32LE(bytes.length, 24); central.writeUInt16LE(filename.length, 28); central.writeUInt32LE(offset, 42);
@@ -207,4 +207,93 @@ test('Visualiseur laser : M3/M4, puissance nulle, M5 et déplacements rapides', 
   const parser = createGcodeParser({ laser: true });
   parser.write('M4 S100\nG1 X10\nG0 X20\nG1 X30 S0\nG1 X40 S50\nM5\nG1 X50\n');
   assert.deepEqual([...parser.finish().types], [EXTRUDE, TRAVEL, TRAVEL, EXTRUDE, TRAVEL]);
+});
+
+test('P2S · FTPS vérifie la taille, ignore les copies supprimées et ne relance jamais un envoi', async ctx => {
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-ftps-'));
+  ctx.after(() => rm(directory, { recursive: true, force: true }));
+  const machine = { id: 'one', origin: 'mqtts://192.168.1.2:8883', serial: 'TESTP2S123', accessCode: '12345678' };
+  let remote = [], attempts = 0, size = 5, connections = 0, closed = 0;
+  const native = createBambuFiles(() => assert.fail('aucun lancement'), () => ({
+    async access() { connections++; },
+    async list(path) { return path === '/' ? remote : []; },
+    async uploadFrom(source, path) {
+      attempts++;
+      for await (const chunk of source) assert.equal(chunk.length, 5);
+      remote = [{ name: path.slice(1), isFile: true, size }];
+    },
+    close() { closed++; }
+  }));
+  const files = retainedFiles(directory, native, { projects: true });
+  const upload = name => files.upload(machine, name, Readable.from(['G1 X1']), 5);
+  assert.equal(await upload('part.gcode'), 'part.gcode');
+  await assert.rejects(upload('PART.gcode'), /file-exists/);
+  remote = [];
+  assert.deepEqual(await files.list(machine), []);
+  size = 4;
+  await assert.rejects(upload('part.gcode'), /upload-unknown/);
+  assert.equal(attempts, 2);
+  assert.equal(await native.start(machine, '../part.gcode'), false);
+  assert.equal(await native.start(machine, 'part.3mf'), false);
+  assert.equal((await native.download(machine, 'part.gcode', AbortSignal.abort())).status, 499);
+  assert.equal(connections, closed);
+});
+
+test('P2S · parcours HTTP 3MF avec AMS simulé, relecture avant MQTT, sans repli externe', async t => {
+  const { Client } = await import('basic-ftp');
+  const { createFabCore } = await import('./server.mjs');
+  const { request } = await import('node:http');
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-ams-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const header = '; filament: 2\n; filament_type = PETG;PLA\n; filament_colour = #112233;#FFFFFF\n; printer_model = Bambu Lab P2S\n';
+  let contents = header, status = 'ready', changeState = false;
+  const sent = [];
+  t.mock.method(Client.prototype, 'access', async () => {});
+  t.mock.method(Client.prototype, 'downloadTo', async (stream, path) => {
+    assert.equal(path, '/part.3mf');
+    stream.end(project(['Metadata/plate_2.gcode'], contents));
+    if (changeState) status = 'printing';
+  });
+  const bambu = {
+    read: () => ({ status, filaments: [{ id: 0, slots: [{ id: 2, material: 'PLA', occupied: true }] }] }),
+    probe: async () => ({ ok: true }),
+    send: async (_machine, command, params) => { sent.push({ command, params }); status = 'printing'; return true; },
+  };
+  const origin = 'http://fabcore.test';
+  const { server, token } = createFabCore({ directory, origin, bambu });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  let cookie = '';
+  const call = (path, body) => new Promise((resolve, reject) => {
+    const req = request({ hostname: '127.0.0.1', port: server.address().port, path, method: body ? 'POST' : 'GET',
+      headers: { Host: 'fabcore.test', Origin: origin, Cookie: cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) } }, async res => {
+      if (res.headers['set-cookie']) cookie = res.headers['set-cookie'][0].split(';')[0];
+      const chunks = [];
+      for await (const chunk of res) chunks.push(chunk);
+      resolve(JSON.parse(Buffer.concat(chunks).toString()));
+    });
+    req.on('error', reject);
+    req.end(JSON.stringify(body));
+  });
+  await call('/api/setup', { token, username: 'admin', password: 'test-ams-password' });
+  const { id } = await call('/api/machines', { kind: 'bambu', name: 'P2S', host: '192.168.1.61', serial: 'TESTP2S123', accessCode: '12345678' });
+  const base = '/api/machines/' + id;
+  const plan = await call(base + '/file?ams=1&path=part.3mf');
+  assert.equal(plan.filaments[0].id, 2);
+  const start = { path: 'part.3mf', confirm: true, filamentMode: 'ams', revision: plan.revision, slots: [2] };
+  assert.equal((await call(base + '/print', { ...start, slots: [1] })).error, 'ams-invalid');
+  contents += 'G1 X1';
+  assert.equal((await call(base + '/print', start)).error, 'ams-invalid');
+  contents = header;
+  changeState = true;
+  assert.equal((await call(base + '/print', start)).error, 'command-state');
+  changeState = false;
+  status = 'ready';
+  assert.equal(sent.length, 0);
+  assert.equal((await call(base + '/print', start)).status, 'printing');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].command, 'project_file');
+  assert.equal(sent[0].params.use_ams, true);
+  assert.deepEqual(sent[0].params.ams_mapping, [-1, 2]);
+  assert.deepEqual(sent[0].params.ams_mapping2[1], { ams_id: 0, slot_id: 2 });
 });

@@ -141,7 +141,7 @@ export function createP2SMonitor({ ca, reportedControls, bambuFilaments, connect
         pending.delete(String(delta.sequence_id));
         clearTimeout(acknowledgement.timer);
         if (delta.result === 'success') {
-          if (['pause', 'resume', 'stop', 'gcode_line', 'project_file'].includes(String(delta.command))) printer.authorizationDenied = false;
+          if (['pause', 'resume', 'stop', 'gcode_line', 'project_file', 'gcode_file'].includes(String(delta.command))) printer.authorizationDenied = false;
           acknowledgement.resolve(true);
         } else if (delta.result === 'fail' || delta.result === 'failed') {
           if (typeof delta.reason === 'string' && /mqtt message verify failed|signature verification failed/i.test(delta.reason)) {

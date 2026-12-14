@@ -37,6 +37,8 @@
     "files": [
       "connectors/bambu/src/monitor.ts",
       "connectors/bambu/src/files.ts",
+      "connectors/bambu/src/ams.ts",
+      "web/src/components/files/PrintFileDialog.tsx",
       "poc/bambu.mjs",
       "poc/bambu-files.mjs",
       "poc/manual-controls.mjs",
@@ -45,12 +47,16 @@
     "symbols": [
       "createP2SMonitor",
       "createP2SFiles",
+      "p2sPlan",
+      "p2sMapping",
       "createBambuMonitor",
       "createManualControls",
       "credentialDates"
     ],
     "tests": [
       "connectors/bambu/test/monitor.test.ts",
+      "connectors/bambu/test/ams.test.ts",
+      "poc/production.test.mjs",
       "poc/bambu.test.mjs",
       "poc/bambu-auth-http.test.mjs",
       "connectors/bambu/test/lifecycle.test.ts"

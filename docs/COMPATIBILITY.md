@@ -1,6 +1,6 @@
 # Matrice de compatibilité FabCore
 
-Relevé initial du **13 décembre 2026**, complété le 14 décembre pour Klipper/Moonraker. Ce tableau distingue ce qui a été **vu fonctionner sur une machine réelle** de ce qui est **implémenté et couvert par des tests simulés**. Un test automatique ne prouve pas un effet physique. Les versions de firmware des essais n’ont pas toutes été relevées : une validation ne s’étend ni à un autre modèle ni à un autre firmware.
+Relevé initial du **13 décembre 2026**, complété le 14 décembre pour Klipper/Moonraker et la P2S. Ce tableau distingue ce qui a été **vu fonctionner sur une machine réelle** de ce qui est **implémenté et couvert par des tests simulés**. Un test automatique ne prouve pas un effet physique. Les versions de firmware des essais n’ont pas toutes été relevées : une validation ne s’étend ni à un autre modèle ni à un autre firmware.
 
 Sources : [bilan du POC](POC-BILAN.md), [journal POC](POC.md), [guides protocoles](protocols/README.md), [matrice d’urgence](protocols/EMERGENCY-STOP.md) et [couverture LAN](../poc/CONNECTORS.md#couverture-lan-des-imprimantes-3d--audit-du-23-novembre-2026). Capacités déclarées : `GET /api/connectors` ou `connectorCatalog` dans [le registre](../poc/connectors.mjs).
 
@@ -19,7 +19,7 @@ Après la migration TypeScript (MIG-02), les acquis matériels du POC restent à
 
 | Connecteur (id) | Transport | Supervision | Caméra | Fichiers / lancement | Commandes | Contrôles manuels | Terminal |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Bambu Lab P2S (`bambu`) | MQTT/TLS LAN, FTPS | **Matériel** : températures, AMS, impression de 9 h (18 nov. 2026) | **Matériel** | **Partiel** : téléchargement, transfert simple et aperçu confirmés au POC (modèle non précisé au bilan) ; lots à tester | **Matériel** : Pause, reprise, Stop | **Matériel** : pilotage confirmé (mode développeur) | **Code** : `gcode_line`, issue « acceptée » |
+| Bambu Lab P2S (`bambu`) | MQTT/TLS LAN, FTPS | **Matériel** : températures, AMS, impression de 9 h (18 nov. 2026) | **Matériel** | **Partiel** : [inventaire et lecture 3MF](protocols/BAMBU-LAN.md#recette-p2s-du-14-décembre-2026) sur P2S. Transfert simple signalé au POC. Lots et lancement AMS à tester | **Matériel** : Pause, reprise, Stop | **Matériel** : pilotage confirmé (mode développeur) | **Code** : `gcode_line`, issue « acceptée » |
 | Bambu Lab Cloud (`bambu-cloud`) — **retiré le 14 déc. 2026**, LAN uniquement | HTTPS + MQTT cloud | **Matériel** (historique) : authentification, inventaire, températures, AMS en lecture | **Code**, expérimental ([hybride LAN](protocols/BAMBU-CLOUD-CAMERA.md)) | **Code** | **Code** | **Code** | **Code** |
 | Elegoo Centauri Carbon 2 (`elegoo`) | MQTT LAN, HTTP | **Matériel** : deux machines, CANVAS | **Matériel** | **Matériel** : inventaire interne et lancement | **Matériel** : Pause, Stop ; pas de reprise | **Partiel** : chauffe et coupure buse/plateau confirmées ; éclairage, ventilateurs, déplacements en **Code** | — |
 | Elegoo Centauri Carbon (`elegoo-cc1`) | SDCP WebSocket | **Code** | **Code** | **Code** : copies des envois FabCore | **Code** : Pause, reprise, Stop | **Code** | — |

@@ -39,8 +39,10 @@ test('React fichiers : limites de stockage honnêtes et absence de fausse liste 
 });
 test('React fichiers : chemins échappés, lancement exige confirmation, laser et externe explicites', () => {
   const path = 'usb/<part>&.gcode', html = render(machine, 'admin', { files: [{ path, size: 12, modified: 0 }], truncated: false }); assert.match(html, /&lt;part&gt;&amp;.gcode/); assert.doesNotMatch(html, /<part>/); assert.match(html, /view\/usb%2F%3Cpart%3E%26.gcode"/);
-  const dialog = m => renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PrintFileDialog, { machine: m, path, role: 'admin', stale: false, api, close() {}, changed() {} })));
+  const dialog = (m, target = path) => renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PrintFileDialog, { machine: m, path: target, role: 'admin', stale: false, api, close() {}, changed() {} })));
   assert.match(dialog(machine), /type="checkbox" required/); assert.match(dialog(machine), /type="submit"[^>]+disabled/);
+  assert.match(dialog({ ...machine, kind: 'bambu' }, 'cube.3mf'), /Utiliser l’AMS/);
+  assert.doesNotMatch(dialog({ ...machine, kind: 'bambu' }), /Utiliser l’AMS/);
   assert.match(dialog({ ...machine, kind: 'longer-ray5' }), /Je suis présent/);
   assert.match(dialog({ ...machine, capabilities: { files: true, externalFilament: true } }), /aucun choix automatique AMS\/CANVAS/);
 });

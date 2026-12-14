@@ -8921,7 +8921,7 @@
     },
     "/api/machines/{id}/file": {
       "get": {
-        "summary": "Lire ou télécharger un fichier (`path`, `download=1`)",
+        "summary": "Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`)",
         "tags": [
           "fichiers"
         ],
@@ -9211,7 +9211,7 @@
     },
     "/api/machines/{id}/print": {
       "post": {
-        "summary": "Lancer un fichier présent (confirmation requise)",
+        "summary": "Lancer avec confirmation. AMS P2S sur 3MF avec filamentMode=ams, revision et slots par filament utilisé.",
         "tags": [
           "fichiers"
         ],

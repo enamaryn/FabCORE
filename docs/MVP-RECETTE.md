@@ -344,6 +344,11 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Refaire R11, comparer températures et état à Mainsail ou Fluidd. Vérifier la caméra uniquement si un flux MJPEG est déclaré.
   - En présence de l’opérateur, refaire R12.1 sur un fichier adapté à la machine. Confirmer pause, reprise et annulation sur la machine et dans FabCore. Consigner séparément les résultats de chaque instance dans R16.
 
+- [ ] **R12.5 · P2S LAN en mode développeur**
+  - Relever le firmware et les modules AMS. Vérifier R11 et comparer la liste des fichiers au stockage réel. Envoyer un petit lot sous des noms distincts, vérifier les tailles et l’absence de lancement.
+  - Sous supervision, tester séparément la bobine externe et un 3MF P2S mono-plateau avec AMS standard. Vérifier sur l’écran de la machine les emplacements réellement utilisés et l’état remonté. Consigner le résultat par mode dans R16.
+  - Vérifier pause, reprise et annulation. Si le résultat est incertain, contrôler la machine avant toute autre tentative. Ne pas étendre le statut de la P2S aux A1, P1 ou X1.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
