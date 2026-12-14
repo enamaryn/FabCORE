@@ -564,6 +564,14 @@
     ]
   },
   {
+    "id": "docker-compose",
+    "title": "Installation Docker Compose et PostgreSQL",
+    "files": ["compose.yaml", "Dockerfile", "deploy/init-db.sh"],
+    "symbols": [],
+    "tests": ["scripts/test-compose.sh"],
+    "docs": ["docs/DOCKER.md"]
+  },
+  {
     "id": "admin-cli",
     "title": "Commande fabcore et santé /api/health : mise à jour, retour arrière, journaux, sauvegarde, restauration, jeton d'installation, récupération locale, diagnostic",
     "files": [

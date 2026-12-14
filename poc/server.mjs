@@ -1304,6 +1304,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (store) server.on('close', () => { void store.close(); });
   server.listen(port, host, () => {
     console.log(`FabCore · ${origin.origin}`);
-    if (token) console.log(`Jeton d’activation (15 min, usage unique) : ${token}`);
+    if (token && process.env.FABCORE_HIDE_SETUP_TOKEN !== '1') console.log(`Jeton d’activation (15 min, usage unique) : ${token}`);
   });
 }

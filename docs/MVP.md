@@ -14,7 +14,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-00 | Cadrage et décisions d’architecture | En cours |
 | MVP-01 | Socle technique et migration TypeScript | En cours : outillage/contrats fusionnés, connecteurs en migration |
 | MVP-02 | Interface complète de la maquette UX/UI | En cours |
-| MVP-03 | Installation, mise à jour et administration | En cours |
+| MVP-03 | Installation, mise à jour et administration | Développement terminé, recette sur site à faire |
 | MVP-04 | Comptes, rôles et permissions | Fusionné (recette à faire) |
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
 | MVP-06 | Supervision et pilotage | En cours |
@@ -97,7 +97,7 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 ## MVP-03 · Installation, mise à jour et administration
 
-En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose sauvegarde, restauration, import, mise à jour et état du service. MVP-03.2 a ajouté la rotation du jeton d’installation, la [récupération locale](../poc/README.md#récupération-locale-avec-la-commande-fabcore) d’un mot de passe ou d’un 2FA et le diagnostic `fabcore doctor` (fusionné, [#179](https://github.com/enamaryn/FabCORE/pull/179) et [#180](https://github.com/enamaryn/FabCORE/pull/180)). MVP-03.4 contrôle la réponse HTTP après une mise à jour, revient automatiquement au code et aux données d’avant en cas d’échec et ajoute `fabcore rollback` ([procédure](../poc/README.md#mise-à-jour-et-retour-arrière), fusionné, [#181](https://github.com/enamaryn/FabCORE/pull/181)). MVP-03.5 a ajouté la santé publique `/api/health`, `fabcore logs` et un `fabcore doctor` enrichi ([détails](../poc/README.md#santé-journaux-et-diagnostic), fusionné, [#182](https://github.com/enamaryn/FabCORE/pull/182)). MVP-03.6 documente la publication HTTPS derrière Zoraxy, Caddy ou Nginx ([guide](REVERSE-PROXY.md), fusionné, [#183](https://github.com/enamaryn/FabCORE/pull/183)).
+Les sept sous-étapes sont développées. La [recette sur site](MVP-RECETTE.md) reste à consigner séparément. La [CLI](../scripts/fabcore.sh) propose sauvegarde, restauration, import, mise à jour et état du service. MVP-03.2 a ajouté la rotation du jeton d’installation, la [récupération locale](../poc/README.md#récupération-locale-avec-la-commande-fabcore) d’un mot de passe ou d’un 2FA et le diagnostic `fabcore doctor` (fusionné, [#179](https://github.com/enamaryn/FabCORE/pull/179) et [#180](https://github.com/enamaryn/FabCORE/pull/180)). MVP-03.4 contrôle la réponse HTTP après une mise à jour, revient automatiquement au code et aux données d’avant en cas d’échec et ajoute `fabcore rollback` ([procédure](../poc/README.md#mise-à-jour-et-retour-arrière), fusionné, [#181](https://github.com/enamaryn/FabCORE/pull/181)). MVP-03.5 a ajouté la santé publique `/api/health`, `fabcore logs` et un `fabcore doctor` enrichi ([détails](../poc/README.md#santé-journaux-et-diagnostic), fusionné, [#182](https://github.com/enamaryn/FabCORE/pull/182)). MVP-03.6 documente la publication HTTPS derrière Zoraxy, Caddy ou Nginx ([guide](REVERSE-PROXY.md), fusionné, [#183](https://github.com/enamaryn/FabCORE/pull/183)).
 
 ### MVP-03.1 · État de la première installation
 
@@ -129,7 +129,7 @@ Reste à faire pour clore le jalon :
 - [x] MVP-03.4 Mise à jour avec migrations et [procédure de retour arrière](../poc/README.md#mise-à-jour-et-retour-arrière) documentée : contrôle HTTP après redémarrage, retour automatique au code et à la sauvegarde `avant-mise-a-jour`, `fabcore rollback`, refus explicite `database-newer-than-code`. Fusionné ([#181](https://github.com/enamaryn/FabCORE/pull/181)) ; mise à jour vérifiée sur l’installation de l’utilisateur, `fabcore rollback` à essayer sur la copie à la prochaine mise à jour.
 - [x] MVP-03.5 Healthchecks, journaux et diagnostics système : [`/api/health`](../poc/README.md#santé-journaux-et-diagnostic) public (stockage, 200/503, sans 421), `fabcore logs` (service et machine), `fabcore doctor` enrichi (santé, relances, erreurs 24 h), utilisé par `fabcore update`. Fusionné ([#182](https://github.com/enamaryn/FabCORE/pull/182)) ; supervision Zoraxy sur `/api/health` à brancher.
 - [x] MVP-03.6 HTTPS derrière reverse proxy (dont Zoraxy) documenté : [guide](REVERSE-PROXY.md) (exigences, Zoraxy vérifié sur son code 3.3.6, Caddy, Nginx, dépannage) et ligne « Accès public » de `fabcore doctor` (certificat, `Host` transmis). Fusionné (#183) ; à confirmer sur `fabcore.didrod.fr` derrière Zoraxy.
-- [ ] MVP-03.7 Docker Compose en cible secondaire, en plus du LXC Debian.
+- [x] MVP-03.7 [Docker Compose](DOCKER.md) en cible secondaire, en plus du LXC Debian. Test automatisé de première installation et de persistance après recréation des conteneurs.
 
 ## MVP-04 · Comptes, rôles et permissions
 

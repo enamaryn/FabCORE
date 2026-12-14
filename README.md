@@ -49,6 +49,8 @@ La connexion et les fonctions locales dépendent du modèle, du micrologiciel et
 
 ## Installation
 
+### Debian, Ubuntu ou LXC Proxmox
+
 **Debian ou Ubuntu**, sur un serveur personnel ou dans un **LXC Proxmox**. Pour démarrer avec un petit parc, prévoir **1 vCPU, 512 Mo de RAM et 1 Go d’espace libre** en plus du système. Le serveur doit pouvoir joindre les machines sur le réseau local. Un usage régulier des caméras peut demander davantage de ressources.
 
 Avec `curl` installé, lancez cette commande depuis le dossier dans lequel vous voulez créer `FabCORE/`.
@@ -61,9 +63,35 @@ Le script télécharge le projet, installe les dépendances manquantes, dont Nod
 
 Ouvrez <http://127.0.0.1:3000> et utilisez le jeton affiché pour créer votre compte administrateur. Pour un serveur distant, ouvrir un [tunnel SSH](poc/README.md#4-ouvrir-linterface) pour un essai, ou publier FabCore en [HTTPS derrière un reverse proxy](docs/REVERSE-PROXY.md) (Zoraxy, Caddy, Nginx).
 
+### Docker Compose avec PostgreSQL 16
+
+Pour une **installation neuve**, prévoyez Git, OpenSSL, Docker Engine avec Compose v2 récent et un [reverse proxy HTTPS](docs/REVERSE-PROXY.md). Remplacez `https://fabcore.exemple.fr` par votre origine HTTPS avant de lancer les commandes. Créez le fichier `.env` une seule fois et gardez-le confidentiel.
+
+```bash
+git clone https://github.com/enamaryn/FabCORE.git
+cd FabCORE
+(
+  set -eC
+  umask 077
+  {
+    echo 'FABCORE_ORIGIN=https://fabcore.exemple.fr'
+    echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+    echo "FABCORE_DB_PASSWORD=$(openssl rand -hex 32)"
+  } > .env
+)
+docker compose config -q
+docker compose up -d --build --wait
+docker compose ps
+docker compose exec fabcore node scripts/admin.mjs setup-token rotate
+```
+
+Configurez le proxy local pour transmettre les requêtes à `http://127.0.0.1:3000` en conservant le nom d’hôte public. Ouvrez votre adresse HTTPS et utilisez le jeton affiché dans les 15 minutes pour créer le compte administrateur. Si le jeton expire, relancez la dernière commande.
+
+Consultez le [guide Docker Compose complet](docs/DOCKER.md) pour un proxy sur un autre hôte, les volumes, les sauvegardes et les mises à jour.
+
 ## Mise à jour et sauvegardes
 
-L’installation fournit la commande d’administration `fabcore` (`fabcore help` liste tout) :
+L’installation Debian ou Ubuntu hors Docker fournit la commande d’administration `fabcore` (`fabcore help` liste tout) :
 
 | Commande | Rôle |
 | --- | --- |
