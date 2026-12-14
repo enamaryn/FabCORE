@@ -49,3 +49,10 @@ jobs:
       - run: npm test
       - run: npm run check:licenses
       - run: node scripts/openapi.mjs --check
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/test-compose.sh

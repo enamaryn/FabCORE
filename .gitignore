@@ -9,3 +9,5 @@
 /.gitnexus/
 
 /web/dist/
+
+/.env

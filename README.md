@@ -49,6 +49,8 @@ La connexion et les fonctions locales dépendent du modèle, du micrologiciel et
 
 ## Installation
 
+Pour une installation avec conteneurs, suivre le [guide Docker Compose](docs/DOCKER.md) (cible secondaire, PostgreSQL 16 et reverse proxy HTTPS).
+
 **Debian ou Ubuntu**, sur un serveur personnel ou dans un **LXC Proxmox**. Pour démarrer avec un petit parc, prévoir **1 vCPU, 512 Mo de RAM et 1 Go d’espace libre** en plus du système. Le serveur doit pouvoir joindre les machines sur le réseau local. Un usage régulier des caméras peut demander davantage de ressources.
 
 Avec `curl` installé, lancez cette commande depuis le dossier dans lequel vous voulez créer `FabCORE/`.
