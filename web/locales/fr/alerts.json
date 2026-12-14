@@ -17,9 +17,39 @@
   "delivery": {
     "sent": "envoyée par {channels}",
     "failed": "envoi refusé par ntfy et l’e-mail",
-    "unrouted": "non envoyée : aucun canal configuré"
+    "unrouted": "non envoyée : aucun canal configuré",
+    "muted": "non envoyée : exclue des réglages d’envoi"
   },
   "channel": {
     "smtp": "e-mail"
+  },
+  "preferences": {
+    "title": "Choisir mes alertes",
+    "help": "Ces choix ne valent que pour votre compte et pour cet écran. Les envois par ntfy et e-mail se règlent dans Notifications.",
+    "legend": "Alertes affichées",
+    "kinds": "Types",
+    "machines": "Machines",
+    "kind": {
+      "job-finished": "Fabrication terminée",
+      "job-error": "Erreur",
+      "machine-offline": "Hors ligne",
+      "machine-online": "De nouveau en ligne"
+    },
+    "save": "Enregistrer mes choix",
+    "saved": "Choix enregistrés.",
+    "failed": "Impossible d’enregistrer vos choix. Réessayez."
+  },
+  "routing": {
+    "title": "Alertes envoyées",
+    "help": "Types d’alertes et machines envoyés par chaque canal. L’écran Alertes garde toutes les alertes, avec la mention « exclue des réglages d’envoi ».",
+    "channel": {
+      "ntfy": "Par ntfy",
+      "smtp": "Par e-mail"
+    },
+    "channelOff": "Canal désactivé : rien ne sera envoyé tant qu’il n’est pas configuré.",
+    "save": "Enregistrer les envois",
+    "saved": "Réglages d’envoi enregistrés.",
+    "failed": "Impossible d’enregistrer les réglages d’envoi. Réessayez.",
+    "loadFailed": "Réglages d’envoi des alertes indisponibles."
   }
 }

@@ -15,7 +15,7 @@ const anonymous = new Set(['GET /api/session', 'GET /api/health', 'POST /api/log
   'POST /api/invitations/check', 'POST /api/invitations/accept', 'GET /api/oidc/start', 'GET /api/oidc/test', 'GET /api/oidc/callback']);
 // Lectures et actions personnelles permises à tout compte connecté.
 const everyone = new Set(['GET /api/machines', 'GET /api/events', 'GET /api/version', 'GET /api/projects', 'GET /api/production',
-  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'POST /api/alerts/read']);
+  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'POST /api/alerts/read', 'POST /api/alerts/preferences']);
 // Lectures d'une machine visible (observateur : tout le parc ; opérateur : ses machines).
 const machineReads = new Set(['GET /api/machines/{id}/camera', 'GET /api/machines/{id}/camera/{view}', 'GET /api/machines/{id}/camera/preview',
   'GET /api/machines/{id}/camera/preview/{view}', 'GET /api/machines/{id}/controls', 'GET /api/machines/{id}/files', 'GET /api/machines/{id}/file']);

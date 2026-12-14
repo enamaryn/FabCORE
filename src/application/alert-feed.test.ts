@@ -42,3 +42,35 @@ test('centre de notifications : sans dossier, historique en mémoire seulement',
   feed.markRead('admin', 'pas une date');
   assert.equal(feed.list('admin', () => true).unread, 0, 'date invalide : maintenant');
 });
+
+test('préférences (MVP-08.3) : affichage par compte, envoi par canal, relus après redémarrage', ctx => {
+  const directory = mkdtempSync(join(tmpdir(), 'fabcore-alert-prefs-'));
+  ctx.after(() => rmSync(directory, { recursive: true, force: true }));
+  const feed = createAlertFeed({ directory });
+  feed.record(alert('a', '2026-12-14T18:00:01.000Z'), 'sent', ['ntfy']);
+  feed.record(alert('b', '2026-12-14T18:00:02.000Z', 'machine-offline'), 'sent', ['ntfy']);
+  const all = () => true;
+  assert.deepEqual(feed.list('julie', all).preferences, { kinds: ['job-finished', 'job-error', 'machine-offline', 'machine-online'], muted: [] }, 'par défaut : tout');
+  feed.setPreferences('julie', { kinds: ['job-finished'], muted: ['b'] });
+  assert.deepEqual(feed.list('julie', all).alerts.map(entry => entry.machineId), ['a']);
+  assert.equal(feed.list('julie', all).unread, 1);
+  assert.equal(feed.list('admin', all).alerts.length, 2, 'les préférences sont propres au compte');
+
+  assert.equal(feed.routes('ntfy', { kind: 'job-error', machineId: 'a' }), true);
+  feed.setRouting({ ntfy: { kinds: ['job-error'], muted: [] }, smtp: { kinds: ['job-finished', 'job-error'], muted: ['a'] } });
+  assert.equal(feed.routes('ntfy', { kind: 'job-finished', machineId: 'a' }), false);
+  assert.equal(feed.routes('smtp', { kind: 'job-finished', machineId: 'a' }), false, 'machine coupée');
+  assert.equal(feed.routes('smtp', { kind: 'job-finished', machineId: 'b' }), true);
+
+  const restarted = createAlertFeed({ directory });
+  assert.deepEqual(restarted.preferences('julie'), { kinds: ['job-finished'], muted: ['b'] });
+  assert.deepEqual(restarted.routing().smtp, { kinds: ['job-finished', 'job-error'], muted: ['a'] });
+});
+
+test('préférences : formes invalides refusées', async () => {
+  const { alertFilter } = await import('./alert-feed.ts');
+  assert.equal(alertFilter({ kinds: ['inconnu'], muted: [] }), null);
+  assert.equal(alertFilter({ kinds: [], muted: ['../x'] }), null);
+  assert.equal(alertFilter('x'), null);
+  assert.deepEqual(alertFilter({ kinds: ['machine-online', 'job-finished'], muted: ['m', 'm'] }), { kinds: ['job-finished', 'machine-online'], muted: ['m'] });
+});

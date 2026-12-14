@@ -18,6 +18,22 @@ test('centre de notifications : route, appels API et réponse vérifiée', async
   await assert.rejects(createApi(async () => Response.json({})).alerts(), /response/);
 });
 
+test('préférences des alertes : compte et routage par canal', async () => {
+  const calls: Array<[string, string | undefined, string | undefined]> = [];
+  const filter = { kinds: ['job-error'], muted: ['m'] };
+  const routing = { ntfy: filter, smtp: { kinds: ['job-finished'], muted: [] } };
+  const api = createApi(async (url, init) => {
+    calls.push([String(url), init?.method, typeof init?.body === 'string' ? init.body : undefined]);
+    return Response.json(String(url).endsWith('routing') ? routing : { alerts: [], unread: 0, preferences: filter });
+  });
+  assert.deepEqual((await api.setAlertPreferences(filter)).preferences, filter);
+  assert.deepEqual(await api.alertRouting(), routing);
+  assert.deepEqual(await api.setAlertRouting(routing), routing);
+  assert.deepEqual(calls.map(([url, method]) => [url, method]), [['/api/alerts/preferences', 'POST'], ['/api/alerts/routing', undefined], ['/api/alerts/routing', 'POST']]);
+  assert.deepEqual(JSON.parse(calls[0]?.[2] ?? '{}'), filter);
+  await assert.rejects(createApi(async () => Response.json({ ntfy: {} })).alertRouting(), /response/);
+});
+
 test('centre de notifications : relu sur alert.created et après resync, sur la même connexion SSE', () => {
   const listeners = new Map<string, () => void>();
   let opened = 0;

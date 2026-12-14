@@ -11,10 +11,13 @@ export type AlertMonitorOptions = {
   machines: () => MachineRecord[];
   /** Même lecture que GET /api/machines : télémétrie normalisée ou `offline`. */
   read: (machine: MachineRecord) => Promise<Record<string, unknown>>;
-  /** Envoi sur chaque canal configuré ; `true` par canal seulement si le fournisseur a accepté ; `null` sans canal configuré. */
-  deliver: (alert: Alert, message: { title: string; text: string }) => Promise<AlertDelivery | null>;
+  /**
+   * Envoi sur chaque canal configuré ; `true` par canal seulement si le fournisseur a accepté ; `null` sans canal configuré ;
+   * `'muted'` quand les canaux configurés excluent ce type ou cette machine (MVP-08.3).
+   */
+  deliver: (alert: Alert, message: { title: string; text: string }) => Promise<AlertDelivery | null | 'muted'>;
   /** Trace sans secret (diagnostics) : envoyée, refusée, aucun canal. */
-  record?: (code: 'alert-sent' | 'alert-failed' | 'alert-unrouted', alert: Alert, delivery: AlertDelivery | null) => void;
+  record?: (code: 'alert-sent' | 'alert-failed' | 'alert-unrouted' | 'alert-muted', alert: Alert, delivery: AlertDelivery | null) => void;
   intervalMs?: number;
   /** Relevés hors ligne consécutifs avant l'alerte de déconnexion (évite une alerte à chaque micro-coupure). */
   offlineReads?: number;
@@ -49,8 +52,9 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
   let running = false;
 
   async function send(alert: Alert) {
-    let delivery: AlertDelivery | null = { ntfy: false, smtp: false };
+    let delivery: AlertDelivery | null | 'muted' = { ntfy: false, smtp: false };
     try { delivery = await deliver(alert, alertMessage(alert)); } catch { /* Réponse du fournisseur jamais journalisée. */ }
+    if (delivery === 'muted') { record('alert-muted', alert, null); return null; }
     record(!delivery ? 'alert-unrouted' : delivery.ntfy || delivery.smtp ? 'alert-sent' : 'alert-failed', alert, delivery);
     return delivery;
   }

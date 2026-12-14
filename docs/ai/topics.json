@@ -999,7 +999,7 @@
   },
   {
     "id": "alerts",
-    "title": "Alertes automatiques et centre de notifications (MVP-08.1, 08.2)",
+    "title": "Alertes automatiques, centre de notifications et préférences (MVP-08.1 à 08.3)",
     "files": [
       "src/application/alerts.ts",
       "poc/server.mjs",
@@ -1008,6 +1008,8 @@
       "src/application/alert-feed.ts",
       "src/http/routes/alerts.ts",
       "web/src/components/alerts/AlertsPage.tsx",
+      "web/src/components/alerts/AlertFilterFields.tsx",
+      "web/src/components/admin/NotificationsPage.tsx",
       "web/src/events.ts"
     ],
     "symbols": [
@@ -1017,6 +1019,8 @@
       "createAlertFeed",
       "alertRoutes",
       "AlertsPage",
+      "AlertFilterFields",
+      "alertFilter",
       "subscribeFleet"
     ],
     "tests": [

@@ -17,9 +17,39 @@
   "delivery": {
     "sent": "sent by {channels}",
     "failed": "rejected by ntfy and email",
-    "unrouted": "not sent: no channel configured"
+    "unrouted": "not sent: no channel configured",
+    "muted": "not sent: excluded by delivery settings"
   },
   "channel": {
     "smtp": "email"
+  },
+  "preferences": {
+    "title": "Choose my alerts",
+    "help": "These choices only apply to your account and this screen. Delivery by ntfy and email is set in Notifications.",
+    "legend": "Alerts shown",
+    "kinds": "Types",
+    "machines": "Machines",
+    "kind": {
+      "job-finished": "Job finished",
+      "job-error": "Error",
+      "machine-offline": "Offline",
+      "machine-online": "Back online"
+    },
+    "save": "Save my choices",
+    "saved": "Choices saved.",
+    "failed": "Could not save your choices. Try again."
+  },
+  "routing": {
+    "title": "Alerts sent",
+    "help": "Alert types and machines sent by each channel. The Alerts screen keeps every alert, marked “excluded by delivery settings”.",
+    "channel": {
+      "ntfy": "By ntfy",
+      "smtp": "By email"
+    },
+    "channelOff": "Channel disabled: nothing is sent until it is configured.",
+    "save": "Save delivery settings",
+    "saved": "Delivery settings saved.",
+    "failed": "Could not save delivery settings. Try again.",
+    "loadFailed": "Alert delivery settings unavailable."
   }
 }
