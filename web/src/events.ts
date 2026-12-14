@@ -7,12 +7,14 @@ export interface EventStream {
 }
 interface EventOptions {
   invalidate(): void;
+  /** Nouvelle alerte (MVP-08.2) : relit le centre de notifications sur la même connexion SSE. */
+  alert?: () => void;
   events?: string[];
   open?: ((url: string) => EventStream) | undefined;
   now?: () => number;
 }
 /** Même stratégie que le POC : regroupement 1 s, sécurité 30 s, secours 2 s, aucune commande. */
-export function subscribeFleet({ invalidate, events = ['machine.telemetry', 'fleet.changed'], open = typeof EventSource === 'undefined' ? undefined : url => new EventSource(url), now = Date.now }: EventOptions) {
+export function subscribeFleet({ invalidate, alert, events = ['machine.telemetry', 'fleet.changed'], open = typeof EventSource === 'undefined' ? undefined : url => new EventSource(url), now = Date.now }: EventOptions) {
   let reconnecting = false;
   let stopped = false, source: EventStream | null = null, last = -Infinity;
   let timer: ReturnType<typeof setTimeout> | undefined, retry: ReturnType<typeof setTimeout> | undefined;
@@ -31,7 +33,8 @@ export function subscribeFleet({ invalidate, events = ['machine.telemetry', 'fle
     const current = open('/api/events'); source = current;
     current.onopen = () => { if (source === current && !stopped) { poll(false); if (reconnecting) { reconnecting = false; refresh(); } } };
     for (const event of events) current.addEventListener(event, schedule);
-    current.addEventListener('resync', refresh);
+    if (alert) current.addEventListener('alert.created', () => { if (!stopped) alert(); });
+    current.addEventListener('resync', () => { refresh(); alert?.(); });
     current.onerror = () => {
       if (stopped || source !== current) return;
       reconnecting = true; poll(true);

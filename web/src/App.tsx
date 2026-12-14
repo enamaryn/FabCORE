@@ -1,3 +1,4 @@
+import { AlertsPage } from './components/alerts/AlertsPage.tsx';
 import { ProductionPage } from './components/production/ProductionPage.tsx';
 import { InvitePage } from './components/InvitePage.tsx';
 import { setCommands } from './roles.ts';
@@ -60,6 +61,9 @@ export function App() {
     // Assistant d'installation : reprise des étapes 4 à 8 après la première connexion de l'administrateur (OIDC compris).
     if (session.data?.role === 'admin' && pendingSetupStep() !== null && location.hash !== '#setup') location.hash = 'setup';
   }, [signedIn, session.data?.role]);
+  // Centre de notifications (MVP-08.2) : non lues dans la navigation ; relu sur l'événement SSE `alert.created`.
+  const alertKey = useMemo(() => ['alerts', session.data?.username, session.data?.role], [session.data?.username, session.data?.role]);
+  const alerts = useQuery({ queryKey: alertKey, queryFn: ({ signal }) => api.alerts(signal), enabled: signedIn, refetchInterval: 60_000, retry: false });
   const version = useQuery({ queryKey: ['version'], queryFn: ({ signal }) => api.version(signal), enabled: signedIn, staleTime: 0, retry: false });
   const pageKey = JSON.stringify(page);
   useEffect(() => { if (signedIn) void client.invalidateQueries({ queryKey: ['version'] }); }, [client, pageKey, signedIn]);
@@ -79,10 +83,10 @@ export function App() {
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'audit', 'access', 'security', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'projects' | 'production'} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'audit', 'access', 'security', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'history' | 'alerts' | 'projects' | 'production'} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
-    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
+    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'alerts' ? <AlertsPage api={api} data={alerts.data} failed={alerts.isError} queryKey={alertKey} />: page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
   </Shell>;
 }
 function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor']; api: ReturnType<typeof createApi>; oidc: boolean; only: boolean }) {
@@ -134,7 +138,7 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
   const fleet = useQuery({ queryKey: key, queryFn: ({ signal }) => api.fleet(signal), refetchInterval: false, staleTime: 1000 });
   const [temperatures, setTemperatures] = useState<TemperatureHistory>(() => new Map());
   const previous = useRef<MachineData[]>([]); const [events, setEvents] = useState<ActivityEntry[]>([]);
-  useEffect(() => subscribeFleet({ invalidate: () => { void client.invalidateQueries({ queryKey: key }); } }), [client, key]);
+  useEffect(() => subscribeFleet({ invalidate: () => { void client.invalidateQueries({ queryKey: key }); }, alert: () => { void client.invalidateQueries({ queryKey: ['alerts', username, role] }); } }), [client, key, username, role]);
   useEffect(() => {
     if (!fleet.data) return;
     const machines = fleet.data;

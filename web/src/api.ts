@@ -13,6 +13,9 @@ export type NotificationView = {
   smtp: { enabled: boolean; host?: string; port?: number; tls?: 'tls' | 'starttls'; from?: string; to?: string; auth?: boolean; username?: string };
   internal: { url: string; topic: string } | null;
 };
+export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
+export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted'; channels: Array<'ntfy' | 'smtp'>; read: boolean }
+export interface AlertList { alerts: AlertEntry[]; unread: number }
 export type Diagnostics = {
   fleet: { id: string; name: string }[];
   events: { at: string; area: string; code: string; id: string | null }[];
@@ -199,6 +202,17 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('diagnostics', undefined, signal);
       if (!value || typeof value !== 'object' || !('fleet' in value) || !Array.isArray(value.fleet) || !('events' in value) || !Array.isArray(value.events)) throw new ApiError('response', 502);
       return value as Diagnostics;
+    },
+    /** Centre de notifications (MVP-08.2) : alertes des machines visibles et nombre de non lues. */
+    async alerts(signal?: AbortSignal): Promise<AlertList> {
+      const value = await request('alerts', undefined, signal);
+      if (!value || typeof value !== 'object' || !('alerts' in value) || !Array.isArray(value.alerts) || !('unread' in value)) throw new ApiError('response', 502);
+      return value as AlertList;
+    },
+    async markAlertsRead(signal?: AbortSignal): Promise<AlertList> {
+      const value = await request('alerts/read', {}, signal);
+      if (!value || typeof value !== 'object' || !('alerts' in value) || !Array.isArray(value.alerts)) throw new ApiError('response', 502);
+      return value as AlertList;
     },
     /** Journal d'audit (MVP-04.5), administrateur ; 300 entrées au plus, plus récentes d'abord. */
     async audit(filter: AuditFilter = {}, signal?: AbortSignal): Promise<{ entries: AuditEntry[]; storage: 'file' | 'memory' | 'unavailable' }> {

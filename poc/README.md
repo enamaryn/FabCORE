@@ -195,6 +195,8 @@ Pour un **serveur existant**, indiquer l’URL HTTPS, le sujet et le mode d’au
 
 Dès qu’un canal ntfy ou SMTP est configuré, FabCore envoie aussi des **alertes automatiques**, même navigateur fermé : fabrication terminée (la machine annonce une fin, pas un simple retour à disponible), erreur, machine hors ligne depuis environ 45 secondes, puis de nouveau en ligne. Le serveur relit le parc toutes les 15 secondes ; le premier relevé après un démarrage sert de référence et n’alerte pas. Une alerte refusée par le fournisseur n’est pas renvoyée. Chaque alerte laisse une trace dans **Diagnostics** (envoyée, refusée, aucun canal configuré), sans destinataire ni secret. Pour ne plus recevoir d’alertes, désactiver le canal dans **Notifications** ; le choix par machine et par canal arrive avec MVP-08.3.
 
+L’écran **Alertes** (menu latéral et barre mobile) rassemble ces alertes pour chaque compte, avec un badge des non lues : seulement les machines que le compte voit, l’issue réelle de l’envoi (ntfy, e-mail, refusé, aucun canal) et un lien vers la machine. Les alertes sont enregistrées même sans canal configuré. **Tout marquer comme lu** ne concerne que son propre compte. L’historique est conservé dans `alerts/` du dossier de données (inclus dans les sauvegardes, environ 1 Mio par fichier, deux fichiers).
+
 [Dépôt APT ntfy](https://docs.ntfy.sh/install/) · [Accès aux sujets ntfy](https://docs.ntfy.sh/config/#access-control)
 
 ## Caméra Bambu Lab P2S

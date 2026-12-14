@@ -18,3 +18,7 @@
 .update-dialog{max-width:min(520px,calc(100vw - 32px));border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--text);padding:20px}.update-dialog::backdrop{background:#0008}.update-command{padding:8px 12px;border-radius:8px;background:var(--raised);font-size:15px}
 @media (max-width:900px){.role-badge{display:none}}
 .menu-version{display:none}@media (max-width:900px){.menu-version{display:block}}
+/* Centre de notifications (MVP-08.2) : badge de non lues et liste des alertes. */
+.nav-count{margin-left:auto;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px;font-weight:700;text-align:center;line-height:18px}
+.alert-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.alert-item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;background:var(--card)}.alert-item.unread{border-left-color:var(--accent)}.alert-item[data-kind=job-error],.alert-item[data-kind=machine-offline]{border-left-color:var(--amber)}.alert-item:not(.unread){opacity:.8}.alert-main{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.alert-main small{color:var(--dim)}.alert-file{font-size:13px}.alert-issue{font-size:12px;color:var(--dim)}
+@media (max-width:600px){.alert-item{flex-direction:column;align-items:stretch}}

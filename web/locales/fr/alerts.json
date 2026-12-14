@@ -1,0 +1,25 @@
+{
+  "title": "Alertes",
+  "description": "Alertes automatiques des machines que vous voyez : fin de fabrication, erreur, déconnexion et retour en ligne. L’envoi par ntfy ou e-mail se règle dans Notifications.",
+  "markRead": "Tout marquer comme lu",
+  "markFailed": "Impossible de marquer les alertes comme lues. Réessayez.",
+  "loading": "Chargement des alertes…",
+  "failed": "Alertes indisponibles. Réessayez dans un instant.",
+  "empty": "Aucune alerte pour le moment.",
+  "unread": "Non lue :",
+  "open": "Ouvrir la machine",
+  "kind": {
+    "job-finished": "{name} : fabrication terminée",
+    "job-error": "{name} : erreur",
+    "machine-offline": "{name} : hors ligne",
+    "machine-online": "{name} : de nouveau en ligne"
+  },
+  "delivery": {
+    "sent": "envoyée par {channels}",
+    "failed": "envoi refusé par ntfy et l’e-mail",
+    "unrouted": "non envoyée : aucun canal configuré"
+  },
+  "channel": {
+    "smtp": "e-mail"
+  }
+}

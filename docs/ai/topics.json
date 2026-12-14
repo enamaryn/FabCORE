@@ -566,10 +566,18 @@
   {
     "id": "docker-compose",
     "title": "Installation Docker Compose et PostgreSQL",
-    "files": ["compose.yaml", "Dockerfile", "deploy/init-db.sh"],
+    "files": [
+      "compose.yaml",
+      "Dockerfile",
+      "deploy/init-db.sh"
+    ],
     "symbols": [],
-    "tests": ["scripts/test-compose.sh"],
-    "docs": ["docs/DOCKER.md"]
+    "tests": [
+      "scripts/test-compose.sh"
+    ],
+    "docs": [
+      "docs/DOCKER.md"
+    ]
   },
   {
     "id": "admin-cli",
@@ -984,21 +992,31 @@
   },
   {
     "id": "alerts",
-    "title": "Alertes automatiques (MVP-08.1) : fin, erreur, hors ligne, retour en ligne",
+    "title": "Alertes automatiques et centre de notifications (MVP-08.1, 08.2)",
     "files": [
       "src/application/alerts.ts",
       "poc/server.mjs",
       "poc/notifications.mjs",
-      "src/application/notifications.ts"
+      "src/application/notifications.ts",
+      "src/application/alert-feed.ts",
+      "src/http/routes/alerts.ts",
+      "web/src/components/alerts/AlertsPage.tsx",
+      "web/src/events.ts"
     ],
     "symbols": [
       "createAlertMonitor",
       "alertMessage",
-      "sendNotification"
+      "sendNotification",
+      "createAlertFeed",
+      "alertRoutes",
+      "AlertsPage",
+      "subscribeFleet"
     ],
     "tests": [
       "src/application/alerts.test.ts",
-      "poc/alerts-http.test.mjs"
+      "poc/alerts-http.test.mjs",
+      "src/application/alert-feed.test.ts",
+      "web/test/alerts.test.ts"
     ],
     "docs": [
       "poc/README.md",

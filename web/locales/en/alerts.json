@@ -1,0 +1,25 @@
+{
+  "title": "Alerts",
+  "description": "Automatic alerts for the machines you can see: job finished, error, disconnection and back online. Delivery by ntfy or email is set in Notifications.",
+  "markRead": "Mark all as read",
+  "markFailed": "Could not mark alerts as read. Try again.",
+  "loading": "Loading alerts…",
+  "failed": "Alerts unavailable. Try again in a moment.",
+  "empty": "No alerts yet.",
+  "unread": "Unread:",
+  "open": "Open machine",
+  "kind": {
+    "job-finished": "{name}: job finished",
+    "job-error": "{name}: error",
+    "machine-offline": "{name}: offline",
+    "machine-online": "{name}: back online"
+  },
+  "delivery": {
+    "sent": "sent by {channels}",
+    "failed": "rejected by ntfy and email",
+    "unrouted": "not sent: no channel configured"
+  },
+  "channel": {
+    "smtp": "email"
+  }
+}

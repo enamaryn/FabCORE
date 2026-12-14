@@ -42,6 +42,7 @@ import { createEventHub } from '../src/application/events.ts';
 import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
 import { createAlertMonitor } from '../src/application/alerts.ts';
+import { createAlertFeed } from '../src/application/alert-feed.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
@@ -1121,7 +1122,15 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Version installée et mise à jour disponible (cache 10 min) ; `versionFetch` remplaçable par les tests.
   const versionService = createVersionService({ root: fileURLToPath(new URL('..', import.meta.url)), ...(versionFetch ? { fetcher: versionFetch } : {}) });
   const fleetWatcher = createFleetWatcher({ hub: events, machines: () => store.state.machines, read: telemetryOf });
+  // Centre de notifications (MVP-08.2) : historique des alertes, marque « lu » par compte, signal SSE.
+  const alertFeed = createAlertFeed({ directory });
   // Alertes automatiques (MVP-08.1) : boucle permanente, navigateur fermé compris ; canaux ntfy/SMTP configurés.
+  // Une alerte n'est montrée qu'aux comptes qui voient sa machine ; une machine supprimée reste visible des administrateurs.
+  const alertsFor = (viewer) => {
+    const entry = sessions.get(viewer.session);
+    const visible = machineId => roleOf(entry) === 'admin' || (roleOf(entry) !== null && store.state.machines.some(machine => machine.id === machineId) && canSee(actorOf(entry), store.state, machineId));
+    return alertFeed.list(viewer.username, visible);
+  };
   const alerts = createAlertMonitor({
     machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
     read: telemetryOf,
@@ -1137,7 +1146,12 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const [ntfy, smtp] = await Promise.all([channel('ntfy', useNtfy), channel('smtp', useSmtp)]);
       return { ntfy, smtp };
     },
-    record: (code, alert) => diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind }),
+    record: (code, alert, delivery) => {
+      diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind });
+      const channels = delivery ? ['ntfy', 'smtp'].filter(channel => delivery[channel]) : [];
+      alertFeed.record(alert, code === 'alert-sent' ? 'sent' : code === 'alert-failed' ? 'failed' : 'unrouted', channels);
+      events.publish('alert.created', { machineId: alert.machineId });
+    },
   });
   async function listFleet(activeSession) {
     const entry = sessions.get(activeSession);
@@ -1261,6 +1275,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       commands: username => commandsOf(store.state, username) },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     audit: { read: query => audit.read(query) },
+    alerts: {
+      list: viewer => alertsFor(viewer),
+      markRead: (viewer, upTo) => { alertFeed.markRead(viewer.username, upTo); return alertsFor(viewer); },
+    },
     health: { storage: async () => { await store.check?.(); }, uptimeSeconds: () => process.uptime() },
     fleet: { list: viewer => listFleet(viewer.session) },
     machines: {

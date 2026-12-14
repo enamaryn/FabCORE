@@ -18,7 +18,8 @@ export const DomainEvent = Type.Union([
   envelope('command.result', CommandResult),
   /** Parc modifié (ajout, édition, suppression, bobine manuelle) : `machineId` concerné, `null` si plusieurs. */
   envelope('fleet.changed', Type.Object({ machineId: Type.Union([Type.String({ format: 'uuid' }), Type.Null()]) }, { additionalProperties: false })),
-  /** Le client doit recharger l'état complet : identifiant de reprise trop ancien ou serveur redémarré. */
+  /** Nouvelle alerte automatique (MVP-08.2) : le centre de notifications relit `GET /api/alerts`. */
+  envelope('alert.created', Type.Object({ machineId: Type.String({ format: 'uuid' }) }, { additionalProperties: false })),
   envelope('projects.changed', Type.Object({}, { additionalProperties: false })),
   envelope('resync', Type.Object({}, { additionalProperties: false })),
 ]);

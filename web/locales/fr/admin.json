@@ -48,6 +48,7 @@
       "failed": "Échoué"
     },
     "actions": {
+      "alerts-read": "Alertes marquées comme lues",
       "login": "Connexion par mot de passe",
       "logout": "Déconnexion",
       "setup": "Création de l’administrateur",
