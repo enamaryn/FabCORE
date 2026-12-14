@@ -10,7 +10,24 @@ import type { Telemetry } from './telemetry.ts';
  * intervalle de relecture en millisecondes (`interval`, `null` = valeur par défaut du serveur)
  * et vérification d'identité avant enregistrement (`verify`).
  */
+export const ConnectorProfile = Type.Object({
+  manufacturer: Type.String({ minLength: 1, maxLength: 80 }),
+  protocol: Type.String({ minLength: 1, maxLength: 120 }),
+  authentication: Type.String({ minLength: 1, maxLength: 100 }),
+  discovery: Type.Union([Type.Literal('lan'), Type.Literal('manual')]),
+  // Le lancement d’un fichier et celui d’un projet déjà préparé sont deux chemins distincts.
+  fileStart: Type.Boolean(),
+  limitations: Type.Array(Type.String({ minLength: 1, maxLength: 240 })),
+  maturity: Type.Union([Type.Literal('experimental'), Type.Literal('partial'), Type.Literal('validated'), Type.Literal('unsupported')]),
+  validatedFirmware: Type.Array(Type.String({ minLength: 1, maxLength: 100 }), { uniqueItems: true }),
+}, { additionalProperties: false });
+export type ConnectorProfile = Type.Static<typeof ConnectorProfile>;
+
 export const ConnectorManifest = Type.Object({
+  version: Type.Literal(1),
+  profile: ConnectorProfile,
+  state: Type.Literal('read'),
+  events: Type.Literal('machine.telemetry'),
   id: ConnectorId,
   model: Type.String({ minLength: 1, maxLength: 120 }),
   form: Type.String({ pattern: '^[a-z][a-z0-9-]*$', maxLength: 40 }),

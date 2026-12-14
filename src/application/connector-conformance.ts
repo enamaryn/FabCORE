@@ -45,6 +45,29 @@ const at = new Date('2026-12-13T10:00:00.000Z');
 const commandId = '0f1e2d3c-4b5a-4968-8776-655443322110';
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 
+/** Vérification structurelle commune, sans appel au transport. */
+export function assertConnectorMethods(manifest: ConnectorManifest, loaded: unknown) {
+  assert.ok(loaded && typeof loaded === 'object', manifest.id);
+  const methods = loaded as Record<string, unknown>;
+  const { capabilities: caps, profile } = manifest;
+  const check = (name: string, expected: boolean) => {
+    const [group = '', key] = name.split('.');
+    const method = key ? (methods[group] as Record<string, unknown> | undefined)?.[key] : methods[group];
+    assert.equal(typeof method === 'function', expected, `${manifest.id} · ${name}`);
+  };
+  check('read', true);
+  check('probe', true);
+  check('command', caps.commandActions.some(action => action !== 'emergencyStop'));
+  check('emergencyStop', caps.commandActions.includes('emergencyStop'));
+  check('gcode', caps.terminal);
+  check('camera', caps.camera);
+  check('control.read', caps.controls);
+  check('control.execute', caps.controls);
+  for (const op of ['list', 'download', 'upload']) check(`files.${op}`, caps.files);
+  check('files.start', profile.fileStart);
+  if (caps.projects) check('files.downloadOriginal', true);
+}
+
 /** Enregistre les tests de conformité de `subject` dans le fichier de test appelant. */
 export function connectorConformance(subject: ConformanceSubject): void {
   const { kind, definition, machines: [first, second] } = subject;
@@ -66,20 +89,9 @@ export function connectorConformance(subject: ConformanceSubject): void {
 
   describe(`conformité du connecteur ${kind}`, () => {
     test('le manifeste est valide et reflète les méthodes réellement fournies', async () => {
-      assert.equal(manifest.capabilities.commands, manifest.capabilities.commandActions.length > 0, 'commands ⇔ au moins une action déclarée');
       const { legacy } = open();
-      const loaded = await legacy.get(kind) as unknown as Record<string, unknown> | null;
-      assert.ok(loaded, 'le connecteur se charge');
-      assert.equal(typeof loaded.read, 'function', 'read est obligatoire');
-      assert.equal(typeof loaded.probe, 'function', 'probe est obligatoire');
-      const present = (key: string) => typeof loaded[key] === 'function' || (typeof loaded[key] === 'object' && loaded[key] !== null);
-      const { capabilities } = manifest;
-      assert.equal(present('command'), capabilities.commands, 'command ⇔ capacité commands');
-      assert.equal(present('emergencyStop'), capabilities.commandActions.includes('emergencyStop'), 'emergencyStop ⇔ action déclarée');
-      if (capabilities.files) assert.ok(present('files'), 'files déclaré sans implémentation');
-      if (capabilities.terminal) assert.ok(present('gcode'), 'terminal déclaré sans gcode');
-      if (capabilities.camera) assert.ok(present('camera'), 'caméra déclarée sans implémentation');
-      legacy.close();
+      try { assertConnectorMethods(manifest, await legacy.get(kind)); }
+      finally { legacy.close(); }
     });
 
     test('la saisie est validée côté serveur', () => {

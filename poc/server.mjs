@@ -20,7 +20,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { discoveryNetworks, reconcileDiscovery, scanNetwork } from './discovery.mjs';
+import { connectorManifests } from '../src/application/connectors.ts';
 import { catalogEntry, connectorCatalog, connectorDefinition, createConnectorRegistry } from './connectors.mjs';
+// Valider les déclarations sans ouvrir de session machine.
+const manifests = connectorManifests();
 // Machines Bambu Cloud d'avant le 14 décembre 2026 (connexion cloud retirée) : listées hors ligne, sans aucune capacité, à reconfigurer en LAN.
 const removedCloud = catalogEntry({ model: 'Bambu Lab · Cloud (retiré, à reconfigurer en LAN)', form: 'removed', temperatures: false, printJob: false });
 import { createMachineLogs } from './machine-logs.mjs';
@@ -682,7 +685,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const fileRoute = path.match(/^\/api\/machines\/([a-f0-9-]{36})\/(files|file|print|transfer)(?:\?(.*))?$/);
     const [, id, route, query = ''] = fileRoute;
     const machine = store.state.machines.find(entry => entry.id === id);
-    if (!machine || !connectorDefinition(machine.kind ?? 'klipper')?.files || !sees(viewer, machine)) return error(res, 404, 'missing');
+    const definition = machine && connectorDefinition(machine.kind ?? 'klipper');
+    if (!definition?.files || (route === 'print' && !definition.profile.fileStart) || !sees(viewer, machine)) return error(res, 404, 'missing');
     const files = (await connectors.get(machine.kind ?? 'klipper')).files;
     const validPath = machine.kind === 'longer-ray5' ? ray5Path : connectorDefinition(machine.kind ?? 'klipper').projects ? productionPath : filePath;
     const params = new URLSearchParams(query);
@@ -1267,7 +1271,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       write: (action, data, { viewer, signal, stillSignedIn }) => machineAdmin.write(action, data, { viewer: sessions.get(viewer.session), signal, stillSignedIn }),
       spool: (id, data) => metadata.setManualSpool(id, data),
       networks: () => machineAdmin.networks(),
-      catalog: () => ({ connectors: Object.entries(connectorCatalog).map(([kind, entry]) => ({ kind, model: entry.model, form: entry.form, port: entry.port ?? null, required: entry.required === true })) }),
+      catalog: () => ({ connectors: manifests.map(({ id: kind, model, form, port, credentialsRequired: required }) => ({ kind, model, form, port, required })) }),
       discover: (data, signal) => machineAdmin.discover(data, signal)
     },
     notifications: notificationService,
