@@ -227,10 +227,35 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
     },
-    async users(signal?: AbortSignal): Promise<UserAccess[]> {
+    async users(signal?: AbortSignal): Promise<{ users: UserAccess[]; invitations: PendingInvitation[] }> {
       const value = await request('users', undefined, signal);
       if (!value || typeof value !== 'object' || !('users' in value) || !Array.isArray(value.users) || !value.users.every(userAccess)) throw new ApiError('response', 502);
-      return value.users as UserAccess[];
+      const invitations = 'invitations' in value && Array.isArray(value.invitations) ? value.invitations.filter(pendingInvitation) : [];
+      return { users: value.users as UserAccess[], invitations };
+    },
+    // MVP-04.4 · invitations, réinitialisation, désactivation.
+    async invite(data: { username: string; email: string; role: 'observer' | 'operator' } & Partial<Grants>): Promise<IssuedLink> {
+      const value = await request('invitations', { ...data });
+      if (!issuedLink(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async resetLink(username: string): Promise<IssuedLink> {
+      const value = await request('invitations/reset', { username });
+      if (!issuedLink(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async cancelInvitation(username: string): Promise<void> { await request('invitations/cancel', { username }); },
+    async setDisabled(username: string, disabled: boolean): Promise<void> { await request('users/disabled', { username, disabled }); },
+    async removeTotp(username: string): Promise<void> { await request('users/totp-reset', { username }); },
+    async checkInvitation(token: string): Promise<{ username: string; kind: 'invite' | 'reset' }> {
+      const value = await request('invitations/check', { token });
+      if (!ticket(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async acceptInvitation(token: string, password: string): Promise<{ username: string; kind: 'invite' | 'reset' }> {
+      const value = await request('invitations/accept', { token, password });
+      if (!ticket(value)) throw new ApiError('response', 502);
+      return value;
     },
     async setAccess(username: string, role: 'observer' | 'operator', grants: Grants): Promise<UserAccess> {
       const value = await request('users/access', { username, role, ...grants });
@@ -316,7 +341,25 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
 /** MVP-04.1 : compte local (rôle modifiable) ou identifiant Pocket ID (rôle donné par son groupe, `role: null`).
  * MVP-04.2 : groupes de machines et types de commande attribués. */
 export interface Grants { machines: string[]; groups: string[]; commands: CommandKind[] }
-export interface UserAccess extends Grants { username: string; role: 'observer' | 'operator' | null; local: boolean }
+export interface UserAccess extends Grants { username: string; role: 'observer' | 'operator' | null; local: boolean; email?: string; disabled: boolean; totp: boolean }
+/** MVP-04.4 */
+export interface PendingInvitation { username: string; email?: string; kind: 'invite' | 'reset'; role?: 'observer' | 'operator'; expires: number }
+export interface IssuedLink { username: string; expires: number; link: string; emailed: boolean }
+function pendingInvitation(value: unknown): value is PendingInvitation {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.username === 'string' && (item.kind === 'invite' || item.kind === 'reset') && typeof item.expires === 'number';
+}
+function issuedLink(value: unknown): value is IssuedLink {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.username === 'string' && typeof item.link === 'string' && /^https?:\/\//.test(item.link) && typeof item.emailed === 'boolean' && typeof item.expires === 'number';
+}
+function ticket(value: unknown): value is { username: string; kind: 'invite' | 'reset' } {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.username === 'string' && (item.kind === 'invite' || item.kind === 'reset');
+}
 export interface MachineGroup { id: string; name: string; machines: string[] }
 const strings = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string');
 function machineGroup(value: unknown): value is MachineGroup {
@@ -328,7 +371,7 @@ function userAccess(value: unknown): value is UserAccess {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
   return typeof item.username === 'string' && (item.role === null || item.role === 'observer' || item.role === 'operator') && typeof item.local === 'boolean' &&
-    strings(item.machines) && strings(item.groups) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
+    typeof item.disabled === 'boolean' && strings(item.machines) && strings(item.groups) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
 }
 
 /** MVP-04.3 · assistant Pocket ID. */

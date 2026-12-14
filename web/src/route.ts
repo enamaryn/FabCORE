@@ -19,3 +19,9 @@ export function parseRoute(hash: string): Route | null {
   try { path = decodeURIComponent(viewer[2]!); } catch { return null; }
   return safeFilePath(path) ? { kind: 'viewer', id: viewer[1]!, source: { kind: 'machine', path, follow: Boolean(viewer[3]) } } : null;
 }
+
+/** MVP-04.4 : jeton d’un lien d’invitation (#invite=…) ou de réinitialisation (#reset=…), ou `null`. */
+export function invitationToken(hash: string): string | null {
+  const match = /^#(?:invite|reset)=([\w-]{32})$/.exec(hash);
+  return match ? match[1]! : null;
+}

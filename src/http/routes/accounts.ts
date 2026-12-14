@@ -21,6 +21,17 @@ export const UserAccess = Type.Object({
   machines: Type.Array(Type.String(), { description: 'Machines attribuées une à une (opérateur).' }),
   groups: Type.Array(Type.String(), { description: 'Groupes de machines attribués (MVP-04.2).' }),
   commands: Type.Array(CommandKind, { description: 'Types de commande permis (MVP-04.2) ; l’arrêt d’urgence reste toujours permis.' }),
+  email: Type.Optional(Type.String({ description: 'Adresse donnée à l’invitation (MVP-04.4).' })),
+  disabled: Type.Boolean({ description: 'Compte désactivé : connexion refusée, sessions coupées (MVP-04.4).' }),
+  totp: Type.Boolean({ description: '2FA personnel actif.' }),
+}, { additionalProperties: false });
+export const PendingInvitation = Type.Object({
+  username: Type.String(), email: Type.Optional(Type.String()), kind: Type.Union([Type.Literal('invite'), Type.Literal('reset')]),
+  role: Type.Optional(Type.Union([Type.Literal('observer'), Type.Literal('operator')])), expires: Type.Number(),
+}, { additionalProperties: false });
+export const IssuedLink = Type.Object({
+  username: Type.String(), expires: Type.Number(), link: Type.String({ description: 'Lien à usage unique, affiché une seule fois.' }),
+  emailed: Type.Boolean({ description: 'Envoyé par e-mail (SMTP configuré et adresse connue).' }),
 }, { additionalProperties: false });
 export const MachineGroup = Type.Object({ id: Type.String(), name: Type.String(), machines: Type.Array(Type.String()) }, { additionalProperties: false });
 
@@ -36,7 +47,14 @@ export interface AccountDependencies {
   login(data: Body, activeSession: string | null): Promise<Granted>;
   logout(activeSession: string | null): { body: Type.Static<typeof SignedOut>; cookie: string };
   addObserver(data: Body): Promise<Type.Static<typeof Observer>>;
-  users(): { users: Type.Static<typeof UserAccess>[] };
+  users(): { users: Type.Static<typeof UserAccess>[]; invitations: Type.Static<typeof PendingInvitation>[] };
+  invite(data: Body): Promise<Type.Static<typeof IssuedLink>>;
+  resetLink(data: Body): Promise<Type.Static<typeof IssuedLink>>;
+  cancelInvitation(data: Body): Promise<{ cancelled: true }>;
+  inspectInvitation(data: Body): { username: string; kind: 'invite' | 'reset' };
+  acceptInvitation(data: Body): Promise<{ username: string; kind: 'invite' | 'reset' }>;
+  setDisabled(data: Body): Promise<{ username: string; disabled: boolean }>;
+  removeTotp(data: Body): Promise<{ username: string; removed: true }>;
   setAccess(data: Body): Promise<Type.Static<typeof UserAccess>>;
   groups(): { groups: Type.Static<typeof MachineGroup>[] };
   saveGroup(data: Body): Promise<Type.Static<typeof MachineGroup>>;
@@ -109,13 +127,45 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
   // MVP-04.1 · rôles et machines attribuées ; administrateur seulement.
   app.get('/api/users', {
     schema: { summary: 'Comptes locaux et identifiants Pocket ID avec machines attribuées', tags: ['administration'], security: [{ session: [] }],
-      response: { 200: Type.Object({ users: Type.Array(UserAccess) }), ...errorResponses(401, 403, 421) } },
+      response: { 200: Type.Object({ users: Type.Array(UserAccess), invitations: Type.Array(PendingInvitation) }), ...errorResponses(401, 403, 421) } },
   }, async request => { guards.admin(request); return dependencies.users(); });
   app.post<{ Body: Body }>('/api/users/access', {
     onRequest: async request => { guards.json(request); guards.admin(request); },
     schema: { summary: 'Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur', tags: ['administration'], security: [{ session: [] }], ...body,
       response: { 200: UserAccess, ...errorResponses(400, 401, 403, 415, 421, 503) } },
   }, async request => dependencies.setAccess(request.body));
+  // MVP-04.4 · invitations, réinitialisation, désactivation. Jeton à usage unique, conservé par son empreinte.
+  const admin = { onRequest: async (request: Parameters<typeof guards.json>[0]) => { guards.json(request); guards.admin(request); } };
+  const Ticket = Type.Object({ username: Type.String(), kind: Type.Union([Type.Literal('invite'), Type.Literal('reset')]) });
+  app.post<{ Body: Body }>('/api/invitations', {
+    ...admin, schema: { summary: 'Inviter un observateur ou un opérateur (lien 72 h, envoyé par e-mail si SMTP est configuré)', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 201: IssuedLink, ...errorResponses(400, 401, 403, 409, 415, 421, 503) } },
+  }, async (request, reply) => reply.code(201).send(await dependencies.invite(request.body)));
+  app.post<{ Body: Body }>('/api/invitations/reset', {
+    ...admin, schema: { summary: 'Lien de réinitialisation du mot de passe d’un compte local (24 h)', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 201: IssuedLink, ...errorResponses(400, 401, 403, 404, 415, 421, 503) } },
+  }, async (request, reply) => reply.code(201).send(await dependencies.resetLink(request.body)));
+  app.post<{ Body: Body }>('/api/invitations/cancel', {
+    ...admin, schema: { summary: 'Annuler une invitation ou un lien en attente', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Object({ cancelled: Type.Literal(true) }), ...errorResponses(401, 403, 404, 415, 421, 503) } },
+  }, async request => dependencies.cancelInvitation(request.body));
+  app.post<{ Body: Body }>('/api/invitations/check', {
+    onRequest: async request => { guards.json(request); guards.rate('invitation'); },
+    schema: { summary: 'Lire un lien d’invitation ou de réinitialisation (public)', tags: ['session'], ...body, response: { 200: Ticket, ...errorResponses(403, 410, 415, 421, 429) } },
+  }, async request => dependencies.inspectInvitation(request.body));
+  app.post<{ Body: Body }>('/api/invitations/accept', {
+    onRequest: async request => { guards.json(request); guards.rate('invitation'); },
+    schema: { summary: 'Choisir son mot de passe depuis un lien (public) ; aucune session ouverte', tags: ['session'], ...body,
+      response: { 200: Ticket, ...errorResponses(400, 403, 409, 410, 415, 421, 429, 503) } },
+  }, async request => dependencies.acceptInvitation(request.body));
+  app.post<{ Body: Body }>('/api/users/disabled', {
+    ...admin, schema: { summary: 'Désactiver ou réactiver un compte (local ou Pocket ID)', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Object({ username: Type.String(), disabled: Type.Boolean() }), ...errorResponses(400, 401, 403, 415, 421, 503) } },
+  }, async request => dependencies.setDisabled(request.body));
+  app.post<{ Body: Body }>('/api/users/totp-reset', {
+    ...admin, schema: { summary: 'Retirer le 2FA personnel d’un compte local', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: Type.Object({ username: Type.String(), removed: Type.Literal(true) }), ...errorResponses(400, 401, 403, 404, 415, 421, 503) } },
+  }, async request => dependencies.removeTotp(request.body));
   // MVP-04.2 · groupes de machines attribuables aux opérateurs ; administrateur seulement.
   app.get('/api/machine-groups', {
     schema: { summary: 'Groupes de machines', tags: ['administration'], security: [{ session: [] }],
