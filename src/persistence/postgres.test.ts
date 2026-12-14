@@ -44,6 +44,14 @@ test('nouvelle installation : schéma migré, état vide, sauvegardes durables e
   assert.deepEqual(reopened.state, { ...state, machines: state.machines.slice(1) });
 });
 
+test('base migrée par une version plus récente : démarrage refusé avec un code explicite (MVP-03.4)', { skip }, async t => {
+  const { url, directory, admin, schema } = await isolated(t);
+  const store = await openPostgresStore({ url, directory });
+  await store.close();
+  await admin.query(`insert into ${schema}.kysely_migration (name, timestamp) values ('9999-futur', now()::text)`);
+  await assert.rejects(openPostgresStore({ url, directory }), /^Error: database-newer-than-code:9999-futur$/);
+});
+
 test('sauvegardes rapprochées regroupées dans l’ordre ; contrainte refusée : état et lot annulés, aucun faux succès', { skip }, async t => {
   const { url, directory } = await isolated(t);
   const store = await openPostgresStore({ url, directory });

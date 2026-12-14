@@ -15,7 +15,9 @@ usage() {
   cat <<'EOF'
 Usage : fabcore <commande> [options]
 
-  update [--check] [--no-backup]  Met FabCore à jour depuis GitHub main, après une sauvegarde automatique
+  update [--check] [--no-backup]  Met FabCore à jour depuis GitHub main, après une sauvegarde automatique ;
+                                  retour automatique si la nouvelle version ne répond pas
+  rollback [--check] [--yes]      Revient à la version d'avant la dernière mise à jour, avec sa sauvegarde
   backup                          Sauvegarde données, clés et base PostgreSQL dans une archive horodatée
   backups                         Liste les sauvegardes
   restore <archive> [--check] [--yes]
@@ -253,8 +255,16 @@ cmd_status() {
   printf 'Dernière sauvegarde : %s\n' "${last:-aucune}"
 }
 
+# Adresse et hôte que la nouvelle version doit servir après redémarrage (contrôle de update.sh).
+export_health() {
+  FABCORE_HEALTH_URL="http://$(listen_address)/api/session"
+  FABCORE_HEALTH_HOST=$(public_host)
+  FABCORE_SERVICE=$service
+  export FABCORE_HEALTH_URL FABCORE_HEALTH_HOST FABCORE_SERVICE
+}
+
 cmd_update() {
-  local check=false backup=true
+  local check=false backup=true output archive=''
   for argument in "$@"; do
     case $argument in
       --check) check=true ;;
@@ -264,10 +274,42 @@ cmd_update() {
   done
   if "$check"; then exec bash scripts/update.sh --check; fi
   if "$backup"; then
-    if [[ -d $data ]]; then backup_step avant-mise-a-jour || fail 'sauvegarde impossible : mise à jour annulée (--no-backup pour passer outre).'
+    if [[ -d $data ]]; then
+      output=$(backup_step avant-mise-a-jour) || fail 'sauvegarde impossible : mise à jour annulée (--no-backup pour passer outre).'
+      printf '%s\n' "$output"
+      archive=$(printf '%s\n' "$output" | sed -n 's/^Sauvegarde ([a-z]*) : //p' | tail -n 1)
+      [[ -f $archive ]] || fail 'sauvegarde introuvable : mise à jour annulée.'
     else echo 'Aucune donnée à sauvegarder.'; fi
   fi
-  exec bash scripts/update.sh
+  export_health
+  FABCORE_UPDATE_BACKUP=$archive exec bash scripts/update.sh
+}
+
+# MVP-03.4 · retour à la version d'avant la dernière mise à jour, données comprises (sauvegarde prise par update).
+cmd_rollback() {
+  local check=false yes=false record previous target archive
+  for argument in "$@"; do
+    case $argument in
+      --check) check=true ;;
+      --yes) yes=true ;;
+      *) fail "option inconnue : $argument" ;;
+    esac
+  done
+  record="$(git rev-parse --absolute-git-dir)/fabcore-last-update"
+  [[ -r $record ]] || fail 'aucune mise à jour enregistrée : rien à annuler (fabcore restore pour une sauvegarde).'
+  previous=$(sed -n 's/^previous=//p' "$record"); target=$(sed -n 's/^target=//p' "$record"); archive=$(sed -n 's/^backup=//p' "$record")
+  printf 'Version installée : %s\nVersion précédente : %s\nSauvegarde remise en place : %s\n' \
+    "$(git rev-parse HEAD)" "$previous" "${archive:-aucune (mise à jour avec --no-backup)}"
+  [[ $(git rev-parse HEAD) == "$target" ]] || fail 'la version installée n’est plus celle de la dernière mise à jour : retour arrière refusé.'
+  if "$check"; then echo 'Aucune modification.'; return 0; fi
+  if ! "$yes"; then
+    [[ -t 0 ]] || fail 'confirmation requise : relancer avec --yes.'
+    printf 'Les données modifiées depuis la mise à jour seront remplacées (copie gardée avant). Tapez REVENIR : '
+    local answer; read -r answer
+    [[ $answer == REVENIR ]] || fail 'retour arrière annulé.'
+  fi
+  export_health
+  exec bash scripts/update.sh --rollback
 }
 
 # Tout-en-un (ADR 0007) : PostgreSQL ≥ 16 local, rôle et base `fabcore`, configuration 0600, import de state.json
@@ -364,12 +406,15 @@ listen_address() {
 }
 # GET /api/session en local, avec l'hôte public attendu par le serveur (sinon 421 derrière un reverse proxy).
 # Affiche le corps ; échoue si FabCore ne répond pas en 200.
-local_session() {
+public_host() {
   local origin host
   origin=$(config FABCORE_ORIGIN)
   host=${origin#*://}; host=${host%%/*}
   [[ -n $origin ]] || host=127.0.0.1:$(port)
-  curl -fsS --max-time "${1:-5}" -H "Host: $host" "http://$(listen_address)/api/session" 2>/dev/null
+  printf '%s' "$host"
+}
+local_session() {
+  curl -fsS --max-time "${1:-5}" -H "Host: $(public_host)" "http://$(listen_address)/api/session" 2>/dev/null
 }
 
 # MVP-03.2 · le service relit le jeton renouvelé : il doit tourner, sinon son prochain démarrage en émet un autre.
@@ -495,6 +540,7 @@ command=${1:-help}
 shift || true
 case $command in
   update) cmd_update "$@" ;;
+  rollback) cmd_rollback "$@" ;;
   backup)
     if (( $# == 2 )) && [[ $1 == --label && $2 =~ ^[a-z-]{1,32}$ ]]; then cmd_backup "$2"
     elif (( $# == 0 )); then cmd_backup

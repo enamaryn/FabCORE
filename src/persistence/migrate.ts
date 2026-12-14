@@ -19,6 +19,9 @@ export async function migrate(db: Kysely<any>): Promise<void> {
     outcome = await migrator.migrateToLatest();
   }
   const { error, results } = outcome;
+  // Base migrée par une version plus récente (retour arrière du code sans sa sauvegarde) : démarrage refusé.
+  const newer = newerMigration(error);
+  if (newer) throw new Error(`database-newer-than-code:${newer}`, { cause: error });
   if (error) {
     const failed = results?.find(result => result.status === 'Error')?.migrationName;
     throw new Error(`database-migration${failed ? ':' + failed : ''}`, { cause: error });
@@ -29,4 +32,10 @@ export const droppedSchema = (error: unknown, current: string) => {
   if (!error || typeof error !== 'object' || (error as { code?: unknown }).code !== '3F000') return false;
   const message = String((error as { message?: unknown }).message ?? '');
   return !message.includes(`"${current}"`);
+};
+
+// Migration déjà appliquée en base mais absente de ce code (message du migrateur Kysely).
+export const newerMigration = (error: unknown): string | null => {
+  const message = error instanceof Error ? error.message : '';
+  return /^corrupted migrations: previously executed migration (\S+) is missing$/.exec(message)?.[1] ?? null;
 };

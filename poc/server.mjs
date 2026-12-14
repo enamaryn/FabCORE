@@ -1188,8 +1188,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const { openPostgresStore } = await import('../src/persistence/postgres-store.ts');
     try { store = await openPostgresStore({ config: database, directory }); }
     catch (failure) {
-      const help = { 'database-import-required': 'base vide alors que state.json existe : lancer fabcore import (simulation), puis fabcore import --apply.', 'database-in-use': 'une autre instance FabCore utilise déjà cette base.', 'database-version': 'PostgreSQL 16 minimum requis.', 'config-ca-unreadable': 'certificat FABCORE_DATABASE_CA_FILE illisible.' };
-      console.error(`FabCore · stockage PostgreSQL indisponible : ${help[failure.message] ?? failure.message.split('\n')[0]}`);
+      const help = { 'database-import-required': 'base vide alors que state.json existe : lancer fabcore import (simulation), puis fabcore import --apply.', 'database-in-use': 'une autre instance FabCore utilise déjà cette base.', 'database-version': 'PostgreSQL 16 minimum requis.', 'config-ca-unreadable': 'certificat FABCORE_DATABASE_CA_FILE illisible.', 'database-newer-than-code': `base migrée par une version plus récente de FabCore (${failure.message.split(':')[1]}) : revenir à cette version (fabcore update) ou restaurer la sauvegarde d’avant la mise à jour (fabcore rollback, fabcore restore).` };
+      console.error(`FabCore · stockage PostgreSQL indisponible : ${help[failure.message.split(':')[0]] ?? failure.message.split('\n')[0]}`);
       process.exit(1);
     }
   }

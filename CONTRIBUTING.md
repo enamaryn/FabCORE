@@ -33,7 +33,7 @@ La CI rejoue `npm run check` sous Node 24 et 26 avec PostgreSQL 16.
 
 1. Partir de `main` à jour, sur une branche dédiée (`feat/`, `fix/`, `docs/`…). Pas de push direct sur `main`.
 2. Livrer le plus petit diff qui couvre la demande. Pas de reformatage global, de renommage en série ni de changement de dépendance sans besoin.
-3. Préserver contrats, installations et données. Les connecteurs migrent progressivement, sans réécriture.
+3. Préserver contrats, installations et données. Les connecteurs migrent progressivement, sans réécriture. Un changement de schéma PostgreSQL est une nouvelle migration dans `src/persistence/migrations/` (nom triable après la dernière, déclarée dans `migrate.ts`) ; une migration publiée n’est jamais modifiée. Les migrations vont seulement vers l’avant : le retour arrière passe par la sauvegarde prise avant la mise à jour (`fabcore rollback`).
 4. Ouvrir une PR par étape, avec trois parties : **Résultat**, **Vérifications** (commandes et résultats, tests matériels restant à faire), **Reprise** (branche, commit, première action suivante).
 5. Mettre à jour le document de suivi concerné, par exemple [MIGRATION-MVP.md](docs/MIGRATION-MVP.md) ou [MVP.md](docs/MVP.md), et la [matrice de compatibilité](docs/COMPATIBILITY.md) si une capacité change.
 
