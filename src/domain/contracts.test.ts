@@ -17,6 +17,11 @@ test('les capacités déclarées par chaque connecteur du POC respectent le cont
 test('une fiche modèle restreint les capacités sans jamais en ajouter', () => {
   const base = { camera: false, commands: true, commandActions: ['pause', 'stop'], files: true, retainedOnly: false, projects: false, externalFilament: false, terminal: false, filaments: null, temperatures: true, printJob: true, controls: false, fileFamily: 'fdm' } satisfies Capabilities;
   const result = restrictCapabilities(base, { camera: true, commandActions: ['pause', 'resume'], files: false, filaments: 'AMS' });
+  assert.deepEqual(restrictCapabilities(base, { commands: false }).commandActions, []);
+  assert.equal(restrictCapabilities(base, { commandActions: ['resume'] }).commands, false);
+  const noFiles = restrictCapabilities({ ...base, projects: true, retainedOnly: true }, { files: false });
+  assert.equal(noFiles.projects, false);
+  assert.equal(noFiles.retainedOnly, false);
   assert.equal(result.camera, false);
   assert.deepEqual(result.commandActions, ['pause']);
   assert.equal(result.files, false);

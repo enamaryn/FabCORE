@@ -10,6 +10,7 @@ import {
 
 /** Forme minimale d'une définition du POC, lue sans charger le client réseau. */
 export interface LegacyDefinition {
+  profile: ConnectorManifest['profile'];
   model: string;
   form: string;
   port?: number | '';
@@ -48,6 +49,10 @@ export function connectorManifest(kind: string): ConnectorManifest {
 export function definitionManifest(kind: string, definition: LegacyDefinition): ConnectorManifest {
   const { model, form, port, required, ...capabilities } = catalogEntry(definition as Parameters<typeof catalogEntry>[0]) as Record<string, unknown>;
   const manifest = {
+    version: 1,
+    profile: definition.profile,
+    state: 'read',
+    events: 'machine.telemetry',
     id: kind,
     model: definition.model,
     form: definition.form,
@@ -60,6 +65,11 @@ export function definitionManifest(kind: string, definition: LegacyDefinition): 
     const [first] = Value.Errors(ConnectorManifest, manifest);
     throw new Error(`connector.manifest-invalid:${kind}:${first?.instancePath ?? ''} ${first?.message ?? ''}`.trim());
   }
+  const { profile, capabilities: caps } = manifest;
+  const invalid = (field: string): never => { throw new Error(`connector.manifest-invalid:${kind}:${field}`); };
+  if (caps.commands !== (caps.commandActions.length > 0)) invalid('commands');
+  if (!caps.files && (profile.fileStart || caps.retainedOnly || caps.projects)) invalid('files');
+  if (profile.maturity === 'validated' && !profile.validatedFirmware.length) invalid('validatedFirmware');
   return manifest;
 }
 

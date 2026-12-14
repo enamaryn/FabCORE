@@ -152,6 +152,8 @@ const privateIPv4 = (host: string): boolean => {
 export const exampleDefinition = {
   model: 'Exemple · Imprimante simulée',
   form: 'example',
+  profile: { manufacturer: 'FabCore', protocol: 'sim', authentication: 'access-code', discovery: 'manual',
+    fileStart: false, maturity: 'experimental', validatedFirmware: [], limitations: ['Simulation uniquement.'] } as const,
   required: true,
   interval: 5000,
   commands: true,

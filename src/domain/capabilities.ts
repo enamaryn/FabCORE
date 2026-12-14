@@ -36,13 +36,15 @@ export type Capabilities = Type.Static<typeof Capabilities>;
 export function restrictCapabilities(base: Capabilities, restriction: Partial<Capabilities>): Capabilities {
   const flag = (key: Exclude<keyof Capabilities, 'commandActions' | 'filaments' | 'fileFamily' | 'configuration'>): boolean =>
     base[key] && (restriction[key] ?? true);
+  const actions = flag('commands') ? base.commandActions.filter(action => restriction.commandActions?.includes(action) ?? true) : [];
+  const files = flag('files');
   return {
     camera: flag('camera'),
-    commands: flag('commands'),
-    commandActions: base.commandActions.filter(action => restriction.commandActions?.includes(action) ?? true),
-    files: flag('files'),
-    retainedOnly: base.retainedOnly || (restriction.retainedOnly ?? false),
-    projects: flag('projects'),
+    commands: actions.length > 0,
+    commandActions: actions,
+    files,
+    retainedOnly: files && (base.retainedOnly || (restriction.retainedOnly ?? false)),
+    projects: files && flag('projects'),
     externalFilament: flag('externalFilament'),
     terminal: flag('terminal'),
     ...(base.configuration === undefined ? {} : { configuration: base.configuration && restriction.configuration !== false }),

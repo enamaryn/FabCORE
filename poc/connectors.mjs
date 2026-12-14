@@ -66,26 +66,42 @@ const definitions = {
     const monitor = ray5 ?? (await import('./longer-ray5.mjs')).createRay5Monitor({ diagnostics });
     monitor.files ??= (await import('./longer-ray5-files.mjs')).createRay5Files({ read: machine => monitor.read(machine), diagnostics });
     return monitor;
-  }, { live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, fileFamily: 'laser' }),
+  }, {
+    profile: { manufacturer: 'Longer', protocol: 'GRBL TCP / ESP3D', authentication: 'none', discovery: 'lan', fileStart: true,
+      maturity: 'partial', validatedFirmware: [], limitations: ['Présence opérateur requise pour le lancement.'] },
+    live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, fileFamily: 'laser'
+  }),
   klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles }) => {
     const mod = await import('./moonraker.mjs');
     const read = readPrinter ?? mod.readMoonraker;
     return { read: machine => read(machine), probe: probeStatus(machine => read(machine), ['print']), command: sendCommand ?? mod.commandMoonraker, emergencyStop: machine => mod.emergencyStopMoonraker(machine, fetchFiles),
       files: mod.createMoonrakerFiles(fetchFiles), gcode: sendGcode ?? mod.sendMoonrakerGcode,
       camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame) };
-  }, { camera: true, commands: true, commandActions: ['pause', 'resume', 'stop', 'emergencyStop'], configuration: true, files: true, terminal: true, controls: true }),
+  }, {
+    profile: { manufacturer: 'Klipper', protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'lan', fileStart: true,
+      maturity: 'partial', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
+    camera: true, commands: true, commandActions: ['pause', 'resume', 'stop', 'emergencyStop'], configuration: true, files: true, terminal: true, controls: true
+  }),
   octoprint: httpConnector('OctoPrint', 5000, true, async ({ readOcto, sendGcode, fetchFiles, sendCommand }) => {
     const mod = await import('./octoprint.mjs');
     const read = readOcto ?? mod.readOctoPrint;
     return { read, probe: probeStatus(read, ['octoprint-disconnected', 'octoprint-printer-error'], true), files: mod.createOctoPrintFiles(fetchFiles),
       gcode: sendGcode ?? mod.sendOctoPrintGcode, command: sendCommand ?? ((machine, action) => mod.commandOctoPrint(machine, action, fetchFiles)),
       camera: (machine, output, signal, frame) => declaredCamera(mod.octoPrintWebcam(machine, fetchFiles), output, signal, frame) };
-  }, { interval: 5000, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true }),
+  }, {
+    profile: { manufacturer: 'OctoPrint', protocol: 'HTTP', authentication: 'api-key', discovery: 'lan', fileStart: true,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
+    interval: 5000, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true
+  }),
   prusalink: httpConnector('PrusaLink', 80, true, async ({ readPrusa, fetchFiles }) => {
     const mod = await import('./prusalink.mjs');
     const read = readPrusa ?? mod.readPrusaLink;
     return { read, probe: probeStatus(read, ['prusalink-printer-error'], true), ...mod.createPrusaOperations(fetchFiles) };
-  }, { interval: 5000, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true }),
+  }, {
+    profile: { manufacturer: 'Prusa', protocol: 'PrusaLink HTTP', authentication: 'api-key', discovery: 'manual', fileStart: true,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['Ajout manuel, sans caméra.'] },
+    interval: 5000, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true
+  }),
   bambu: localConnector('Bambu Lab · P2S', 'bambu', (host, data, existing) => {
     const serial = value(data, 'serial', 32).toUpperCase();
     const accessCode = secret(data, existing, 'accessCode', 8);
@@ -111,7 +127,11 @@ const definitions = {
       }
     };
     return connector;
-  }, { camera: true, filaments: 'AMS', controls: true, live: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, projects: true, externalFilament: true, terminal: true }),
+  }, {
+    profile: { manufacturer: 'Bambu Lab', protocol: 'MQTT/TLS + FTPS', authentication: 'serial + access-code', discovery: 'lan', fileStart: true,
+      maturity: 'partial', validatedFirmware: [], limitations: ['P2S en mode LAN développeur.'] },
+    camera: true, filaments: 'AMS', controls: true, live: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, projects: true, externalFilament: true, terminal: true
+  }),
   elegoo: localConnector('Elegoo · Centauri Carbon 2', 'elegoo', (host, data, existing) => {
     const accessCode = secret(data, existing, 'accessCode', 64);
     if (/^[!-~]{1,64}$/.test(accessCode)) return { origin: `mqtt://${host}:1883`, serial: existing?.serial, accessCode };
@@ -135,7 +155,11 @@ const definitions = {
       },
       camera: (machine, output, signal, frame) => elegooCamera(machine, output, signal, frame, openCamera, identify)
     };
-  }, { camera: true, filaments: 'CANVAS', controls: true, interval: 7000, verify: true, commands: true, commandActions: ['pause', 'stop'], files: true, externalFilament: true }),
+  }, {
+    profile: { manufacturer: 'Elegoo', protocol: 'MQTT + HTTP', authentication: 'access-code', discovery: 'lan', fileStart: true,
+      maturity: 'partial', validatedFirmware: [], limitations: ['Pas de reprise. Disponibilité caméra selon la machine.'] },
+    camera: true, filaments: 'CANVAS', controls: true, interval: 7000, verify: true, commands: true, commandActions: ['pause', 'stop'], files: true, externalFilament: true
+  }),
   'elegoo-cc1': localConnector('Elegoo · Centauri Carbon', 'elegoo-cc1', (host, data, existing) => {
     const serial = existing?.serial ?? value(data, 'serial', 64);
     if (!serial || /^[a-zA-Z0-9_-]{6,64}$/.test(serial)) return { origin: `ws://${host}:3030`, serial: serial || undefined };
@@ -156,7 +180,11 @@ const definitions = {
       probe: async (machine, options) => identified(await read(machine, options), ['elegoo-print']),
       camera: (machine, output, signal, frame) => elegooCamera(machine, output, signal, frame, openCamera, read)
     };
-  }, { camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true }),
+  }, {
+    profile: { manufacturer: 'Elegoo', protocol: 'SDCP WebSocket + HTTP', authentication: 'none', discovery: 'lan', fileStart: true,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['Inventaire limité aux copies transférées par FabCore.'] },
+    camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true
+  }),
   'xtool-m2': localConnector('xTool · M2', 'xtool-m2', (host, _data, existing) => ({
     origin: `wss://${host}:28900`, serial: existing?.serial, fingerprint: existing?.fingerprint,
     ...(existing?.origin === `wss://${host}:28900` && existing.pairingToken ? { pairingToken: existing.pairingToken } : {})
@@ -167,7 +195,11 @@ const definitions = {
       monitor.forget(machine.id);
       return identified(await readXTool(machine, options), ['xtool-device']);
     } };
-  }, { temperatures: false, printJob: false, camera: true, live: true, verify: true, commands: true, commandActions: ['start', 'pause', 'resume', 'stop'] })
+  }, {
+    profile: { manufacturer: 'xTool', protocol: 'WebSocket TLS', authentication: 'pairing', discovery: 'lan', fileStart: false,
+      maturity: 'partial', validatedFirmware: [], limitations: ['Projet préparé uniquement, sans transfert natif.'] },
+    temperatures: false, printJob: false, camera: true, live: true, verify: true, commands: true, commandActions: ['start', 'pause', 'resume', 'stop']
+  })
 };
 
 function identified(result, tolerated) {

@@ -146,12 +146,12 @@ Fusionné ([#184](https://github.com/enamaryn/FabCORE/pull/184) à [#189](https:
 
 ## MVP-05 · Connecteurs P0 validés modèle par modèle
 
-En cours. Les connecteurs disposent de scénarios de conformité. La recette par modèle et firmware reste à consigner ([#168](https://github.com/enamaryn/FabCORE/pull/168)).
+En cours. Les huit adaptateurs du registre passent un contrôle structurel commun sans matériel. Le simulateur couvre aussi le comportement du cycle de vie. La recette par modèle et firmware reste à consigner ([#168](https://github.com/enamaryn/FabCORE/pull/168)).
 
 Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, authentification, capacités, limites et maturité (`Expérimental`, `Partiellement compatible`, `Validé`, `Non compatible`).
 
 - [x] MVP-05.1 [Matrice de compatibilité](COMPATIBILITY.md) publiée. L’enrichir à chaque recette et distinguer preuve matérielle, simulation et historique.
-- [ ] MVP-05.2 Contrat des connecteurs stabilisé (capacités : découverte, état, événements, caméras, fichiers, lancement, pause, reprise, annulation, actions).
+- [x] MVP-05.2 [Contrat interne v1](../poc/CONNECTORS.md#contrat-interne-v1) stabilisé. Manifestes vérifiés au démarrage, méthodes des adaptateurs contrôlées en test. La validation par modèle et firmware reste distincte.
 - [ ] MVP-05.3 Klipper/Moonraker : validé.
 - [ ] MVP-05.4 Bambu Lab : P2S validée, puis A1, P1, X1. Fichiers (FTPS) et lancement. Le code MIT de [print-farm-manager](https://github.com/joeltelling/print-farm-manager) peut servir de référence pour le transfert FTPS, Elegoo SDCP et PrusaLink, avec mention de copyright en cas de reprise.
 - [ ] MVP-05.5 Elegoo CC1 et CC2 : commandes et fichiers selon le protocole.

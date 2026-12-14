@@ -27,11 +27,30 @@ Utiliser des tests de réponses simulées et vérifier le parcours d’ajout dan
 
 Les commandes Bambu et CC2 utilisent la session MQTT existante, avec identifiants de transaction et sans mise en file hors connexion. La CC2 n’expose pas de reprise : elegoo-link laisse la correspondance 1023 commentée, sans implémentation utilisable. Ne pas la déclarer fonctionnelle sur cette seule base.
 
-Les fichiers Elegoo accessibles ici sont les copies des fichiers transférés avec succès par FabCore, conservées dans le dossier de données et isolées par identité machine. Le SDK ne fournit pas de liste locale complète utilisable : `retainedOnly` l’indique au navigateur. Les copies ne prouvent pas que le stockage de la machine n’a pas été modifié par un autre logiciel. Bambu utilise FTPS implicite et PrusaLink son API v1. Un `projects` Bambu accepte les `.3mf` tranchés à un seul plateau ; le visualiseur extrait le G-code sans extraire de chemins sur disque (CRC et tailles vérifiés, 128 Mo décompressés maximum). Les archives non tranchées, multi-plateaux ou BGCODE ne sont pas prises en charge. Les lancements Bambu/Elegoo nécessitent une confirmation explicite de bobine externe ; aucun mapping automatique AMS/CANVAS n’est inventé.
+La CC2 interroge son inventaire interne. Pour la CC1, les fichiers accessibles ici sont les copies des fichiers transférés avec succès par FabCore, conservées dans le dossier de données et isolées par identité machine. Le SDK CC1 ne fournit pas de liste locale complète utilisable : `retainedOnly` l’indique au navigateur. Les copies ne prouvent pas que le stockage de la machine n’a pas été modifié par un autre logiciel. Bambu utilise FTPS implicite et PrusaLink son API v1. Un `projects` Bambu accepte les `.3mf` tranchés à un seul plateau ; le visualiseur extrait le G-code sans extraire de chemins sur disque (CRC et tailles vérifiés, 128 Mo décompressés maximum). Les archives non tranchées, multi-plateaux ou BGCODE ne sont pas prises en charge. Les lancements Bambu/Elegoo nécessitent une confirmation explicite de bobine externe ; aucun mapping automatique AMS/CANVAS n’est inventé.
 
 La M2 dispose d’un visualiseur G-code local et de commandes sur le projet déjà préparé dans la machine. Le transfert natif M2 (projet `xf`, configuration et tâche) reste non implémenté : ne pas réutiliser le transfert G-code générique d’un autre modèle xTool. Pour JS002, les commandes de fabrication vont à `POST /v1/project/device/control` avec `params.action=START|PAUSE|RESUME|CANCEL`. `/v1/processing/state?action=stop` concerne le cadrage, pas l’annulation d’une fabrication.
 
-## Contrat interne et conformité (MIG-07)
+## Contrat interne v1
+
+MVP-05.2 versionne le manifeste interne indépendamment des paquets npm. Le serveur valide les déclarations au démarrage, sans charger les clients réseau. Le catalogue administrateur conserve ses cinq champs publics. Une capacité décrit une fonction implémentée. Sa disponibilité dépend ensuite du modèle, des droits, de l’état et de la configuration de la machine.
+
+| Champ | Garantie |
+| --- | --- |
+| `profile` | Constructeur, protocole, mode d’authentification sans identifiant ni secret, limites et niveau de preuve. Le modèle reste dans `model`. |
+| `profile.discovery` | `lan` si le scan possède un détecteur, `manual` pour l’ajout manuel seul (PrusaLink). Une détection ne valide ni l’identité ni les capacités. |
+| `state` et `events` | Lecture par `read`, sonde par `probe`. Le serveur publie `machine.telemetry` sur changement via [la supervision](../src/application/fleet-events.ts). Aucune obligation de flux natif du fabricant. |
+| `capabilities.camera` | Présence de la méthode de flux. Une caméra déclarée peut être injoignable indépendamment de l’impression. |
+| `capabilities.files` | Liste, téléchargement et transfert. `retainedOnly` limite la liste aux copies conservées. Les projets exigent aussi le téléchargement de l’original. |
+| `profile.fileStart` | Lancement explicite par `files.start` pour un fichier. Impossible sans fichiers. Un transfert seul ne lance rien. |
+| `capabilities.commandActions` | Liste fermée des actions autorisées. `start` vise un projet déjà préparé (M2). `pause`, `resume`, `stop` (annulation) et `emergencyStop` sont indépendantes. La CC2 exclut `resume`. |
+| `capabilities.controls` et `terminal` | Contrôles manuels par `control.read` et `control.execute`, terminal par `gcode`. |
+
+Le profil distingue `experimental` (simulation ou preuve insuffisante), `partial` (certaines fonctions observées), `validated` (recette matérielle documentée) et `unsupported`. Une déclaration `validated` avec `validatedFirmware` vide est rejetée. Reporter chaque preuve dans la [matrice](../docs/COMPATIBILITY.md) avant de renseigner la version. Les acquis du POC ne suffisent pas à valider un firmware du MVP.
+
+### Contrôles communs
+
+Le test `assertConnectorMethods` charge chaque adaptateur enregistré sans appeler de machine, compare ses méthodes aux déclarations, puis contrôle la réutilisation et la fermeture du registre. Les essais de transport et de comportement restent propres aux bancs de simulation et à la recette matérielle.
 
 Le manifeste et le cycle de vie typés sont définis dans [le domaine](../src/domain/connector.ts). Le manifeste fixe les capacités, les actions disponibles et la cadence de lecture. L’adaptateur de registre valide ce manifeste, normalise la télémétrie et distingue une commande acceptée, refusée ou d’issue inconnue. Les ports injectés du [workspace privé](../packages/connector-sdk/src/index.ts) découplent le transport du stockage. Leur version actuelle suit les versions de FabCore. Toute modification de contrat doit mettre à jour ensemble ses types, les adaptateurs, les tests et, si elle touche une route publique, OpenAPI.
 
