@@ -280,7 +280,7 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 
 À faire.
 
-- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé et un atelier relié par l’agent, toutes machines en LAN (mode LAN ou Développeur) ; les droits par machine, groupe et type de commande sont vérifiés sur le parc réel.
+- [ ] MVP-14.1 Bêta Community sur un atelier auto-hébergé, toutes machines en LAN (mode LAN ou Développeur), sans compte constructeur, sans abonnement et sans fonction Pro ([prompt maître V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp)) ; les droits par machine, groupe et type de commande sont vérifiés sur le parc réel.
 - [ ] MVP-14.2 Critères de sortie : parcours du [résultat recherché](../MASTER_PROMPT_ORIGIN.md#21-résultat-recherché) réalisable de bout en bout.
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).
 
