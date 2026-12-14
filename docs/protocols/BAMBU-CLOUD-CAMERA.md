@@ -1,5 +1,7 @@
 # BBL-RD-CAMERA-01 · Bambu Cloud et vidéo hybride
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 Évolution du **25 novembre 2026** : découverte automatique du LAN pour les machines ajoutées depuis Comptes cloud, sans sélection de protocole. Le transport vidéo LAN déjà présent est réutilisé ; la vidéo distante purement cloud/P2P reste un chantier distinct. Sources et licences historiques : [recherche figée](BAMBU-CLOUD-CAMERA-RESEARCH.md).
 
 ## Fonctionnement

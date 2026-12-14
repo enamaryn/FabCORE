@@ -1,5 +1,7 @@
 # Comptes cloud constructeur · pilote Bambu Lab
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 État : branche `feat/cloud-accounts`, proposée en PR, non déployée. Premier périmètre : authentification HTTPS et inventaire retourné par un compte Bambu. Le pilote initial couvrait authentification et inventaire ; le suivi MQTT lecture seule est décrit dans le complément ci-dessous. Aucune commande de fabrication cloud.
 
 ## Utiliser la page

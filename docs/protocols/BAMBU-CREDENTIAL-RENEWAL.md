@@ -1,5 +1,7 @@
 # Renouvellement des PEM Bambu
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 Les PEM restent importés sans validation cryptographique bloquante. Les échéances sont des **métadonnées indicatives**, pas une preuve de confiance ou d’acceptation par l’imprimante. Les dates illisibles restent inconnues ; aucun import n’est refusé pour cette raison.
 
 ## Réglages administrateur

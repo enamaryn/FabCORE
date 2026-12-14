@@ -1,5 +1,7 @@
 # Commandes Bambu : compte cloud et LAN
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 ## Choix du chemin
 
 Le type de machine enregistré détermine le transport, sans détection heuristique ni bascule automatique :
