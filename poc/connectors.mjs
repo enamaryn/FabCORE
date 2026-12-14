@@ -12,7 +12,7 @@ function httpConnector(model, port, required, load, capabilities = {}) {
     model, form: 'http', port, required, load, ...capabilities,
     configure(data, existing) {
       const origin = moonrakerOrigin(value(data, 'origin', 200));
-      const apiKey = secret(data, !required || origin === existing?.origin ? existing : null, 'apiKey', 256);
+      const apiKey = secret(data, origin === existing?.origin ? existing : null, 'apiKey', 256);
       const valid = required ? /^[!-~]{1,256}$/.test(apiKey) : !data.apiKey || /^[!-~]+$/.test(apiKey);
       if (origin && valid) return { origin, apiKey };
     }
@@ -73,8 +73,8 @@ const definitions = {
   }),
   klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles }) => {
     const mod = await import('./moonraker.mjs');
-    const read = readPrinter ?? mod.readMoonraker;
-    return { read: machine => read(machine), probe: probeStatus(machine => read(machine), ['print']), command: sendCommand ?? mod.commandMoonraker, emergencyStop: machine => mod.emergencyStopMoonraker(machine, fetchFiles),
+    const read = readPrinter ?? ((machine, options) => mod.readMoonraker(machine, undefined, options?.signal));
+    return { read, probe: probeStatus(read, ['print']), command: sendCommand ?? mod.commandMoonraker, emergencyStop: machine => mod.emergencyStopMoonraker(machine, fetchFiles),
       files: mod.createMoonrakerFiles(fetchFiles), gcode: sendGcode ?? mod.sendMoonrakerGcode,
       camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame) };
   }, {

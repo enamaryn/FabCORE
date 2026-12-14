@@ -73,7 +73,8 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
   }
   const field = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <label className="stack">{label}<input value={draft[key] ?? ''} disabled={Boolean(busy) || props.readOnly} onChange={event => set(key, event.target.value)} {...props} /></label>;
-  const secretKept = edit ? t('secretKept') : undefined;
+  const sameInstance = form !== 'http' || draft.origin?.trim().replace(/\/$/, '') === existing?.origin;
+  const secretKept = edit && sameInstance ? t('secretKept') : undefined;
   // Secrets masqués par défaut, affichables pour vérifier la saisie (code LAN, clé API).
   const [shown, setShown] = useState<string | null>(null);
   const secret = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => {
@@ -89,7 +90,7 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
       {field('name', t('name'), { required: true, maxLength: 80, autoComplete: 'off' })}
       {form === 'http' ? <>
         {field('origin', t('origin', { model: connector.model }), { type: 'url', required: true, maxLength: 200, placeholder: 'http://192.168.1.50' + (connector.port && connector.port !== 80 ? ':' + connector.port : '') })}
-        {secret('apiKey', t(connector.required ? 'apiKey' : 'apiKeyOptional'), { required: connector.required && !edit, maxLength: 256, autoComplete: 'new-password', placeholder: secretKept })}
+        {secret('apiKey', t(connector.required ? 'apiKey' : 'apiKeyOptional'), { required: connector.required && (!edit || !sameInstance), maxLength: 256, autoComplete: 'new-password', placeholder: secretKept })}
       </> : <>
         {field('host', t('host'), { required: true, maxLength: 15, placeholder: '192.168.1.50', inputMode: 'decimal', autoComplete: 'off' })}
         {form === 'longer-ray5' && <>

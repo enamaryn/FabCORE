@@ -153,3 +153,55 @@ test('Moonraker typé : message Klipper remonté en texte court pour l’arrêt 
   const odd = await api.readMoonraker(one, reply({ webhooks: { state: 'shutdown', state_message: { html: '<b>' } } }));
   assert.equal(odd.nativeMessage, undefined);
 });
+
+test('Moonraker · shutdown MCU prime sur standby, sans température ni position périmée', async () => {
+  const api = createMoonrakerServices(ports());
+  const state = await api.readMoonraker(one, async () => Response.json({ result: { status: {
+    webhooks: { state: 'shutdown', state_message: "Lost communication with MCU 'mcu'" },
+    print_stats: { state: 'standby', filename: 'old.gcode' }, extruder: { temperature: 210 },
+    virtual_sdcard: { file_position: 20, progress: 0.3 },
+  } } }));
+  assert.deepEqual(state, { status: 'error', issue: 'moonraker-shutdown', nativeMessage: "Lost communication with MCU 'mcu'",
+    nozzle: null, bed: null, progress: 0, file: '' });
+});
+
+test('Moonraker · origine invalide et annulation avant ou pendant la lecture', async () => {
+  const api = createMoonrakerServices(ports());
+  let calls = 0;
+  const controller = new AbortController();
+  const fetcher: MoonrakerFetch = async (_url, options) => {
+    calls++;
+    controller.abort();
+    options.signal?.throwIfAborted();
+    throw new Error('signal manquant');
+  };
+  assert.equal((await api.readMoonraker({ ...one, origin: 'https://example.org' }, fetcher)).issue, 'moonraker');
+  assert.equal(calls, 0);
+  await assert.rejects(api.readMoonraker(one, fetcher, controller.signal), { name: 'AbortError' });
+  await assert.rejects(api.readMoonraker(two, fetcher, controller.signal), { name: 'AbortError' });
+  assert.equal(calls, 1);
+});
+
+test('Moonraker · fichiers invalides refusés avant transport et aucun lancement sans chemin confirmé', async () => {
+  const dependencies = ports();
+  dependencies.multipart = () => ({ body: new ReadableStream(), headers: {} });
+  let calls = 0;
+  let reply: unknown = {};
+  const files = createMoonrakerServices(dependencies).createMoonrakerFiles(async url => {
+    calls++;
+    assert.ok(url.endsWith('/server/files/upload'));
+    return Response.json(reply);
+  });
+  const upload = (name = 'part.gcode') => files.upload(one, name, Readable.from([]), 0);
+  await assert.rejects(files.download(one, '../part.gcode'), /invalid-file/);
+  assert.equal(await files.start(one, '../part.gcode'), false);
+  assert.equal(await upload('nested/part.gcode'), null);
+  assert.equal(calls, 0);
+  for (reply of [{}, { item: true }, { result: { item: { path: '../part.gcode' } } },
+    { item: { path: 'part.gcode', root: 'config' } }, { error: {}, item: { path: 'part.gcode' } }]) {
+    assert.equal(await upload(), null);
+  }
+  reply = { item: { path: 'real.gcode', root: 'gcodes' } };
+  assert.equal(await upload(), 'real.gcode');
+  assert.equal(calls, 6);
+});

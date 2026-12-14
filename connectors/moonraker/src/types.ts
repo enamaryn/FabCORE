@@ -25,7 +25,7 @@ export interface MoonrakerObjects {
 export interface MoonrakerReply<T> {
   result?: T;
   error?: { message?: unknown };
-  item?: { path?: unknown };
+  item?: { path?: unknown; root?: unknown };
 }
 export interface MoonrakerFile { path: string; size?: unknown; modified?: unknown }
 export interface GcodeEntry { type?: unknown; message?: unknown }

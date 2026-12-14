@@ -26,12 +26,15 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
     return [...value].map(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127 ? ' ' : char).join('').replace(/\s+/g, ' ').trim().slice(0, 300);
   }
 
-  async function readMoonraker(machine: MoonrakerConnection, fetcher: MoonrakerFetch = fetch): Promise<MoonrakerSnapshot> {
+  async function readMoonraker(machine: MoonrakerConnection, fetcher: MoonrakerFetch = fetch, signal?: AbortSignal): Promise<MoonrakerSnapshot> {
+    if (moonrakerOrigin(machine.origin) !== machine.origin) return unavailable('error', 'moonraker');
+    signal?.throwIfAborted();
+    const timeout = AbortSignal.timeout(1500);
     try {
       const response = await fetcher(machine.origin + query, {
         method: 'GET',
         redirect: 'error',
-        signal: AbortSignal.timeout(1500),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         headers: machine.apiKey ? { 'X-Api-Key': machine.apiKey } : {}
       });
       if (!response.ok) {
@@ -51,7 +54,7 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
       const progress = objects.virtual_sdcard?.progress;
       const position = objects.virtual_sdcard?.file_position;
       const active = status === 'printing' || status === 'paused';
-      const live = active && typeof print.filename === 'string' && print.filename.length <= 255 && finite(position)
+      const live = active && typeof print.filename === 'string' && filePath(print.filename) && finite(position) && Number.isSafeInteger(position) && position >= 0
         ? { filePath: print.filename, filePosition: position } : {};
       return {
         status,
@@ -64,6 +67,7 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
         ...live
       };
     } catch (error) {
+      signal?.throwIfAborted();
       return error instanceof SyntaxError ? unavailable('error', 'moonraker') : unavailable('offline', 'connection');
     }
   }
@@ -126,16 +130,22 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
           path, size: finite(size) ? size : null, modified: finite(modified) ? modified * 1000 : null
         }));
       },
-      download: (machine: MoonrakerConnection, path: string, signal?: AbortSignal) => call(machine, '/server/files/gcodes/' + encodePath(path), { method: 'GET', ...(signal ? { signal } : {}) }),
+      async download(machine: MoonrakerConnection, path: string, signal?: AbortSignal) {
+        if (!filePath(path)) throw new Error('invalid-file');
+        return call(machine, '/server/files/gcodes/' + encodePath(path), { method: 'GET', ...(signal ? { signal } : {}) });
+      },
       async upload(machine: MoonrakerConnection, name: string, source: AsyncIterable<Uint8Array>, size: number) {
+        if (!filePath(name) || name.includes('/') || name.includes('"')) return null;
         const form = multipart('file', name, source, size, { root: 'gcodes' });
         const response = await call(machine, '/server/files/upload', { method: 'POST', body: form.body, duplex: 'half', headers: form.headers });
         if (!response.ok) { await response.body?.cancel(); return null; }
-        const body = await decode<{ item?: { path?: unknown } }>(response);
-        const path = (body?.result ?? body)?.item?.path;
-        return filePath(path) ?? name;
+        const body = await decode<{ item?: { path?: unknown; root?: unknown } }>(response);
+        const item = body?.result?.item ?? body?.item;
+        if (body?.error || !item || typeof item !== 'object' || ('root' in item && item.root !== 'gcodes')) return null;
+        return filePath(item.path);
       },
       async start(machine: MoonrakerConnection, path: string) {
+        if (!filePath(path)) return false;
         const response = await call(machine, '/printer/print/start?filename=' + encodeURIComponent(path), { method: 'POST', signal: AbortSignal.timeout(5000) });
         if (!response.ok) {
           await response.body?.cancel();
