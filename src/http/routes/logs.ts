@@ -11,25 +11,15 @@ export const MachineLog = Type.Object({
   machine: Type.Object({ id: Type.String(), name: Type.String(), kind: Type.Optional(Type.String()), mode: Type.String() }, { additionalProperties: false }),
   lines: Type.Array(Line),
 }, { additionalProperties: false });
-export const CloudLog = Type.Object({ lines: Type.Array(Line) }, { additionalProperties: false });
-export const CloudAccounts = Type.Object({
-  providers: Type.Array(Type.Object({}, { additionalProperties: true })),
-  accounts: Type.Array(Type.Object({}, { additionalProperties: true, description: 'Compte constructeur, sans jeton ni mot de passe.' })),
-}, { additionalProperties: false });
-
 export interface LogDependencies {
   machine(id: string): { id: string; name: string; kind?: string; mode?: string } | null;
   /** Contenu brut du journal ; une erreur de lecture devient 503 `logs-unavailable`. */
   machineLog(id: string): string;
-  cloudAccounts(): Type.Static<typeof CloudAccounts>;
-  cloudLog(id: string): string;
-  /** Traduit une erreur du module cloud en réponse HTTP (refus connu ou `cloud-storage`). */
-  cloudFailure(error: unknown): HttpError;
 }
 
 const parse = (content: string, limit: number) => content.trim().split('\n').filter(Boolean).slice(-limit).map(line => JSON.parse(line) as Record<string, unknown>);
 
-/** Journaux par machine et comptes cloud, réservés aux administrateurs. */
+/** Journaux par machine, réservés aux administrateurs. */
 export const logRoutes = (dependencies: LogDependencies): RouteModule => (app, guards) => {
   const machineLog = (request: Parameters<typeof guards.admin>[0], id: string) => {
     guards.admin(request);
@@ -55,23 +45,4 @@ export const logRoutes = (dependencies: LogDependencies): RouteModule => (app, g
     return reply.type('text/plain; charset=utf-8').header('Content-Disposition', `attachment; filename="fabcore-machine-${machine.id}.log"`).send(content);
   });
 
-  const cloud = <T>(run: () => T): T => {
-    try { return run(); } catch (error) { throw dependencies.cloudFailure(error); }
-  };
-  app.get('/api/cloud-accounts', {
-    schema: { summary: 'Comptes constructeur et fournisseurs disponibles', tags: ['cloud'], security: [{ session: [] }],
-      response: { 200: CloudAccounts, ...errorResponses(401, 403, 421, 500) } },
-  }, async request => { guards.admin(request); return cloud(() => dependencies.cloudAccounts()); });
-  app.get<{ Params: { id: string } }>(`/api/cloud-accounts/${id}/logs`, {
-    schema: { summary: 'Journal récent d’un compte cloud (300 entrées)', tags: ['cloud'], security: [{ session: [] }], params: Params,
-      response: { 200: CloudLog, ...errorResponses(401, 403, 404, 421, 500) } },
-  }, async request => { guards.admin(request); return cloud(() => ({ lines: parse(dependencies.cloudLog(request.params.id), 300) })); });
-  app.get<{ Params: { id: string } }>(`/api/cloud-accounts/${id}/logs-download`, {
-    schema: { summary: 'Téléchargement du journal complet d’un compte cloud', tags: ['cloud'], security: [{ session: [] }], params: Params,
-      response: { 200: Download, ...errorResponses(401, 403, 404, 421, 500) } },
-  }, async (request, reply) => {
-    guards.admin(request);
-    const content = cloud(() => dependencies.cloudLog(request.params.id));
-    return reply.type('text/plain; charset=utf-8').header('Content-Disposition', `attachment; filename="fabcore-cloud-${request.params.id}.log"`).send(content);
-  });
 };

@@ -2,7 +2,6 @@ import { createMoonrakerConfig, configPath, configLimit } from '../connectors/mo
 import { createMoonrakerTramming, storedTramming, trammingResult } from '../connectors/moonraker/src/tramming.ts';
 import { encodePath, moonrakerOrigin, multipart, readResponse as readMoonrakerResponse } from './connector-http.mjs';
 import { createProjectService } from '../src/application/projects.ts';
-import { bambuCameraInfo } from '../src/domain/camera.ts';
 import { manualSpool, supportsManualSpool } from './manual-spool.mjs';
 import { createServer } from 'node:http';
 import { createTotpEnrollment } from '../src/application/totp.ts';
@@ -21,10 +20,13 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { discoveryNetworks, reconcileDiscovery, scanNetwork } from './discovery.mjs';
-import { connectorCatalog, connectorDefinition, createConnectorRegistry } from './connectors.mjs';
+import { catalogEntry, connectorCatalog, connectorDefinition, createConnectorRegistry } from './connectors.mjs';
+// Machines Bambu Cloud d'avant le 14 décembre 2026 (connexion cloud retirée) : listées hors ligne, sans aucune capacité, à reconfigurer en LAN.
+const removedCloud = catalogEntry({ model: 'Bambu Lab · Cloud (retiré, à reconfigurer en LAN)', form: 'removed', temperatures: false, printJob: false });
 import { createMachineLogs } from './machine-logs.mjs';
 import { createDiagnostics } from './diagnostics.mjs';
 import { createAuditLog } from '../src/application/audit.ts';
+import { removeCloudData } from '../src/application/cloud-cleanup.ts';
 import { cameraInterruptedDetails } from './camera.mjs';
 import { cameraRelay } from './camera-viewers.mjs';
 import { cameraPreview } from './camera-preview.mjs';
@@ -40,11 +42,6 @@ import { createEventHub } from '../src/application/events.ts';
 import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
 import { openStore } from './store.mjs';
-import { createCloudAccounts, CloudError } from './cloud-accounts.mjs';
-import { createBambuLanResolver } from './bambu-lan-resolver.mjs';
-import { createBambuCredentialRenewal } from './bambu-credential-renewal.mjs';
-import { createBambuSigner } from './bambu-signing.mjs';
-import { createBambuCertificateVault } from './bambu-certificate-vault.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
 import { filePath } from './connector-http.mjs';
@@ -124,7 +121,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), cloudFetch, cloudMqtt, certificateFetch, resolveBambuHost, notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, cloudCameraStream, experimentalCloudCamera = process.env.FABCORE_EXPERIMENTAL_BAMBU_CAMERA !== '0' } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -136,16 +133,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const store = observeFleet(storage, events);
   // Écriture attendue avant toute réponse ; base indisponible : 503, état précédent conservé (PostgreSQL, MIG-04).
   const persist = createPersist(store);
-  const bambuCertificates = createBambuCertificateVault(directory);
-  const credentialRenewal = createBambuCredentialRenewal({ vault: bambuCertificates, directory, fetcher: certificateFetch,
-    notify: async kind => {
-      const options = { title: 'FabCore - Bambu', message: kind === 'expiry' ? 'Les certificats Bambu approchent de leur échéance. Renseignez une URL de renouvellement ou réimportez les fichiers PEM dans FabCore.' : 'Le renouvellement des certificats Bambu a échoué. Les fichiers précédents sont conservés. Consultez Comptes cloud dans FabCore.' };
-      const results = await Promise.allSettled(['ntfy', 'smtp'].map(channel => notify(channel, store.state.notifications ?? {}, internalNtfy(directory), options)));
-      return results.some(result => result.status === 'fulfilled' && result.value === true);
-    } });
-  const bambuLan = createBambuLanResolver({ networks });
-  const cloud = createCloudAccounts({ store, directory, fetcher: cloudFetch, connectMqtt: cloudMqtt, context: currentRequestId, locateBambuHost: resolveBambuHost ?? ((serial, signal) => bambuLan.resolve(serial, signal)),
-    createSigner: () => { const material = bambuCertificates.load(); return material ? createBambuSigner(material) : null; } });
   const token = store.state.admin ? null : (activationToken ?? randomBytes(24).toString('base64url'));
   const enrollment = createTotpEnrollment(directory, store, persist);
   const recovery = accountAuth.recovery;
@@ -195,8 +182,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const machineLogs = createMachineLogs({ directory, machines: () => store.state.machines, context: currentRequestId, minLevel: logLevel });
   const diagnostics = createDiagnostics({ journal: machineLogs, context: currentRequestId });
   const audit = createAuditLog({ directory });
+  // LAN uniquement (14 décembre 2026) : comptes cloud, jetons, certificats et journaux cloud effacés au démarrage.
+  void removeCloudData({ store, persist, directory }).then(({ accounts }) => { if (accounts) diagnostics.record('server', 'cloud-removed'); }, () => diagnostics.record('server', 'cloud-cleanup-failed'));
   diagnostics.record('server', 'started');
-  const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera, cloud, experimentalCloudCamera, cloudCameraStream });
+  const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera });
   const snapshot = monitor(async (machine) => {
     const { serial, fingerprint, ...telemetry } = await connectors.read(machine.kind ?? 'klipper', machine);
     return telemetry;
@@ -250,7 +239,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const oldest = sessions.keys().next().value;
       sessions.delete(oldest);
       stopCameraStreams(oldest);
-      cloud.forgetOwner(oldest);
     }
     sessions.set(digest(id).toString('hex'), { expires: Date.now() + sessionAge, username, role, federated });
     return cookie(id, sessionAge / 1000);
@@ -313,7 +301,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       (keys.length === 1 || (keys.length === 2 && keys.includes('tab') && ['files', 'logs', 'console', 'settings', 'config'].includes(url.searchParams.get('tab'))) ||
         ((keys.length === 2 || (keys.length === 3 && keys.includes('follow') && url.searchParams.get('follow') === '1')) && keys.includes('view') && Boolean(productionPath(url.searchParams.get('view')) || ray5Path(url.searchParams.get('view')))));
     const deepLink = url.pathname === '/' && (machineLink || (keys.length === 1 &&
-      ['cloud', 'diagnostics', 'notifications', 'observer', 'add'].includes(url.searchParams.get('screen'))));
+      ['diagnostics', 'notifications', 'observer', 'add'].includes(url.searchParams.get('screen'))));
     // Interface unique /app : les anciens liens de l'interface historique y sont redirigés.
     let destination = path === '/' ? '/app' : path === '/?auth=oidc-failed' ? '/app#oidc-failed' : null;
     if (deepLink && machineLink) {
@@ -321,7 +309,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (url.searchParams.has('view')) destination += '/view/' + encodeURIComponent(url.searchParams.get('view')) + (url.searchParams.get('follow') === '1' ? '/follow' : '');
       else if (url.searchParams.has('tab')) destination += '/' + url.searchParams.get('tab');
     }
-    if (deepLink && !machineLink) destination = { diagnostics: '/app#diagnostics', notifications: '/app#notifications', observer: '/app#access', add: '/app#machines/add', cloud: '/app#cloud' }[url.searchParams.get('screen')] ?? null;
+    if (deepLink && !machineLink) destination = { diagnostics: '/app#diagnostics', notifications: '/app#notifications', observer: '/app#access', add: '/app#machines/add' }[url.searchParams.get('screen')] ?? null;
     if (destination) { res.writeHead(303, { Location: destination }); return res.end(); }
     if (req.method === 'GET' && assets.has(path)) {
       const [type, body] = assets.get(path);
@@ -371,7 +359,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         if (activeSession) {
           sessions.delete(activeSession);
           stopCameraStreams(activeSession);
-          cloud.forgetOwner(activeSession);
         }
         audit.record({ actor: resolved.username, role: resolved.role, action: 'GET /api/oidc/callback', status: 303, detail: 'kind=oidc', requestId: currentRequestId() });
         return redirect('/', [oidc.clearCookie, newSession(resolved.username, resolved.role, true)]);
@@ -384,58 +371,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return redirect('/app#oidc-failed', oidc.clearCookie);
   }
 
-  async function handleBambuCertificates(req, res) {
-    if (req.method === 'GET') {
-      try { return answer(res, 200, { ...bambuCertificates.status(), renewal: credentialRenewal.status() }); }
-      catch { return error(res, 503, 'bambu-cert-storage'); }
-    }
-    if (req.method !== 'POST') return error(res, 405, 'missing');
-    if (!requireJson(req, res)) return;
-    if (!withinLimit('/bambu-certificates')) return error(res, 429, 'rate');
-    let data;
-    try { data = await readJson(req, 160 * 1024); }
-    catch { return error(res, 400, 'bambu-cert-invalid'); }
-    try {
-      if (data?.action === 'refresh') {
-        const renewal = await credentialRenewal.run({ force: true });
-        return renewal.state === 'failed' ? error(res, 502, 'bambu-cert-refresh-failed') : answer(res, 200, { ...bambuCertificates.status(), renewal });
-      }
-      if (data?.action === 'configure') return answer(res, 200, bambuCertificates.setRefreshUrl(data.refreshUrl));
-      return answer(res, 200, bambuCertificates.install(data));
-    }
-    catch (failure) { return error(res, failure.status ?? 503, failure.status === 400 && /^bambu-cert-[a-z-]+$/.test(failure.message) ? failure.message : 'bambu-cert-storage'); }
-  }
-
-  async function handleCloudAction(req, res) {
-    const path = req.url;
-    const activeSession = session(req);
-    const viewer = sessions.get(activeSession);
-    const cloudRoute = path.match(/^\/api\/cloud-accounts(?:\/([a-f0-9-]{36})\/(login|verify|devices|disconnect|delete|logs|logs-download|telemetry-start|telemetry-stop|import))?$/);
-    const [, id, action] = cloudRoute;
-    try {
-      // Lectures (liste et journaux) servies par src/http/routes/logs.ts.
-      if (req.method !== 'POST') return error(res, 405, 'missing');
-      if (!requireJson(req, res)) return;
-      if (!withinLimit('/cloud/' + (id ?? 'new'))) return error(res, 429, 'rate');
-      let data;
-      try { data = await readJson(req); } catch { return error(res, 400, 'invalid'); }
-      const abort = new AbortController();
-      res.once('close', () => { if (!res.writableEnded) abort.abort(); });
-      let result;
-      if (!id) result = await cloud.add(data);
-      else if (action === 'login') result = await cloud.login(id, data, activeSession, abort.signal);
-      else if (action === 'verify') result = await cloud.verify(id, data, activeSession, abort.signal);
-      else if (action === 'telemetry-start' || action === 'telemetry-stop') result = await cloud.telemetry(id, action === 'telemetry-start');
-      else if (action === 'import') result = await cloud.importDevice(id, data.serial);
-      else if (action === 'devices') result = await cloud.refresh(id, abort.signal);
-      else if (action === 'disconnect' || action === 'delete') result = await cloud.disconnect(id, action === 'delete');
-      else return error(res, 405, 'missing');
-      return answer(res, 200, result);
-    } catch (failure) {
-      return error(res, failure instanceof CloudError ? failure.status : 500, failure instanceof CloudError ? failure.message : 'cloud-storage');
-    }
-  }
-
   async function handleCamera(req, res) {
     const path = req.url;
     const activeSession = session(req);
@@ -445,7 +380,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const machine = store.state.machines.find(({ id }) => id === camera[1] && sees(viewer, { id }));
     const definition = connectorDefinition(machine?.kind);
     if (!definition?.camera) return error(res, 404, 'camera-unsupported');
-    if (machine.kind === 'bambu-cloud') { const info = bambuCameraInfo(machine.camera, experimentalCloudCamera); if (!info.available) return error(res, 503, info.issue); }
     if (camera[2] && machine.kind !== 'xtool-m2') return error(res, 404, 'camera-unsupported');
     const cameraView = machine.kind === 'xtool-m2' ? camera[2] ?? 'side' : undefined;
     const streamKey = cameraView ? machine.id + '/' + cameraView : machine.id;
@@ -910,8 +844,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const path = req.url;
     const activeSession = session(req);
     const viewer = sessions.get(activeSession);
-    const cloudRoute = /^\/api\/cloud-accounts(?:\/([a-f0-9-]{36})\/(login|verify|devices|disconnect|delete|logs|logs-download|telemetry-start|telemetry-stop|import))?$/.test(path);
-    if (cloudRoute || path === '/api/cloud-certificates' || ['/api/notifications', '/api/notifications/test', '/api/discovery'].includes(path)) {
+    if (['/api/notifications', '/api/notifications/test', '/api/discovery'].includes(path)) {
       if (!viewer) return error(res, 401, 'sign-in');
       if (roleOf(viewer) !== 'admin') return error(res, 403, 'forbidden');
       return error(res, 405, 'missing');
@@ -948,7 +881,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const connection = definition?.configure(data, existing);
       if (!name || !connection) throw new HttpError(400, 'machine-invalid');
       const machine = { id: existing?.id ?? randomUUID(), name, kind, ...connection, ...(existing?.manualSpool ? { manualSpool: existing.manualSpool } : {}), ...(existing?.bedLevel && existing.origin === connection.origin ? { bedLevel: existing.bedLevel } : {}) };
-      if (kind === 'bambu' && store.state.machines.some(item => item.id !== machine.id && ['bambu', 'bambu-cloud'].includes(item.kind) && item.serial === machine.serial)) throw new HttpError(409, 'cloud-machine-exists');
+      if (kind === 'bambu' && store.state.machines.some(item => item.id !== machine.id && item.kind === 'bambu' && item.serial === machine.serial)) throw new HttpError(409, 'machine-duplicate');
       const testing = action === 'test';
       const pairing = action === 'pair';
       if (pairing) {
@@ -1076,7 +1009,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         if (other !== entry && other.username === entry.username) {
           sessions.delete(key);
           stopCameraStreams(key);
-          cloud.forgetOwner(key);
         }
       }
       return { ...status(), ...(recoveryCodes ? { recoveryCodes } : {}) };
@@ -1142,7 +1074,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         sessions.delete(activeSession);
         oidcTests.delete(activeSession);
         stopCameraStreams(activeSession);
-        cloud.forgetOwner(activeSession);
       }
       return { body: { authenticated: false }, cookie: cookie('', 0) };
     },
@@ -1172,6 +1103,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Service de lecture du parc, appelé par la route typée GET /api/machines.
   // Télémétrie d'une machine telle que servie par GET /api/machines (lecture directe ou instantané en cache).
   async function telemetryOf(machine) {
+    if (machine.kind === 'bambu-cloud') return { status: 'offline', issue: 'cloud-removed', progress: 0, nozzle: null, bed: null, file: '' };
     try {
       const telemetry = (connectorDefinition(machine.kind ?? 'klipper')?.live ? await connectors.read(machine.kind, machine) : null) ?? snapshot(machine);
       if (!['connecting', 'ready', 'printing', 'paused', 'done', 'offline', 'error'].includes(telemetry?.status)) throw new Error('invalid-telemetry');
@@ -1197,11 +1129,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       diagnostics.status(machine.id, telemetry);
       return {
         id: machine.id, name: machine.name, origin: machine.origin, kind: machine.kind ?? 'klipper', serial: machine.serial,
-        model: machine.kind === 'bambu-cloud' ? machine.model : definition?.model ?? connectorCatalog.klipper.model,
+        model: definition?.model ?? (machine.kind === 'bambu-cloud' ? removedCloud.model : connectorCatalog.klipper.model),
         cameraOpen: [...cameraStreams.values()].some(stream => stream.machineId === machine.id && [...stream.viewers.values()].some(({ owner }) => owner === activeSession)),
         ...telemetry,
-        ...(machine.kind === 'bambu-cloud' ? { camera: bambuCameraInfo(machine.camera, experimentalCloudCamera) } : {}),
-        capabilities: machine.kind === 'bambu-cloud' ? { ...connectorCatalog['bambu-cloud'], camera: bambuCameraInfo(machine.camera, experimentalCloudCamera).available } : machine.kind === 'longer-ray5' && machine.transport === 'esp3d'
+        capabilities: machine.kind === 'bambu-cloud' ? removedCloud : machine.kind === 'longer-ray5' && machine.transport === 'esp3d'
           ? { ...connectorCatalog[machine.kind], controls: false, commands: false, commandActions: [] }
           : connectorCatalog[machine.kind ?? 'klipper'],
         ...(machine.transport ? { transport: machine.transport } : {}),
@@ -1316,33 +1247,23 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     machines: {
       write: (action, data, { viewer, signal, stillSignedIn }) => machineAdmin.write(action, data, { viewer: sessions.get(viewer.session), signal, stillSignedIn }),
       spool: (id, data) => metadata.setManualSpool(id, data),
-      camera: async (id, data) => {
-        const result = await metadata.setCameraConfig(id, data);
-        for (const stream of cameraStreams.values()) if (stream.machineId === id) stream.controller.abort();
-        diagnostics.trace(id, 'camera-configured', { mode: result.camera.mode, host: result.camera.host, transport: 'rtsps' });
-        return result;
-      },
       networks: () => machineAdmin.networks(),
-      catalog: () => ({ connectors: Object.entries(connectorCatalog).filter(([, entry]) => entry.form !== 'cloud').map(([kind, entry]) => ({ kind, model: entry.model, form: entry.form, port: entry.port ?? null, required: entry.required === true })) }),
+      catalog: () => ({ connectors: Object.entries(connectorCatalog).map(([kind, entry]) => ({ kind, model: entry.model, form: entry.form, port: entry.port ?? null, required: entry.required === true })) }),
       discover: (data, signal) => machineAdmin.discover(data, signal)
     },
     notifications: notificationService,
     oidcSettings: oidcAssistant,
     logs: {
       machine: id => store.state.machines.find(item => item.id === id) ?? null,
-      machineLog: id => machineLogs.read(id),
-      cloudAccounts: () => cloud.list(),
-      cloudLog: id => cloud.logs(id),
-      cloudFailure: failure => new HttpError(failure instanceof CloudError ? failure.status : 500, failure instanceof CloudError ? failure.message : 'cloud-storage')
+      machineLog: id => machineLogs.read(id)
     },
     events: { stream: handleEvents },
     version: { status: () => versionService.status() },
-    operations: { klipperConfig: handleKlipperConfig, tramming: handleTramming, cloudAction: handleCloudAction, cloudCertificates: handleBambuCertificates, camera: handleCamera, command: handleCommand, controls: handleControls, terminal: handleTerminal, files: handleFiles },
+    operations: { klipperConfig: handleKlipperConfig, tramming: handleTramming, camera: handleCamera, command: handleCommand, controls: handleControls, terminal: handleTerminal, files: handleFiles },
     pages: { asset: handleAsset, oidc: handleOidc }
   }));
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, (req, res) => http.dispatch(req, res));
-  server.once('listening', () => credentialRenewal.start());
-  server.on('close', () => { credentialRenewal.close(); bambuLan.close(); fleetWatcher.stop(); events.close(() => true); connectors.close(); cloud.close(); void http.close(); });
+  server.on('close', () => { fleetWatcher.stop(); events.close(() => true); connectors.close(); void http.close(); });
   return { server, token };
 }
 

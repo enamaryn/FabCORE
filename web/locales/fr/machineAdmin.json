@@ -44,8 +44,6 @@
   "save": "Enregistrer",
   "settingsTitle": "Paramètres de la machine",
   "loading": "Chargement…",
-  "cloudSettings": "Cette machine dépend d’un compte Bambu Lab cloud : ses paramètres se règlent depuis les comptes cloud.",
-  "cloudAccounts": "Comptes cloud",
   "rediscover": "Détecter à nouveau",
   "rediscoverHelp": "Retrouve cette machine sur le réseau si son adresse a changé.",
   "rediscovering": "Recherche en cours… (jusqu’à une minute)",
@@ -63,7 +61,6 @@
     "machine-invalid": "Vérifiez le nom, l’adresse IPv4 privée et les identifiants de la machine.",
     "machine-duplicate": "Cette machine est déjà enregistrée.",
     "machine-limit": "Nombre maximal de machines atteint.",
-    "cloud-machine-exists": "Cette imprimante est déjà suivie par un compte cloud.",
     "probe-busy": "Un test est déjà en cours. Réessayez dans quelques secondes.",
     "xtool-pairing-busy": "Un appairage est déjà en cours avec cette M2.",
     "machine-changed": "La fiche a changé pendant le test. Rouvrez-la et réessayez.",
@@ -76,5 +73,6 @@
     "origin": "Requête refusée : origine inattendue.",
     "connection": "La machine ne répond pas. Vérifiez son adresse et son réseau.",
     "network": "La requête a échoué. Réessayez."
-  }
+  },
+  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur)."
 }

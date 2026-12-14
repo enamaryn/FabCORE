@@ -49,5 +49,5 @@ test('React navigation : rôle observateur sans administration et interface cons
   const observer = render(Shell, { ...props, role: 'observer' });
   assert.doesNotMatch(observer, /#cloud|#access|#diagnostics|#notifications/);
   assert.match(observer, /Navigation mobile/); assert.match(observer, /aria-current="page"/);
-  const admin = render(Shell, { ...props, role: 'admin' }); assert.match(admin, /href="#cloud"/, "comptes cloud : écran React"); assert.doesNotMatch(admin, /screen=cloud/); assert.match(admin, /href="#notifications"/, "notifications : écran React (#121)");
+  const admin = render(Shell, { ...props, role: 'admin' }); assert.doesNotMatch(admin, /#cloud|screen=cloud/, 'comptes cloud retirés (LAN uniquement)'); assert.match(admin, /href="#notifications"/, "notifications : écran React (#121)");
 });

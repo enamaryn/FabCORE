@@ -61,19 +61,15 @@ test('routage : chaînes de requête, pages statiques, HEAD et routes inconnues'
   assert.deepEqual(result(await send('/api/oidc/callback?code=x')), [404, { error: 'missing' }]);
 });
 
-test('routage : replis 405 et ordre des refus des comptes cloud', async ctx => {
+test('routage : replis 405, ordre des refus et comptes cloud retirés', async ctx => {
   const { send, admin, observer } = await start(ctx);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'PUT' })), [401, { error: 'sign-in' }]);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'PUT', cookie: observer })), [403, { error: 'forbidden' }]);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'PUT', cookie: admin })), [405, { error: 'missing' }]);
-  assert.deepEqual(result(await send(`/api/cloud-accounts/${unknownId}/login`, { cookie: admin })), [405, { error: 'missing' }]);
-  assert.deepEqual(result(await send(`/api/cloud-accounts/${unknownId}/logs`, { method: 'POST', body: {}, cookie: admin })), [405, { error: 'missing' }]);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'POST', body: {}, cookie: admin, requestOrigin: 'http://evil.test' })), [403, { error: 'origin' }]);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'POST', raw: '{', cookie: admin })), [400, { error: 'invalid' }]);
-  assert.deepEqual(result(await send('/api/cloud-accounts', { method: 'POST', body: { provider: 'inconnu' }, cookie: admin })), [400, { error: 'cloud-invalid' }]);
-  assert.deepEqual(result(await send(`/api/cloud-accounts/${unknownId}/devices`, { method: 'POST', body: {}, cookie: admin })), [404, { error: 'missing' }]);
+  assert.deepEqual(result(await send('/api/notifications', { method: 'PUT' })), [401, { error: 'sign-in' }]);
+  assert.deepEqual(result(await send('/api/notifications', { method: 'PUT', cookie: observer })), [403, { error: 'forbidden' }]);
   assert.deepEqual(result(await send('/api/notifications', { method: 'PUT', cookie: admin })), [405, { error: 'missing' }]);
   assert.deepEqual(result(await send('/api/discovery', { method: 'DELETE', cookie: admin })), [405, { error: 'missing' }]);
+  for (const path of ['/api/cloud-accounts', `/api/cloud-accounts/${unknownId}/devices`, '/api/cloud-certificates']) {
+    assert.equal((await send(path, { method: 'POST', body: {}, cookie: admin })).status, 404, path);
+  }
 });
 
 test('routage : commandes, contrôles, terminal et caméras', async ctx => {

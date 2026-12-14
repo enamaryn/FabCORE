@@ -1,7 +1,8 @@
 import Type from 'typebox';
 
 /** Une machine utilise un seul transport configuré, sans bascule implicite (MVP-00.8). */
-export const Transport = Type.Union([Type.Literal('lan'), Type.Literal('cloud')]);
+// LAN uniquement depuis le 14 décembre 2026 (mode LAN et/ou mode Développeur des machines).
+export const Transport = Type.Literal('lan');
 export type Transport = Type.Static<typeof Transport>;
 
 /** Identifiant de connecteur (`elegoo`, `bambu`, `moonraker`…). */

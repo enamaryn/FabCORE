@@ -53,7 +53,6 @@
   "noFile": "Aucun fichier en cours",
   "progressUnknown": "Avancement non communiqué",
   "progress": "Avancement de la fabrication",
-  "cloudReadOnly": "Commandes cloud signées avec les PEM importés. Caméra et fichiers : détection automatique sur le réseau local.",
   "preparedProject": "Le lancement utilise le projet préparé sur la machine.",
   "machineIssue": "Signalement machine :",
   "checkedAt": "Dernière vérification",
@@ -96,7 +95,7 @@
     "command-rejected": "La machine a refusé la commande. Consultez ses logs.",
     "command-unconfirmed": "Résultat inconnu. Vérifiez la machine et les logs avant de renvoyer une commande.",
     "heater-unconfirmed": "La consigne de chauffe n’a pas été confirmée. Vérifiez les températures et les logs.",
-    "bambu-authorization": "Commande Bambu non autorisée : en cloud, vérifiez les PEM importés et leur acceptation par l’imprimante ; en LAN, le mode développeur. Aucun renvoi automatique.",
+    "bambu-authorization": "Commande Bambu non autorisée : vérifiez que l’imprimante est en LAN uniquement avec le mode Développeur. Aucun renvoi automatique.",
     "control-invalid": "Commande indisponible ou paramètres invalides pour l’état actuel.",
     "command-state": "L’état de la machine ne permet plus cette commande.",
     "rate": "Commandes trop rapprochées. Attendez avant de réessayer.",
@@ -138,5 +137,6 @@
   "tramming": "Nivellement",
   "flatness": "Planéité du plateau",
   "flatnessOpen": "Nivellement 4 points",
-  "flatnessNone": "Planéité non mesurée"
+  "flatnessNone": "Planéité non mesurée",
+  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur)."
 }

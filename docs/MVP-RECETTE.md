@@ -28,7 +28,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 | Navigateurs testés (ordinateur, téléphone) | |
 | Applications TOTP sur deux téléphones | |
 | Pocket ID (version, URL de la copie) | |
-| Machines : modèle · firmware · mode (LAN, cloud) | |
+| Machines : modèle · firmware · mode (LAN, Développeur) | |
 
 - [x] **R0.2 · Réunir le matériel**
   - Action : prévoir deux téléphones avec une application TOTP, un ordinateur, un téléphone pour l’affichage étroit, un accès à la boîte mail SMTP de test et à l’application ntfy, l’accès administrateur Proxmox et Pocket ID.
@@ -48,8 +48,8 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Si échec : ne pas continuer. Vérifier l’espace disque (`df -h`) et, avec PostgreSQL, la présence de `pg_dump` de la même version majeure que le serveur.
 
 - [ ] **R1.3 · Vérifier que les clés sont dans l’archive**
-  - Action : `tar -xzf <archive> --to-stdout data.tar | tar -t | grep -E 'state.json|cloud-secret.key|totp.key'`.
-  - Attendu : `state.json` (stockage JSON), `cloud-secret.key` si un compte cloud existe, `totp.key` si un 2FA a déjà été activé.
+  - Action : `tar -xzf <archive> --to-stdout data.tar | tar -t | grep -E 'state.json|totp.key'`.
+  - Attendu : `state.json` (stockage JSON), `totp.key` si un 2FA a déjà été activé.
   - Si échec : une clé absente rend illisibles les secrets qu’elle protège. Ne pas continuer avant d’avoir compris pourquoi.
 
 - [x] **R1.4 · Créer la copie**
@@ -83,7 +83,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 À faire seulement si la production est encore en JSON. Si elle est déjà sur PostgreSQL, exécuter `fabcore database check` et passer à R4.
 
 - [x] **R3.1 · Relever les données avant import**
-  - Action : connecté en administrateur, noter le nombre de machines, d’observateurs et de comptes cloud, l’état ntfy et SMTP, et une bobine manuelle renseignée.
+  - Action : connecté en administrateur, noter le nombre de machines, d’observateurs, l’état ntfy et SMTP, et une bobine manuelle renseignée.
   - Attendu : un état de référence noté dans le relevé.
   - Si échec : sans connexion possible, s’arrêter et consigner l’erreur de connexion.
 
@@ -94,7 +94,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
 
 - [x] **R3.3 · Comparer après import**
   - Action : `fabcore database check`, puis se reconnecter en administrateur et en observateur et comparer avec R3.1.
-  - Attendu : mêmes machines, mêmes noms, observateurs, comptes cloud et réglages de notification. Les jetons cloud restent utilisables (pas de demande de reconnexion du compte). Les états des machines reviennent dans la minute.
+  - Attendu : mêmes machines, mêmes noms, observateurs et réglages de notification. Les états des machines reviennent dans la minute.
   - Si échec : noter l’élément manquant. Le retour arrière se répète en R14, ne pas corriger à la main dans la base.
 
 - [x] **R3.4 · Vérifier la sauvegarde PostgreSQL**
@@ -290,7 +290,6 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 | Machine | Vérifier en lecture seule | ☐ |
 | --- | --- | --- |
 | Bambu P2S (LAN) | Identité, températures, AMS, état, caméra aperçu et direct, liste FTPS, téléchargement d’un fichier | ☐ |
-| Bambu (compte cloud) *(facultatif)* | Connexion du compte, état en lecture seule, journal du compte | ☐ |
 | Elegoo CC2 (chacune) | Identité, températures, CANVAS, caméra, liste interne, téléchargement (relever l’issue et la phase) | ☐ |
 | Klipper / Moonraker | Températures, état, fichiers, lecture de la configuration, réponses de la console à `M115` | ☐ |
 | OctoPrint / PrusaLink *(facultatif)* | État, fichiers | ☐ |
@@ -330,8 +329,8 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
-  - Action : consulter le journal d’une machine et celui d’un compte cloud, puis les télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.
-  - Attendu : aucun secret en clair. La taille reste bornée (2 × 1 Mio par machine, 2 × 256 Kio par compte cloud).
+  - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.
+  - Attendu : aucun secret en clair. La taille reste bornée (2 × 1 Mio par machine).
   - Si échec : bloquant. Ne pas joindre le fichier à une issue, noter seulement le nom du champ en cause.
 
 - [X] **R13.2 · Sessions**
@@ -341,7 +340,7 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
 
 - [X] **R13.3 · Parc simulé**
   - Action : avec toutes les machines déclarées, compter les connexions ouvertes par FabCore (`ss -tnp | grep -c node`) et reporter les délais de retour observés en R4.5 et R11.1.
-  - Attendu : une connexion au plus par machine à session persistante (P2S, CC2, xTool M2, Ray5, compte cloud) et des délais relevés dans le relevé final.
+  - Attendu : une connexion au plus par machine à session persistante (P2S, CC2, xTool M2, Ray5) et des délais relevés dans le relevé final.
   - Si échec : noter « non mesuré ».
 
 ## R14 · Retour arrière sur la copie

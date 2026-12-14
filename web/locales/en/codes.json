@@ -47,7 +47,8 @@
     "print_stats": "Print information is unavailable.",
     "print": "Klipper reports a print error.",
     "connection": "FabCore cannot reach Moonraker.",
-    "moonraker-shutdown": "Klipper emergency shutdown: restart the firmware."
+    "moonraker-shutdown": "Klipper emergency shutdown: restart the firmware.",
+    "cloud-removed": "Cloud connection removed: delete this machine and add it over LAN."
   },
   "diagnostic": {
     "started": "FabCore started.",
@@ -71,7 +72,9 @@
     "confirmed": "Heating setpoint confirmed by the machine.",
     "heater-unconfirmed": "Heating setpoint not confirmed despite acknowledgement.",
     "rejected": "Command rejected by the machine.",
-    "unconfirmed": "G-code command not confirmed."
+    "unconfirmed": "G-code command not confirmed.",
+    "cloud-removed": "Manufacturer cloud accounts, tokens, Bambu certificates and cloud logs erased (FabCore is LAN only).",
+    "cloud-cleanup-failed": "Could not erase cloud data; will retry at next start."
   },
   "event": {
     "operation-start": "Operation requested",

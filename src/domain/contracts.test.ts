@@ -37,7 +37,7 @@ test('une machine a un seul transport LAN ou cloud', () => {
   const machine = { id, name: 'CC2 atelier', connector: 'elegoo', transport: 'lan', serial: null, model: null, firmware: null };
   assert.ok(Value.Check(Machine, machine));
   assert.equal(Value.Check(Machine, { ...machine, transport: 'auto' }), false);
-  assert.equal(Value.Check(Machine, { ...machine, transport: ['lan', 'cloud'] }), false);
+  assert.equal(Value.Check(Machine, { ...machine, transport: 'cloud' }), false, 'cloud constructeur retiré');
 });
 
 test('les commandes et résultats distinguent accepté, confirmé et inconnu', () => {

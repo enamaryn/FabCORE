@@ -77,7 +77,7 @@ test('stockage indisponible : 503 explicite, état précédent conservé, aucun 
   failing=true;
   assert.deepEqual(await call('/api/machines/'+id+'/spool',{spool:{material:'PLA'}},admin),{status:503,json:{error:'storage-unavailable'},cookie:undefined});
   assert.equal((await call('/api/observers',{username:'observateur',password:'long-viewer-password'},admin)).status,503);
-  assert.equal((await call('/api/cloud-accounts',{provider:'bambu',name:'Compte',region:'global'},admin)).status,503);
+  assert.equal((await call('/api/cloud-accounts',{provider:'bambu',name:'Compte',region:'global'},admin)).status,404);
   assert.equal(json.state.machines[0].manualSpool,undefined);
   assert.equal(json.state.observers,undefined);
   assert.equal(json.state.cloudAccounts,undefined);
