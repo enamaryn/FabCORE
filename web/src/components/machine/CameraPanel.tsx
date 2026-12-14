@@ -7,7 +7,7 @@ import { Unavailable } from './Unavailable.tsx';
 
 export type CameraSize = 'normal' | 'wide' | 'page';
 /** Caméra : clic sur l'image pour agrandir dans la page ; « Pleine page » occupe la fenêtre du navigateur (pas le plein écran système), Échap pour revenir. */
-export function CameraPanel({ machine, api, size = 'normal', onSize = () => {}, role = 'observer' }: { machine: MachineData; api: ReturnType<typeof createApi>; size?: CameraSize; role?: 'admin' | 'observer'; onSize?(size: CameraSize): void }) {
+export function CameraPanel({ machine, api, size = 'normal', onSize = () => {}, role = 'observer' }: { machine: MachineData; api: ReturnType<typeof createApi>; size?: CameraSize; role?: 'admin' | 'operator' | 'observer'; onSize?(size: CameraSize): void }) {
   const { t } = useTranslation('machine'); const { t: cameraText } = useTranslation('camera'); const [playing, setPlaying] = useState(false), [view, setView] = useState('side');
   const [preview, setPreview] = useState<string | null>(null), [failed, setFailed] = useState(false);
   const image = useRef<HTMLImageElement>(null);

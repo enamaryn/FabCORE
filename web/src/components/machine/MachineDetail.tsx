@@ -1,4 +1,5 @@
 import { KlipperConfigPanel } from '../config/KlipperConfigPanel.tsx';
+import { canPilot } from '../../roles.ts';
 import { TrammingPanel, flatnessLevel } from '../tramming/TrammingPanel.tsx';
 import { MachineSettings } from '../machines/MachineSettings.tsx';
 import { ConsolePanel } from '../console/ConsolePanel.tsx';
@@ -22,7 +23,7 @@ import { LogsPanel } from './LogsPanel.tsx';
 import { codeLabel } from '../admin/codes.ts';
 import './machine.css';
 
-type Props = { id: string; machines: MachineData[]; api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'observer'; samples: TemperatureSample[]; stale: boolean; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' | undefined };
+type Props = { id: string; machines: MachineData[]; api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'operator' | 'observer'; samples: TemperatureSample[]; stale: boolean; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' | undefined };
 export function MachineDetail(props: Props) {
   const { t } = useTranslation('machine');
   const machine = props.machines.find(item => item.id === props.id);
@@ -44,7 +45,7 @@ function Cockpit({ machine, api, actor, role, samples, stale }: Props & { machin
   useEffect(() => () => { alive.current = false; controller.current.abort(); }, []);
   const refresh = async () => { if (alive.current) await Promise.all([client.invalidateQueries({ queryKey: ['fleet'] }), client.invalidateQueries({ queryKey: ['controls', actor, machine.id] })]); };
   async function perform(run: () => Promise<string>): Promise<boolean> {
-    if (locked.current || emergencyLocked.current || !alive.current || latest.current.role !== 'admin') return false;
+    if (locked.current || emergencyLocked.current || !alive.current || !canPilot(latest.current.role)) return false;
     const version = emergencyVersion.current;
     locked.current = true; setBusy(true); setResult(''); setFailure('');
     try { const outcome = await run(); if (alive.current && version === emergencyVersion.current) setResult(outcome); return true; }
@@ -78,7 +79,7 @@ function Cockpit({ machine, api, actor, role, samples, stale }: Props & { machin
   };
   const runEmergency = async () => {
     setConfirm(null);
-    if (emergencyLocked.current || !alive.current || latest.current.role !== 'admin') return;
+    if (emergencyLocked.current || !alive.current || !canPilot(latest.current.role)) return;
     emergencyLocked.current = true; emergencyVersion.current++; setEmergencyBusy(true); setResult(''); setFailure('');
     try {
       const current = latest.current;
@@ -102,8 +103,8 @@ function Cockpit({ machine, api, actor, role, samples, stale }: Props & { machin
       <div className="cockpit-job-main"><h2>{t('fabrication')}</h2><p className="react-job-file">{machine.file || t('noFile')}</p>
         {capabilities.printJob !== false && (progress === null ? <small>{t('progressUnknown')}</small> : <div className="cockpit-progress"><progress value={progress} max={100} aria-label={t('progress')} /><strong>{new Intl.NumberFormat(i18n.resolvedLanguage).format(progress)} %</strong></div>)}</div>
       {klipperStopped && <div className="notice stack klipper-stopped" role="status"><strong>{t('klipperStoppedTitle')}</strong><span>{t('klipperStoppedText')}</span>{role === 'admin' && <div><button type="button" className="primary" disabled={busy || emergencyBusy || stale} onClick={() => setConfirm('firmwareRestart')}>{t('actions.firmwareRestart')}</button></div>}</div>}
-      <div className="cockpit-job-actions">{role === 'admin' && ['pause', 'resume', 'stop', 'start'].filter(action => commandAllowed(action, machine)).map(action => <button type="button" key={action} className={action === 'stop' ? 'danger' : 'primary'} disabled={busy || emergencyBusy || stale} onClick={() => { if (['start', 'stop'].includes(action)) setConfirm(action); else void runCommand(action); }}>{t('actions.' + action)}</button>)}{role === 'admin' && capabilities.files && ['ready', 'done'].includes(machine.status) && <a className="button" href={'#machine/' + machine.id + '/files'}>{t('chooseFile')}</a>}</div>
-      {role === 'admin' && <div className="stack"><button type="button" className="danger" disabled={emergencyBusy || stale || !emergencySupported} onClick={() => setConfirm('emergencyStop')}>{t('emergencyTitle')}</button><small>{t(emergencySupported ? 'emergencyLimitation' : 'emergencyUnavailable')}</small></div>}
+      <div className="cockpit-job-actions">{canPilot(role) && ['pause', 'resume', 'stop', 'start'].filter(action => commandAllowed(action, machine)).map(action => <button type="button" key={action} className={action === 'stop' ? 'danger' : 'primary'} disabled={busy || emergencyBusy || stale} onClick={() => { if (['start', 'stop'].includes(action)) setConfirm(action); else void runCommand(action); }}>{t('actions.' + action)}</button>)}{role === 'admin' && capabilities.files && ['ready', 'done'].includes(machine.status) && <a className="button" href={'#machine/' + machine.id + '/files'}>{t('chooseFile')}</a>}</div>
+      {canPilot(role) && <div className="stack"><button type="button" className="danger" disabled={emergencyBusy || stale || !emergencySupported} onClick={() => setConfirm('emergencyStop')}>{t('emergencyTitle')}</button><small>{t(emergencySupported ? 'emergencyLimitation' : 'emergencyUnavailable')}</small></div>}
       <div className="cockpit-job-notes">{machine.kind === 'bambu-cloud' && <p className="notice">{t('cloudReadOnly')}</p>}{machine.kind === 'xtool-m2' && <p>{t('preparedProject')}</p>}{machine.kind === 'longer-ray5' && <small>GRBL · {machine.nativeState || t('notReported')}{machine.firmware ? ' · ' + machine.firmware : ''}</small>}
         {typeof machine.nativeStatus === 'number' && <small>{t('nativeState')} <code>{machine.nativeStatus} / {machine.nativeSubStatus ?? '—'}</code>{machine.exceptionCodes?.length ? <> · {t('nativeExceptions')} <code>{machine.exceptionCodes.join(', ')}</code></> : null}</small>}
         {machine.nativeMessage && <p className="notice">{t('nativeMessage')} <code>{machine.nativeMessage}</code></p>}{machine.issue && <p className="notice">{t('machineIssue')} {codeLabel(t, machine.issue, ['issue']) === machine.issue ? <code>{machine.issue}</code> : codeLabel(t, machine.issue, ['issue'])}</p>}<small>{t('checkedAt')} : <time dateTime={machine.checkedAt ?? undefined}>{date}</time></small></div>

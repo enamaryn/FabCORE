@@ -7,7 +7,7 @@ import Type from 'typebox';
 import { requestIdFrom, withRequestId } from './correlation.ts';
 import { ErrorBody, HttpError, errorResponses } from './errors.ts';
 
-export type Role = 'admin' | 'observer';
+export type Role = 'admin' | 'operator' | 'observer';
 export interface Viewer { session: string; username: string; role: Role }
 
 export interface HttpDependencies {
@@ -44,6 +44,8 @@ export interface Guards {
   signedIn(request: FastifyRequest): Viewer;
   /** Exige un administrateur : 401 `sign-in` sans session, 403 `forbidden` pour un observateur. */
   admin(request: FastifyRequest): Viewer;
+  /** Exige un administrateur ou un opérateur (MVP-04.1) ; la machine visée est vérifiée ensuite par le gestionnaire. */
+  operator(request: FastifyRequest): Viewer;
   /** Écriture JSON : origine exacte (403 `origin`) puis `Content-Type: application/json` (415 `invalid`). Vérifié avant la lecture du corps. */
   json(request: FastifyRequest): void;
   /** Limite de tentatives par clé : 429 `rate`. */
@@ -138,6 +140,11 @@ export function createHttpApp(dependencies: HttpDependencies, routes: RouteModul
     admin(request) {
       const viewer = guards.signedIn(request);
       if (viewer.role !== 'admin') throw new HttpError(403, 'forbidden');
+      return viewer;
+    },
+    operator(request) {
+      const viewer = guards.signedIn(request);
+      if (viewer.role !== 'admin' && viewer.role !== 'operator') throw new HttpError(403, 'forbidden');
       return viewer;
     },
     json(request) {

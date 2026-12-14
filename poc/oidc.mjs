@@ -5,9 +5,11 @@ const callbackPath = '/api/oidc/callback';
 const flowCookie = '__Host-fabcore_oidc';
 const cookie = (value, age) => `${flowCookie}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
 
-function groupRole(groups, adminGroup, observerGroup) {
+// Le rôle le plus élevé l'emporte : administrateur, puis opérateur (MVP-04.1), puis observateur.
+function groupRole(groups, adminGroup, observerGroup, operatorGroup) {
   if (!Array.isArray(groups)) return null;
   if (adminGroup && groups.includes(adminGroup)) return 'admin';
+  if (operatorGroup && groups.includes(operatorGroup)) return 'operator';
   if (observerGroup && groups.includes(observerGroup)) return 'observer';
   return null;
 }
@@ -21,8 +23,10 @@ export function createOidc(origin, env = process.env, fetcher) {
   const secret = env.FABCORE_OIDC_CLIENT_SECRET;
   const adminGroup = env.FABCORE_OIDC_ADMIN_GROUP;
   const observerGroup = env.FABCORE_OIDC_OBSERVER_GROUP;
+  const operatorGroup = env.FABCORE_OIDC_OPERATOR_GROUP;
+  const groupNames = [adminGroup, operatorGroup, observerGroup].filter(Boolean);
   if (provider.protocol !== 'https:' || provider.username || provider.password || provider.search || provider.hash ||
-      redirect.protocol !== 'https:' || !id || !secret || !(adminGroup || observerGroup) || adminGroup === observerGroup) {
+      redirect.protocol !== 'https:' || !id || !secret || !groupNames.length || new Set(groupNames).size !== groupNames.length) {
     throw new Error('Configuration OIDC FabCore invalide.');
   }
 
@@ -83,7 +87,7 @@ export function createOidc(origin, env = process.env, fetcher) {
       });
       const claims = tokens.claims();
       const profile = await openid.fetchUserInfo(config, tokens.access_token, claims.sub);
-      const role = groupRole(profile.groups, adminGroup, observerGroup);
+      const role = groupRole(profile.groups, adminGroup, observerGroup, operatorGroup);
       if (!role) return null;
       const name = [profile.preferred_username, profile.name, claims.sub].find((value) => typeof value === 'string' && value.trim());
       return { username: name.trim().slice(0, 40), role };

@@ -122,7 +122,7 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
       </button>}
   </section>;
 }
-function Workshop({ api, username, role, page }: { api: ReturnType<typeof createApi>; username: string; role: 'admin' | 'observer'; page: Route }) {
+function Workshop({ api, username, role, page }: { api: ReturnType<typeof createApi>; username: string; role: 'admin' | 'operator' | 'observer'; page: Route }) {
   const { t } = useTranslation('auth'); const client = useQueryClient();
   const key = useMemo(() => ['fleet', username, role], [username, role]);
   const fleet = useQuery({ queryKey: key, queryFn: ({ signal }) => api.fleet(signal), refetchInterval: false, staleTime: 1000 });
@@ -142,7 +142,7 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
   // Administration : réservée à l'administrateur (le serveur refuse aussi l'observateur).
   if (page.kind === 'notifications' || page.kind === 'diagnostics' || page.kind === 'access') {
     if (role !== 'admin') return <FleetPage machines={fleet.data} overview role={role} events={events} />;
-    return page.kind === 'notifications' ? <NotificationsPage api={api} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : <AccessPage api={api} />;
+    return page.kind === 'notifications' ? <NotificationsPage api={api} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : <AccessPage api={api} machines={fleet.data} />;
   }
   if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;
   if (page.kind === 'cloud') return role === 'admin' ? <CloudAccountsPage api={api} machines={fleet.data} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;

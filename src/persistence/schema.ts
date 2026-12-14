@@ -10,7 +10,7 @@ export interface Database {
   organizations: { id: string; name: string };
   sites: { id: string; organization_id: string; name: string };
   farms: { id: string; site_id: string; name: string };
-  users: { username: string; role: 'admin' | 'observer'; password_salt: string; password_hash: string; position: number };
+  users: { username: string; role: 'admin' | 'operator' | 'observer'; password_salt: string; password_hash: string; position: number };
   cloud_accounts: { id: string; provider: string; name: string; position: number; data: Json };
   machines: { id: string; farm_id: string; name: string; position: number; cloud_account_id: string | null; manual_spool: ColumnType<unknown, string | null, string | null> };
   machine_connections: { machine_id: string; kind: string | null; origin: string; serial: string | null; settings: Json };

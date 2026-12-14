@@ -4,7 +4,7 @@ import { Icon } from './Icon.js';
 import { StatusBadge } from './StatusBadge.js';
 import { FilamentDots } from './FilamentDots.js';
 import { ActivityList } from './ActivityList.js';
-export interface FleetPageProps { machines: MachineData[]; overview: boolean; role: 'admin' | 'observer'; events: ActivityEntry[] }
+export interface FleetPageProps { machines: MachineData[]; overview: boolean; role: 'admin' | 'operator' | 'observer'; events: ActivityEntry[] }
 export function MachineCard({ machine }: { machine: MachineData }) {
   const { t, i18n } = useTranslation('fleet');
   const language = i18n.resolvedLanguage ?? i18n.language;

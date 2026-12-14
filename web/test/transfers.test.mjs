@@ -22,6 +22,7 @@ test('Copy and launch gates read current roles, capabilities and states', () => 
   const target = machine('target');
   assert.equal(canCopy(source, target, 'a.gcode', 'admin'), true);
   for (const role of ['observer', '']) assert.equal(canCopy(source, target, 'a.gcode', role), false);
+  assert.equal(canCopy(source, target, 'a.gcode', 'operator'), true); // MVP-04.1
   for (const status of ['offline', 'connecting']) {
     assert.equal(canCopy({ ...source, status }, target, 'a.gcode', 'admin'), false);
     assert.equal(canCopy(source, { ...target, status }, 'a.gcode', 'admin'), false);

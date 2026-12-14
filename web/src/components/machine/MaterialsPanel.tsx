@@ -5,7 +5,7 @@ import { manualSpool, supportsManualSpool } from '../../../../src/domain/spool.t
 import { Unavailable } from './Unavailable.tsx';
 import { AmsUnit, CanvasUnit } from './FilamentArt.tsx';
 
-export function MaterialsPanel({ machine, role, busy, save }: { machine: MachineData; role: 'admin' | 'observer'; busy: boolean; save(spool: Record<string, unknown> | null): Promise<boolean> }) {
+export function MaterialsPanel({ machine, role, busy, save }: { machine: MachineData; role: 'admin' | 'operator' | 'observer'; busy: boolean; save(spool: Record<string, unknown> | null): Promise<boolean> }) {
   const { t } = useTranslation('machine'); const [editing, setEditing] = useState(false);
   const units = Array.isArray(machine.filaments) ? machine.filaments.filter(unit => unit && Array.isArray(unit.slots)) : [];
   const fdm = supportsManualSpool(machine.kind);

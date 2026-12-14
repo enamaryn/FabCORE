@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { canPilot } from '../../roles.ts';
 import type { ControlProps } from './shared.tsx';
 import { useControls, useControlLabel } from './shared.tsx';
 
@@ -11,7 +12,7 @@ export function QuickControls(props: ControlProps) {
   const [operatorPresent, setOperatorPresent] = useState(false);
   const data = props.controls;
   const laser = data?.laser;
-  const admin = props.role === 'admin';
+  const admin = canPilot(props.role);
   const modes = ['silent', 'balanced', 'sport', 'ludicrous'];
   const draftKey = (id: string) => `${props.machine.id}:${id}`;
   const pulse = { action: 'laser-pulse', value: power.trim() ? Number(power) : NaN, duration, operatorPresent };

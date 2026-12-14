@@ -2,8 +2,9 @@
 import { sql, type Kysely } from 'kysely';
 import { Migrator, type Migration } from 'kysely/migration';
 import * as initial from './migrations/0001-initial.ts';
+import * as operatorRole from './migrations/0002-operator-role.ts';
 
-export const migrations: Record<string, Migration> = { '0001-initial': initial };
+export const migrations: Record<string, Migration> = { '0001-initial': initial, '0002-operator-role': operatorRole };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- le migrateur ignore le schéma typé
 export async function migrate(db: Kysely<any>): Promise<void> {

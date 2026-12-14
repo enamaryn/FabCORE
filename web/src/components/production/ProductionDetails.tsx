@@ -7,7 +7,7 @@ import { executionMetrics, executionPhase, latestExecution, type ExecutionAction
 import { ProjectDialog } from '../projects/ProjectEditor.tsx';
 
 export function ProductionDetails({ work, machine, role, busy, error, clearError, execute, close, edit }: {
-  work: ProductionWork; machine: MachineData | undefined; role: 'admin' | 'observer'; busy: boolean; error: string;
+  work: ProductionWork; machine: MachineData | undefined; role: 'admin' | 'operator' | 'observer'; busy: boolean; error: string;
   clearError(): void; execute(action: ExecutionAction): Promise<unknown>; close(): void; edit(): void;
 }) {
   const { t, i18n } = useTranslation('production');

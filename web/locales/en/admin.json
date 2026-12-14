@@ -24,7 +24,7 @@
     }
   },
   "access": {
-    "title": "Add observer",
+    "title": "Accounts and access",
     "help": "An observer sees the fleet, machine pages, files and cameras, without any command or administration.",
     "username": "Username",
     "password": "Password",
@@ -40,8 +40,27 @@
       "storage-unavailable": "Storage unavailable: account not created.",
       "forbidden": "Administrators only.",
       "sign-in": "Session expired: sign in again.",
-      "network": "FabCore server unreachable."
-    }
+      "network": "FabCore server unreachable.",
+      "invalid": "Invalid username or role.",
+      "machine-unknown": "A ticked machine no longer exists: reload the page.",
+      "admin-access": "The administrator already has full access."
+    },
+    "operatorHelp": "An operator only sees and controls the ticked machines: pause, resume, stop, emergency stop, heating, moves, uploading, transferring and starting files. The G-code console, Klipper configuration, levelling and administration stay administrator-only.",
+    "role": "Role",
+    "machines": "Assigned machines",
+    "noMachines": "No machine in the fleet.",
+    "createdOperator": "Operator account “{username}” created. Share the password through a secure channel.",
+    "users": "Existing accounts",
+    "usersHelp": "A role or machine change applies immediately to open sessions.",
+    "loading": "Loading accounts…",
+    "noUsers": "No account besides the administrator.",
+    "save": "Save",
+    "saved": "Access saved.",
+    "federated": "Pocket ID (role from group)",
+    "federatedTitle": "Machines for a Pocket ID operator",
+    "federatedHelp": "A Pocket ID account gets its role from its group (FABCORE_OIDC_OPERATOR_GROUP). Enter its username as shown in FabCore and tick its machines.",
+    "federatedUsername": "Pocket ID username",
+    "assign": "Assign"
   },
   "logs": {
     "title": "Machine logs",

@@ -269,18 +269,22 @@
   },
   {
     "id": "permissions",
-    "title": "Authentification et droits",
+    "title": "Authentification, rôles et machines attribuées (MVP-04.1)",
     "files": [
       "src/application/accounts.ts",
+      "src/application/access.ts",
       "src/application/errors.ts",
       "poc/server.mjs",
       "poc/oidc.mjs",
       "src/config/account-auth.ts",
       "src/application/totp.ts",
       "web/src/components/admin/SecurityPage.tsx",
-      "poc/store.mjs"
+      "poc/store.mjs",
+      "web/src/components/admin/AccessPage.tsx"
     ],
     "symbols": [
+      "machineScope",
+      "canOperate",
       "loadAccountAuth",
       "createTotpEnrollment",
       "createAccountService",
@@ -290,6 +294,8 @@
     ],
     "tests": [
       "src/application/services.test.ts",
+      "src/application/access.test.ts",
+      "poc/operator-access.test.mjs",
       "poc/write-routes.test.mjs",
       "poc/oidc.test.mjs",
       "src/application/totp.test.ts",

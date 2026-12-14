@@ -3,7 +3,7 @@
 // (`settings` de la connexion, `data` du compte cloud, table `settings` pour les clés d'état inconnues).
 import type { Account, CloudAccountRecord, FabCoreState, MachineRecord } from '../application/state-store.ts';
 
-export type UserRow = { username: string; role: 'admin' | 'observer'; password_salt: string; password_hash: string; position: number };
+export type UserRow = { username: string; role: 'admin' | 'operator' | 'observer'; password_salt: string; password_hash: string; position: number };
 export type CloudAccountRow = { id: string; provider: string; name: string; position: number; data: Record<string, unknown> };
 export type MachineRow = { id: string; name: string; position: number; cloud_account_id: string | null; manual_spool: Record<string, unknown> | null };
 export type ConnectionRow = { machine_id: string; kind: string | null; origin: string; serial: string | null; settings: Record<string, unknown> };
@@ -16,7 +16,7 @@ const user = (account: Account, role: UserRow['role'], position: number): UserRo
   ({ username: account.username, role, password_salt: account.salt, password_hash: account.hash, position });
 
 export function stateToRows(state: FabCoreState): StateRows {
-  const users = [...(state.admin ? [user(state.admin, 'admin', 0)] : []), ...(state.observers ?? []).map((account, index) => user(account, 'observer', index + 1))];
+  const users = [...(state.admin ? [user(state.admin, 'admin', 0)] : []), ...(state.observers ?? []).map((account, index) => user(account, account.role === 'operator' ? 'operator' : 'observer', index + 1))];
   const cloudAccounts = (state.cloudAccounts ?? []).map(({ id, provider, name, ...data }, position) => ({ id, provider, name, position, data }));
   const machines: MachineRow[] = [];
   const connections: ConnectionRow[] = [];
@@ -53,7 +53,7 @@ export function rowsToState(rows: StateRows): FabCoreState {
   });
   const cloudAccounts = byPosition(rows.cloudAccounts).map(({ id, provider, name, data }): CloudAccountRecord => ({ id, provider, name, ...data }));
   const extra = Object.fromEntries(rows.settings.map(row => [row.key, row.value]));
-  return { ...extra, version: 1, admin: admin ? account(admin) : null, observers: users.filter(row => row.role === 'observer').map(account), machines, cloudAccounts };
+  return { ...extra, version: 1, admin: admin ? account(admin) : null, observers: users.filter(row => row.role !== 'admin').map(row => ({ ...account(row), ...(row.role === 'operator' ? { role: 'operator' as const } : {}) })), machines, cloudAccounts };
 }
 
 /** Forme canonique pour comparer avant/après : listes absentes équivalentes à des listes vides. */

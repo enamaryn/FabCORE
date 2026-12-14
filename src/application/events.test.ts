@@ -87,3 +87,18 @@ test('parc observé : fleet.changed après écriture durable, rien si l’écrit
   await assert.rejects(async () => { await store.save({ ...state, machines: [] }); });
   assert.equal(viewer.frames.length, 2);
 });
+
+test('bus (MVP-04.1) : opérateur ne reçoit que ses machines, en direct comme à la reprise', () => {
+  const hub = createEventHub({ now: () => at });
+  const frames: string[] = [];
+  const operator: Subscriber = { viewer: { role: 'operator', sees: machineId => machineId === id(1) }, write: frame => { frames.push(frame); return true; }, close: () => {} };
+  hub.subscribe(operator);
+  const first = hub.publish('fleet.changed', { machineId: id(1) })!;
+  hub.publish('fleet.changed', { machineId: id(2) });
+  hub.publish('fleet.changed', { machineId: null });
+  hub.publish('machine.telemetry', toTelemetry(id(2), { status: 'ready' }, at));
+  assert.deepEqual(frames.map(frame => /machineId":(null|"[^"]+")/.exec(frame)?.[1]), [`"${id(1)}"`, 'null'], 'autre machine filtrée, changement global transmis');
+  const resumed: string[] = [];
+  hub.subscribe({ viewer: { role: 'operator', sees: () => false }, write: frame => { resumed.push(frame); return true; }, close: () => {} }, first);
+  assert.deepEqual(resumed.map(frame => /machineId":(null|"[^"]+")/.exec(frame)?.[1]), ['null'], 'reprise filtrée aussi');
+});
