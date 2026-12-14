@@ -66,5 +66,23 @@
     "rate": "Trop de tentatives : patientez une minute.",
     "notifications-failed": "Le fournisseur a refusé ou n’a pas répondu. Vérifiez les réglages enregistrés.",
     "network": "Serveur FabCore injoignable."
+  },
+  "health": {
+    "title": "État de ntfy",
+    "state": {
+      "ok": "Fonctionne",
+      "failing": "En panne",
+      "unknown": "Pas encore vérifié",
+      "off": "Désactivé"
+    },
+    "issue": {
+      "unreachable": "Serveur injoignable.",
+      "unhealthy": "Le serveur répond anormalement.",
+      "rejected": "Envoi refusé (sujet ou identifiants)."
+    },
+    "dates": "Dernier succès : {success} · dernier échec : {failure}. Vérifié toutes les 5 minutes ; les administrateurs sont prévenus par e-mail et notification push en cas de panne.",
+    "never": "jamais",
+    "check": "Vérifier maintenant",
+    "disable": "Désactiver ntfy"
   }
 }

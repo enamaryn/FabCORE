@@ -15,7 +15,7 @@ export async function openApiDocument(): Promise<unknown> {
     fleet: { list: unused },
     machines: { write: unused, spool: unused, networks: unused, catalog: unused, discover: unused },
     oidcSettings: { view: unused, check: unused, save: unused, mode: unused, linkAdmin: unused },
-    notifications: { view: unused, save: unused, test: unused },
+    notifications: { view: unused, save: unused, test: unused, check: unused },
     logs: { machine: unused, machineLog: unused },
     events: { stream: unused },
     version: { status: async () => ({ current: null, latest: null, updateAvailable: false, checkedAt: null }) },

@@ -297,6 +297,10 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : depuis `https://` sur le téléphone (iPhone : ajouter d’abord FabCore à l’écran d’accueil et l’ouvrir depuis l’icône), **Alertes → Notifications sur cet appareil → Activer**, accepter l’autorisation, puis **Envoyer un essai**. Fermer FabCore et terminer une fabrication. Refaire avec l’opérateur limité à une autre machine.
   - Attendu : l’essai arrive (« 1 appareil joint ») ; la fin arrive application fermée et ouvre la fiche machine au toucher ; l’alerte indique « envoyée par notification push » dans **Alertes** ; l’opérateur ne reçoit rien pour une machine qu’il ne voit pas. **Retirer** l’appareil arrête les envois.
 
+- [ ] **R9.8 · Surveillance de ntfy**
+  - Action : **Notifications → ntfy → Vérifier maintenant** ; puis arrêter le serveur ntfy (`sudo systemctl stop fabcore-ntfy` pour le serveur interne) et attendre une dizaine de minutes ; le relancer.
+  - Attendu : « Fonctionne » après la vérification ; « En panne · Serveur injoignable » après deux vérifications ratées, un seul e-mail « ntfy ne répond plus » (et une notification push aux administrateurs abonnés), `ntfy-failing` dans **Diagnostics** ; au retour, « Fonctionne » et `ntfy-recovered`. **Désactiver ntfy** passe l’état à « Désactivé ».
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**

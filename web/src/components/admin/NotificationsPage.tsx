@@ -114,9 +114,12 @@ function ChannelForm({ channel, api, view }: { channel: 'ntfy' | 'smtp'; api: Ap
   async function test() {
     if (testBlocked) return;
     setBusy(true); setStatus(null);
-    try { await api.testNotification(channel); setStatus({ kind: 'tested', text: t(channel === 'ntfy' ? 'testedNtfy' : 'testedSmtp') }); }
+    // L'issue d'un essai ntfy met à jour l'état surveillé (MVP-08.5).
+    const refresh = () => { if (channel === 'ntfy') void client.invalidateQueries({ queryKey: ['notifications'] }); };
+    try { await api.testNotification(channel); refresh(); setStatus({ kind: 'tested', text: t(channel === 'ntfy' ? 'testedNtfy' : 'testedSmtp') }); }
     catch (error) {
       const code = error instanceof ApiError ? error.code : 'network';
+      refresh();
       setStatus({ kind: 'error', text: t(['notifications-failed', 'rate', 'forbidden', 'sign-in'].includes(code) ? 'error.' + code : 'error.network') });
     } finally { setBusy(false); }
   }
@@ -135,6 +138,7 @@ function ChannelForm({ channel, api, view }: { channel: 'ntfy' | 'smtp'; api: Ap
 
   return <form className="panel stack" aria-labelledby={id + 'title'} onSubmit={event => { event.preventDefault(); void save(); }} noValidate>
     <h2 id={id + 'title'}>{t(channel === 'ntfy' ? 'ntfy' : 'smtp')}</h2>
+    {channel === 'ntfy' && enabled && <NtfyHealth api={api} view={view} />}
     {channel === 'ntfy' ? <>
       <label className="stack">{t('mode')}<select value={String(draft.mode)} aria-invalid={field === 'ntfy.mode' || undefined} onChange={event => set('mode', event.target.value)}>
         <option value="off">{t('modeOff')}</option><option value="internal" disabled={!view.internal}>{t(view.internal ? 'modeInternal' : 'modeInternalMissing')}</option><option value="external">{t('modeExternal')}</option>
@@ -166,4 +170,32 @@ function ChannelForm({ channel, api, view }: { channel: 'ntfy' | 'smtp'; api: Ap
     </div>
     {status && <p className={status.kind === 'error' ? 'error' : ''} role={status.kind === 'error' ? 'alert' : 'status'}>{status.text}</p>}
   </form>;
+}
+
+/**
+ * MVP-08.5 · état surveillé de ntfy : vérification toutes les 5 minutes et issue des envois réels.
+ * « En panne » après deux échecs de suite ; vérification immédiate et désactivation en un geste.
+ */
+function NtfyHealth({ api, view }: { api: Api; view: NotificationView }) {
+  const { t, i18n } = useTranslation('notifications');
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const health = view.status?.ntfy;
+  if (!health) return null;
+  const date = (value: string | null) => value ? new Date(value).toLocaleString(i18n.resolvedLanguage ?? 'fr') : t('health.never');
+  const tone = { ok: 'good', failing: 'bad', unknown: 'neutral', off: 'neutral' }[health.state];
+  async function run(action: () => Promise<NotificationView>) {
+    setBusy(true); setFailed(false);
+    try { client.setQueryData(['notifications'], await action()); } catch { setFailed(true); } finally { setBusy(false); }
+  }
+  return <div className="notice stack ntfy-health" role="group" aria-label={t('health.title')}>
+    <p><span className={'badge ' + tone}>{t('health.state.' + health.state)}</span>{health.issue ? ' ' + t('health.issue.' + health.issue) : ''}</p>
+    <small>{t('health.dates', { success: date(health.lastSuccess), failure: date(health.lastFailure) })}</small>
+    <div className="row wrap">
+      <button type="button" disabled={busy} onClick={() => { void run(() => api.checkNotifications()); }}>{t('health.check')}</button>
+      {health.state === 'failing' && <button type="button" className="danger" disabled={busy} onClick={() => { void run(() => api.saveNotifications({ ntfy: { mode: 'off' } })); }}>{t('health.disable')}</button>}
+    </div>
+    {failed && <p className="error" role="alert">{t('error.network')}</p>}
+  </div>;
 }
