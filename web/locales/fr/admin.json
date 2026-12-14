@@ -185,7 +185,6 @@
   "logs": {
     "title": "Logs de la machine",
     "download": "Télécharger le fichier log",
-    "cloud": "Connexion cloud : les échanges MQTT sont dans le journal du compte.",
     "help": "Requêtes, réponses filtrées et délais ; aucun mot de passe, jeton ou code LAN. Les rapports MQTT périodiques sont échantillonnés toutes les dix secondes, les réponses de commande sont toutes conservées.",
     "search": "Rechercher dans les logs",
     "searchPlaceholder": "chauffe, gcode_line, reason, MQTT…",

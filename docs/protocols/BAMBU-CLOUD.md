@@ -1,5 +1,7 @@
 # Bambu Cloud · recherche et plan d’intégration
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 **Mise à jour du 24 novembre 2026** : les sections initiales ci-dessous sont un relevé historique. Le pilote de connexion/inventaire et de télémétrie Cloud a été intégré depuis. La caméra hybride fait l’objet d’un [incrément séparé en revue et d’une sonde matérielle](BAMBU-CLOUD-CAMERA.md), sans validation de vidéo totalement distante.
 
 Relevé du **19 novembre 2026**. État : recherche documentaire, **non implémenté, non connecté, non testé avec un compte utilisateur**. Suivi [#79](https://github.com/enamaryn/FabCORE/issues/79), après l’urgence [#78](https://github.com/enamaryn/FabCORE/issues/78). Le LAN existant n’est pas migré.
@@ -47,14 +49,14 @@ Sources officielles : [annonce d’autorisation](https://blog.bambulab.com/firmw
 
 Bambu distingue accès au code open source et accès à son service cloud privé ; les droits d’un utilisateur ne garantissent pas une API publique pour un SaaS tiers. La voie partenaire pour logiciels de ferme est mentionnée (`devpartner@bambulab.com`). **Aucun contact envoyé.** Il faut qualifier le mode d’intégration autorisé avant de proposer les commandes critiques à des clients. Ne pas imiter l’identité d’un client officiel, reprendre des certificats privés, ni automatiser un contournement de challenge. En cas de blocage, afficher le diagnostic et conserver LAN/agent comme option.
 
-## Modèle multicomptes et multisite proposé
+## Modèle multicomptes proposé
 
 Contrat à intégrer progressivement, sans réécrire les connecteurs LAN :
 
 - Compte constructeur : identifiant interne, fabricant, région, alias, propriétaire/espace, secret chiffré, état de connexion et dates de validité.
-- Machine : identité physique/série et une seule connexion active choisie `lan` OU `cloud` ; compte constructeur référencé pour cloud, site/agent pour LAN. Aucun basculement automatique sur une autre identité ou un autre compte.
-- Plusieurs comptes du même fabricant dans un espace, plusieurs gestionnaires et sites. Deux CC2 ou deux P2S peuvent relever de comptes/modes distincts. Une adresse email n’est pas une clé globale d’autorisation.
-- Vérifier les permissions d’espace, de compte et de machine sur chaque route ; isoler sessions, caches, flux, fichiers et diagnostics. Réutiliser le normaliseur Bambu, pas les contraintes d’origine IPv4 privée du connecteur LAN pour un broker cloud.
+- Machine : identité physique/série et une seule connexion active choisie `lan` OU `cloud` ; compte constructeur référencé pour cloud, serveur ou agent de l’atelier pour LAN. Aucun basculement automatique sur une autre identité ou un autre compte.
+- Plusieurs comptes du même fabricant et plusieurs gestionnaires dans l’atelier (un seul site, décision du 14 décembre 2026). Deux CC2 ou deux P2S peuvent relever de comptes/modes distincts. Une adresse email n’est pas une clé globale d’autorisation.
+- Vérifier les permissions de compte et de machine sur chaque route ; isoler sessions, caches, flux, fichiers et diagnostics. Réutiliser le normaliseur Bambu, pas les contraintes d’origine IPv4 privée du connecteur LAN pour un broker cloud.
 - Secrets uniquement côté serveur, chiffrement au repos avec clé indépendante des sauvegardes, masquage intégral des jetons/codes/mots de passe/URL signées dans API et logs. Mot de passe et code MFA uniquement transitoires. Suppression du compte = fermeture des sessions et suppression de ses secrets ; aucune commande automatique.
 
 ## Cas SimplyPrint

@@ -1,5 +1,7 @@
 # Bambu Cloud et caméra · sources et limites
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 Relevé documentaire du **24 novembre 2026**, depuis les dépôts GitHub primaires et leurs branches par défaut. Aucun compte Bambu sollicité, aucune lecture de lab127 ou d’une imprimante, aucun binaire propriétaire téléchargé, aucun certificat/secret récupéré. Les résultats ci-dessous décrivent du code ou les observations de ses auteurs, **pas une validation matérielle FabCore**. Complète [BAMBU-CLOUD.md](BAMBU-CLOUD.md) et son [audit](BAMBU-CLOUD-AUDIT.md).
 
 ## Décision pour le premier incrément

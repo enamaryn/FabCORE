@@ -185,7 +185,6 @@
   "logs": {
     "title": "Machine logs",
     "download": "Download log file",
-    "cloud": "Cloud connection: MQTT exchanges are in the account log.",
     "help": "Requests, filtered responses and timings; no passwords, tokens or LAN access codes. Periodic MQTT reports are sampled every ten seconds; all command responses are retained.",
     "search": "Search logs",
     "searchPlaceholder": "heating, gcode_line, reason, MQTT…",

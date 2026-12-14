@@ -17,7 +17,7 @@ export function MaterialsPanel({ machine, role, busy, save }: { machine: Machine
       const text = { empty: t('empty'), unknown: t('notReported'), active: t('active') };
       const name = `${machine.capabilities?.filaments ?? t('module')} ${unit.variant === 'ht' ? 'HT ' + (unit.id - 3) : unit.id + 1}`;
       // Illustration du module selon le fabricant (quatre emplacements au plus), sinon présentation générique.
-      if (slots.length <= 4 && unit.variant !== 'ht' && (machine.kind === 'bambu' || machine.kind === 'bambu-cloud')) return <div className="react-filament-module filament-art-module" key={unit.id}><strong>{name}</strong><AmsUnit slots={slots} letter={String.fromCharCode(65 + Math.max(0, Math.min(unit.id, 25)))} humidity={humidity} text={text} /></div>;
+      if (slots.length <= 4 && unit.variant !== 'ht' && machine.kind === 'bambu') return <div className="react-filament-module filament-art-module" key={unit.id}><strong>{name}</strong><AmsUnit slots={slots} letter={String.fromCharCode(65 + Math.max(0, Math.min(unit.id, 25)))} humidity={humidity} text={text} /></div>;
       if (slots.length <= 4 && (machine.kind === 'elegoo' || machine.kind === 'elegoo-cc1')) return <div className="react-filament-module filament-art-module" key={unit.id}><strong>{name}</strong><CanvasUnit slots={slots} humidity={humidity} text={text} /></div>;
       return <div className="react-filament-module" key={unit.id}>
         <div className="row between wrap filament-module-head"><strong>{machine.capabilities?.filaments ?? t('module')} {unit.variant === 'ht' ? 'HT ' + (unit.id - 3) : unit.id + 1}</strong>

@@ -44,8 +44,6 @@
   "save": "Save",
   "settingsTitle": "Machine settings",
   "loading": "Loading…",
-  "cloudSettings": "This machine belongs to a Bambu Lab cloud account: manage it from the cloud accounts.",
-  "cloudAccounts": "Cloud accounts",
   "rediscover": "Detect again",
   "rediscoverHelp": "Finds this machine on the network if its address changed.",
   "rediscovering": "Scanning… (up to a minute)",
@@ -63,7 +61,6 @@
     "machine-invalid": "Check the machine name, private IPv4 address and credentials.",
     "machine-duplicate": "This machine is already registered.",
     "machine-limit": "Maximum number of machines reached.",
-    "cloud-machine-exists": "This printer is already tracked by a cloud account.",
     "probe-busy": "A test is already running. Try again in a few seconds.",
     "xtool-pairing-busy": "A pairing with this M2 is already running.",
     "machine-changed": "The record changed during the test. Reopen it and try again.",
@@ -76,5 +73,6 @@
     "origin": "Request refused: unexpected origin.",
     "connection": "The machine does not answer. Check its address and network.",
     "network": "The request failed. Try again."
-  }
+  },
+  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode)."
 }

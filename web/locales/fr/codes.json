@@ -47,7 +47,8 @@
     "print_stats": "Les informations de fabrication sont indisponibles.",
     "print": "Klipper signale une erreur de fabrication.",
     "connection": "FabCore ne parvient pas à joindre Moonraker.",
-    "moonraker-shutdown": "Klipper en arrêt d’urgence (shutdown) : redémarrez le firmware."
+    "moonraker-shutdown": "Klipper en arrêt d’urgence (shutdown) : redémarrez le firmware.",
+    "cloud-removed": "Connexion cloud retirée : supprimez cette machine et ajoutez-la en LAN."
   },
   "diagnostic": {
     "started": "FabCore a démarré.",
@@ -71,7 +72,9 @@
     "confirmed": "Consigne de chauffe confirmée par la machine.",
     "heater-unconfirmed": "Consigne de chauffe non confirmée malgré l’accusé de réception.",
     "rejected": "Commande refusée par la machine.",
-    "unconfirmed": "Commande G-code non confirmée."
+    "unconfirmed": "Commande G-code non confirmée.",
+    "cloud-removed": "Comptes cloud constructeur, jetons, certificats Bambu et journaux cloud effacés (FabCore en LAN uniquement).",
+    "cloud-cleanup-failed": "Effacement des données cloud impossible ; nouvel essai au prochain démarrage."
   },
   "event": {
     "operation-start": "Opération demandée",

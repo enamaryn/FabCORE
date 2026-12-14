@@ -242,7 +242,7 @@ FabCore lit le numéro de série et l’état de la M2. À l’ajout, il mémori
 | `FABCORE_LOG_LEVEL` | `debug` | Seuil des journaux machine : `debug` (échanges protocolaires), `info`, `warn` ou `error` |
 | `FABCORE_ORIGIN` | `http://127.0.0.1:3000` si port par défaut | Origine exacte utilisée par le navigateur |
 | `FABCORE_DATA` | `.fabcore` | Répertoire de stockage |
-| `FABCORE_DATABASE_URL` | absent | PostgreSQL ≥ 16 (`postgres://…`) : remplace `state.json` ; schéma migré au démarrage. Fichiers, journaux et `cloud-secret.key` restent dans `FABCORE_DATA` |
+| `FABCORE_DATABASE_URL` | absent | PostgreSQL ≥ 16 (`postgres://…`) : remplace `state.json` ; schéma migré au démarrage. Fichiers et journaux restent dans `FABCORE_DATA` |
 
 ### Passer de state.json à PostgreSQL (MIG-04)
 
@@ -268,7 +268,7 @@ Configuration invalide : FabCore refuse de démarrer en nommant la variable, jam
 3. Import réel : `fabcore import --apply`. Relancer est sans effet (`already-imported`) ; une base contenant d’autres données est refusée (`database-not-empty`).
 4. Démarrer FabCore avec `FABCORE_DATABASE_URL`. Sans import, une base vide à côté d’un `state.json` refuse de démarrer (`database-import-required`) ; une seconde instance sur la même base aussi (`database-in-use`).
 
-Sauvegarde : `fabcore backup` archive `FABCORE_DATA` (dont `cloud-secret.key`, indispensable aux jetons cloud) et, avec PostgreSQL, un `pg_dump` du schéma FabCore (client `postgresql-client-<version>` de la même version majeure que le serveur requis : un client plus récent produit des archives que PostgreSQL 16 refuse) ; à chaud, un envoi de fichier en cours peut manquer. `fabcore restore` vérifie l’empreinte et l’archive, refuse si FabCore utilise encore la base, si le schéma diffère ou si une sauvegarde JSON est remise sur une installation PostgreSQL, sauvegarde l’état actuel, puis restaure la base en une seule transaction. Pour répéter une restauration sur copie : `FABCORE_SERVICE=none FABCORE_DATA=<copie> FABCORE_DATABASE_URL=<base de copie> fabcore restore <archive> --yes`.
+Sauvegarde : `fabcore backup` archive `FABCORE_DATA` et, avec PostgreSQL, un `pg_dump` du schéma FabCore (client `postgresql-client-<version>` de la même version majeure que le serveur requis : un client plus récent produit des archives que PostgreSQL 16 refuse) ; à chaud, un envoi de fichier en cours peut manquer. `fabcore restore` vérifie l’empreinte et l’archive, refuse si FabCore utilise encore la base, si le schéma diffère ou si une sauvegarde JSON est remise sur une installation PostgreSQL, sauvegarde l’état actuel, puis restaure la base en une seule transaction. Pour répéter une restauration sur copie : `FABCORE_SERVICE=none FABCORE_DATA=<copie> FABCORE_DATABASE_URL=<base de copie> fabcore restore <archive> --yes`.
 
 `state.json` n’est plus modifié une fois PostgreSQL actif : un retour au JSON perdrait les changements ultérieurs. L’URL ne doit pas être passée en argument (liste des processus) ni journalisée. Base indisponible pendant une écriture : réponse 503 `storage-unavailable`, état précédent conservé.
 
@@ -344,9 +344,9 @@ La [matrice du POC](../docs/POC.md#contrôles-manuels--19-novembre-2026) précis
 
 **Fichiers** conserve recherche, tri, pagination, téléchargement, transfert et lancement. **Choisir un fichier** ouvre cet onglet. **Console** est disponible sur les connecteurs avec terminal. La caméra ne démarre pas automatiquement en quittant/revenant aux onglets : la vue machine charge un aperçu, puis **Voir la caméra** ouvre le flux. Sur la fiche, les réglages du compte, langue, thème, diagnostics et déconnexion sont regroupés dans le menu utilisateur en haut à droite.
 
-## Comptes cloud constructeur
+## Connexions LAN uniquement
 
-Consulter le [guide des comptes cloud et journaux](../docs/CLOUD-ACCOUNTS.md) pour le pilote Bambu, les comptes créés via Google, les logs par compte et les sauvegardes de la clé de chiffrement. Ce pilote lit la liste des machines ; il ne commande pas les imprimantes.
+FabCore ne gère plus de compte cloud constructeur (décision du 14 décembre 2026) : chaque machine se connecte en LAN, avec son mode LAN ou Développeur quand il est requis. Au premier démarrage de cette version, après la sauvegarde automatique de `fabcore update`, les comptes cloud, leurs jetons, `cloud-secret.key`, `cloud-logs/` et `bambu-application-credentials/` sont effacés. Une machine ajoutée en mode cloud reste listée hors ligne « Connexion cloud retirée » : la supprimer depuis ses paramètres, puis l’ajouter en LAN. Une ancienne sauvegarde restaurée est purgée de la même manière au démarrage.
 
 ## Longer Ray5 en Wi-Fi · pilote expérimental
 
@@ -356,4 +356,4 @@ La fiche propose les déplacements XY, zéro G54, origine si activée dans le fi
 
 **Recette matérielle du pilotage encore à faire.** Aucun tir, déplacement, upload ou lancement réel effectué pendant le développement. Source des commandes, différences de firmware, lectures réellement constatées, limites et ordre des essais : [dossier Longer Ray5](../docs/protocols/LONGER-RAY5-LAN.md).
 
-Chaque réponse HTTP porte un en-tête `X-Request-Id`, repris d'un proxy amont s'il est valide. Les entrées de journal machine, cloud et diagnostic écrites pendant la requête portent le même `requestId`, avec un niveau (`debug`, `info`, `warn`, `error`).
+Chaque réponse HTTP porte un en-tête `X-Request-Id`, repris d'un proxy amont s'il est valide. Les entrées de journal machine et diagnostic écrites pendant la requête portent le même `requestId`, avec un niveau (`debug`, `info`, `warn`, `error`).

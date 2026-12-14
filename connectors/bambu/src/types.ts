@@ -6,7 +6,6 @@ export interface P2SConnection {
   origin: string;
   serial: string;
   accessCode: string;
-  authorized?: () => boolean;
 }
 export type P2SStatus = 'connecting' | 'ready' | 'printing' | 'paused' | 'done' | 'error' | 'offline';
 export interface P2SSnapshot {

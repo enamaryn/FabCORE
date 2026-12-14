@@ -53,7 +53,6 @@
   "noFile": "No active file",
   "progressUnknown": "Progress not reported",
   "progress": "Production progress",
-  "cloudReadOnly": "Cloud commands signed with imported PEMs. Camera and files: automatic discovery on the local network.",
   "preparedProject": "Start uses the project prepared on the machine.",
   "machineIssue": "Machine report:",
   "checkedAt": "Last checked",
@@ -96,7 +95,7 @@
     "command-rejected": "Machine rejected the command. Check its logs.",
     "command-unconfirmed": "Result unknown. Check the machine and logs before sending another command.",
     "heater-unconfirmed": "Heating target was not confirmed. Check temperatures and logs.",
-    "bambu-authorization": "Bambu command not authorized: in cloud, check imported PEMs and printer acceptance; in LAN, check Developer Mode. No automatic retry.",
+    "bambu-authorization": "Bambu command not authorized: check that the printer is in LAN-only mode with Developer Mode. No automatic retry.",
     "control-invalid": "Control unavailable or invalid parameters for the current state.",
     "command-state": "The machine state no longer allows this command.",
     "rate": "Commands sent too quickly. Wait before retrying.",
@@ -138,5 +137,6 @@
   "tramming": "Tramming",
   "flatness": "Bed flatness",
   "flatnessOpen": "4-point tramming",
-  "flatnessNone": "Flatness not measured"
+  "flatnessNone": "Flatness not measured",
+  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode)."
 }

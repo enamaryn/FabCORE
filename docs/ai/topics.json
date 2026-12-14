@@ -33,47 +33,27 @@
   },
   {
     "id": "bambu",
-    "title": "P2S LAN et commandes cloud signées",
+    "title": "P2S LAN (mode Développeur) : suivi, fichiers et commandes",
     "files": [
       "connectors/bambu/src/monitor.ts",
       "connectors/bambu/src/files.ts",
       "poc/bambu.mjs",
       "poc/bambu-files.mjs",
       "poc/manual-controls.mjs",
-      "connectors/bambu/src/commands.ts",
-      "connectors/bambu/src/cloud-monitor.ts",
-      "poc/cloud-accounts.mjs",
-      "poc/bambu-cloud-files.mjs",
-      "poc/bambu-signing.mjs",
-      "poc/bambu-credential-dates.mjs",
-      "poc/bambu-credential-renewal.mjs",
-      "poc/bambu-certificate-vault.mjs",
-      "poc/bambu-lan-resolver.mjs"
+      "poc/bambu-credential-dates.mjs"
     ],
     "symbols": [
       "createP2SMonitor",
       "createP2SFiles",
       "createBambuMonitor",
       "createManualControls",
-      "createCloudCommands",
-      "createCloudMonitor",
-      "createBambuCloudFiles",
-      "createBambuSigner",
-      "credentialDates",
-      "createBambuCredentialRenewal",
-      "createBambuCertificateVault",
-      "createBambuLanResolver"
+      "credentialDates"
     ],
     "tests": [
       "connectors/bambu/test/monitor.test.ts",
       "poc/bambu.test.mjs",
       "poc/bambu-auth-http.test.mjs",
-      "connectors/bambu/test/lifecycle.test.ts",
-      "poc/bambu-signed-cloud.test.mjs",
-      "connectors/bambu/test/cloud-monitor.test.ts",
-      "poc/bambu-credential-renewal.test.mjs",
-      "poc/bambu-lan-resolver.test.mjs",
-      "poc/bambu-cloud-camera.test.mjs"
+      "connectors/bambu/test/lifecycle.test.ts"
     ],
     "docs": [
       "docs/protocols/BAMBU-LAN.md",
@@ -256,7 +236,6 @@
       "poc/write-routes.test.mjs",
       "poc/machine-writes.test.mjs",
       "poc/server.test.mjs",
-      "poc/cloud-accounts.test.mjs",
       "poc/routing-parity.test.mjs",
       "poc/correlation-http.test.mjs",
       "src/http/correlation.test.ts"
@@ -385,30 +364,6 @@
     ]
   },
   {
-    "id": "cloud",
-    "title": "Comptes cloud et suivi en lecture",
-    "files": [
-      "connectors/bambu/src/cloud-http.ts",
-      "connectors/bambu/src/cloud-monitor.ts",
-      "poc/cloud-accounts.mjs",
-      "poc/bambu-cloud-monitor.mjs"
-    ],
-    "symbols": [
-      "createCloudAccounts",
-      "createCloudMonitor",
-      "createCloudHttp"
-    ],
-    "tests": [
-      "connectors/bambu/test/cloud-http.test.ts",
-      "connectors/bambu/test/cloud-monitor.test.ts",
-      "poc/cloud-accounts.test.mjs",
-      "poc/bambu-cloud-monitor.test.mjs"
-    ],
-    "docs": [
-      "docs/protocols/BAMBU-CLOUD.md"
-    ]
-  },
-  {
     "id": "files",
     "title": "Fichiers, transferts et visualiseur",
     "files": [
@@ -449,20 +404,16 @@
     "files": [
       "poc/machine-logs.mjs",
       "poc/diagnostics.mjs",
-      "poc/cloud-accounts.mjs",
-      "connectors/bambu/src/cloud-http.ts",
       "poc/camera.mjs"
     ],
     "symbols": [
       "createMachineLogs",
       "instrumentConnector",
-      "safeCloudPayload",
       "levelOf",
       "cameraInterruptedDetails"
     ],
     "tests": [
       "poc/machine-logs.test.mjs",
-      "poc/cloud-accounts.test.mjs",
       "poc/cc2-error-diagnostics.test.mjs",
       "poc/correlation-http.test.mjs"
     ],
@@ -800,38 +751,6 @@
     ]
   },
   {
-    "id": "bambu-cloud-camera",
-    "title": "Caméra hybride Bambu : supervision Cloud et vidéo LAN RTSPS",
-    "files": [
-      "src/domain/camera.ts",
-      "poc/bambu-cloud-camera.mjs",
-      "poc/cloud-accounts.mjs",
-      "connectors/bambu/src/cloud-http.ts",
-      "web/src/components/machine/CameraPanel.tsx",
-      "web/src/components/machine/BambuCameraSettings.tsx",
-      "tools/probe-bambu-cloud-camera.mjs"
-    ],
-    "symbols": [
-      "bambuCameraInfo",
-      "bambuCameraConfig",
-      "streamCloudCamera",
-      "createCloudAccounts",
-      "createCloudHttp",
-      "CameraPanel",
-      "BambuCameraSettings"
-    ],
-    "tests": [
-      "src/domain/camera.test.ts",
-      "poc/bambu-cloud-camera.test.mjs",
-      "poc/bambu-cloud-camera-http.test.mjs",
-      "web/test/cockpit.test.mjs"
-    ],
-    "docs": [
-      "docs/protocols/BAMBU-CLOUD-CAMERA.md",
-      "docs/protocols/BAMBU-CLOUD-CAMERA-RESEARCH.md"
-    ]
-  },
-  {
     "id": "projects",
     "title": "Projets créatifs et travaux à produire",
     "files": [
@@ -1020,29 +939,6 @@
       "web/test/console.test.mjs",
       "connectors/moonraker/test/connector.test.ts",
       "poc/terminal.test.mjs"
-    ],
-    "docs": [
-      "docs/MIG-06-PARITY.md"
-    ]
-  },
-  {
-    "id": "cloud-accounts-react",
-    "title": "Comptes cloud, certificats Bambu et journaux (React)",
-    "files": [
-      "web/src/components/cloud/CloudAccountsPage.tsx",
-      "src/http/routes/operations.ts",
-      "src/http/routes/logs.ts",
-      "poc/cloud-accounts.mjs"
-    ],
-    "symbols": [
-      "CloudAccountsPage",
-      "logLabel",
-      "createCloudAccounts"
-    ],
-    "tests": [
-      "web/test/cloud.test.mjs",
-      "poc/cloud-accounts.test.mjs",
-      "poc/react-pages.test.mjs"
     ],
     "docs": [
       "docs/MIG-06-PARITY.md"

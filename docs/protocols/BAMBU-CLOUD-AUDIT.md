@@ -1,5 +1,7 @@
 # Audit complémentaire Bambu Cloud · 19 novembre 2026
 
+> **Abandonné le 14 décembre 2026** : FabCore se connecte uniquement en LAN (mode LAN et/ou mode Développeur). Ce document est conservé pour mémoire ; le code correspondant est retiré.
+
 **Périmètre :** lecture du code, historique des dépôts, comparaison des clients et essais Python locaux simulés. Aucun login réel, accès à un compte, émission MQTT ou commande machine. Aucun résultat ci-dessous ne constitue un essai de compatibilité P2S cloud.
 
 ## Sources figées et méthode

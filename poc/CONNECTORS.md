@@ -51,7 +51,7 @@ Avec les dépendances installées, exécuter `node --test src/application/connec
 Règles tirées des essais sur le matériel :
 
 - Avant une intégration incertaine, consulter la documentation du constructeur et les projets de référence ci-dessous.
-- Privilégier le maintien des fonctions cloud du constructeur lorsque c’est possible. Ne pas imposer le mode LAN exclusif sans nécessité vérifiée.
+- FabCore se connecte uniquement en LAN, avec le mode LAN ou Développeur de la machine quand il est requis (décision du 14 décembre 2026). Aucun compte ni jeton cloud constructeur.
 - Maintenir une session persistante lorsque le protocole le prévoit. Éviter les authentifications répétées, la multiplication des clients MQTT et les reconnexions qui provoquent des bips.
 - Gérer reconnexions et délais sans jamais rejouer automatiquement une commande de fabrication.
 - Utiliser l’identité et le numéro de série réellement renvoyés par la machine. Les afficher en lecture seule dans le formulaire, ou indiquer une valeur indisponible quand le protocole ne la fournit pas.
@@ -112,7 +112,7 @@ Adresses par origine complète (IP + port), clés API, endpoints, délais et `re
 
 `connectors/octoprint/src/index.ts` et `connectors/prusalink/src/index.ts` sont les uniques implémentations de la lecture, des commandes, des fichiers et, pour OctoPrint, du terminal. `poc/octoprint.mjs` et `poc/prusalink.mjs` injectent le décodage JSON borné, la validation d'origine et les helpers de chemin/multipart, et conservent leurs exports. Endpoints, délais, `redirect:error`, intervalle 5 s, tolérances de sonde du registre et absence de rejeu inchangés ; aucune capacité ajoutée. Terminal OctoPrint : `accepted` (mise en file), jamais `executed`.
 
-## Migration CC1, xTool M2, Ray5 et Bambu Cloud · MIG-02.2.2
+## Migration CC1, xTool M2 et Ray5 · MIG-02.2.2
 
 Les points d’entrée POC restent compatibles mais composent les protocoles typés :
 
@@ -121,9 +121,8 @@ Les points d’entrée POC restent compatibles mais composent les protocoles typ
 | CC1 | `connectors/elegoo/src/cc1.ts` ; transfert partagé CC1/CC2 dans `upload.ts` | Lecture SDCP ponctuelle ; copies FabCore seulement ; ACK corrélé, aucun rejeu |
 | xTool M2 | `connectors/xtool/src/monitor.ts`, `camera.ts`, `media.ts`, `discovery.ts` | Session/appairage et canaux authentifiés conservés ; transfert natif de projet non implémenté |
 | Longer Ray5 | `connectors/longer/src/monitor.ts`, `files.ts` | Même session TCP pour les contrôles ; ESP3D sans contrôles manuels ; originaux SD relus pour vérifier l’envoi |
-| Bambu Cloud | `connectors/bambu/src/cloud-http.ts`, `cloud-monitor.ts` | Authentification, inventaire et télémétrie uniquement ; aucune commande, caméra distante ou bascule LAN/cloud ajoutée |
 
-Les projections partagées, validation IPv4, transport WebSocket et observation d’images sont injectés par composition ; les modules typés n’importent ni le POC ni le cœur. Comptes cloud, chiffrement, persistance, droits, limitation des tentatives et coordination restent applicatifs dans `cloud-accounts.mjs`. Les adaptateurs réexportent aussi les mêmes `CloudError` et `safeCloudPayload`, sans deuxième définition. Une migration de types ne vaut pas recette matérielle et ne clôt pas les vérifications transversales MIG-02.2.3.
+Les projections partagées, validation IPv4, transport WebSocket et observation d’images sont injectés par composition ; les modules typés n’importent ni le POC ni le cœur. Le pilote Bambu Cloud, migré à cette étape, a été retiré le 14 décembre 2026. Une migration de types ne vaut pas recette matérielle et ne clôt pas les vérifications transversales MIG-02.2.3.
 
 ## Cycle de vie des sessions · MIG-02.2.3
 
@@ -146,4 +145,3 @@ L’onglet Console est toujours affiché ; grisé avec la raison quand la connex
 | Bambu Lab P2S (LAN) | Oui | Pause, reprise, arrêt | FTPS | Oui | Oui | Oui par `gcode_line` (mode développeur) : origine G28 depuis FabCore exigée avant tout déplacement, issue « acceptée » (aucune position relue) | Oui par `gcode_line`, issue « acceptée », sans réponse renvoyée ; oublie l’origine FabCore |
 | Elegoo CC2 | Oui | Pause, arrêt (reprise 1023 non éprouvée) | Natifs | Oui | Oui (pièce, auxiliaire, caisson) ; mode de vitesse 1031 en impression | Oui (recette à faire) | Non : aucune méthode G-code |
 | Elegoo CC1 (SDCP) | Oui | Pause, reprise, arrêt | Copies FabCore | Oui par Cmd 403 (recette à faire) | Oui par Cmd 403, formes pycentauri (recette à faire) | Cmd 401/402 : sondage risqué (plantage du démon `app`), non retenu | Non : pas de G-code SDCP |
-| Bambu Cloud | Non | Non (lecture seule) | Non | Non | Non | Non | Non |

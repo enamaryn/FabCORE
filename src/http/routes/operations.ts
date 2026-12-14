@@ -3,15 +3,13 @@ import type { RawHandler, RouteModule } from '../app.ts';
 import { errorResponses } from '../errors.ts';
 
 /**
- * Opérations sur les machines et comptes cloud, en mode brut : le socle applique hôte, en-têtes et premier
+ * Opérations sur les machines, en mode brut : le socle applique hôte, en-têtes et premier
  * contrôle de droits ; le gestionnaire garde l'ordre historique des contrôles suivants (machine, origine,
  * corps, état), ses flux (fichiers, caméras), son annulation et son absence de rejeu.
  */
 export interface OperationHandlers {
   klipperConfig: RawHandler;
   tramming: RawHandler;
-  cloudAction: RawHandler;
-  cloudCertificates: RawHandler;
   camera: RawHandler;
   command: RawHandler;
   controls: RawHandler;
@@ -30,29 +28,6 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
   // MVP-04.1 · administrateur ou opérateur ; la machine attribuée est vérifiée par le gestionnaire.
   const operator = (request: Parameters<typeof guards.operator>[0]) => guards.operator(request);
   const none = async () => undefined;
-
-  app.get('/api/cloud-certificates', {
-    onRequest: guards.raw(handlers.cloudCertificates, admin),
-    schema: { summary: 'État des certificats applicatifs Bambu importés (sans secret)', tags: ['cloud'], security: session,
-      response: { 200: json('Métadonnées uniquement'), ...errorResponses(401, 403, 421, 503) } },
-  }, none);
-  app.post('/api/cloud-certificates', {
-    onRequest: guards.raw(handlers.cloudCertificates, admin),
-    schema: { summary: 'Importer les PEM Bambu ou configurer/déclencher leur renouvellement, sans commande machine', tags: ['cloud'], security: session,
-      response: { 200: json('Métadonnées uniquement'), ...errorResponses(400, 401, 403, 415, 421, 429, 502, 503) } },
-  }, none);
-
-  // Comptes cloud : administrateur, puis origine, type de contenu, limite par compte et corps (gestionnaire).
-  const cloudActions = 'login|verify|devices|disconnect|delete|logs|logs-download|telemetry-start|telemetry-stop|import';
-  app.post('/api/cloud-accounts', {
-    onRequest: guards.raw(handlers.cloudAction, admin),
-    schema: { summary: 'Ajouter un compte constructeur', tags: ['cloud'], security: session, response: { 200: json('Compte créé, sans secret.'), ...errorResponses(400, 401, 403, 409, 415, 421, 429, 500) } },
-  }, none);
-  app.post(`/api/cloud-accounts/${id}/:action(${cloudActions})`, {
-    onRequest: guards.raw(handlers.cloudAction, admin),
-    schema: { summary: 'Action sur un compte : connexion, vérification, appareils, import, télémétrie, déconnexion, suppression', tags: ['cloud'], security: session,
-      params: Type.Object({ id: Type.String(), action: Type.String() }), response: { 200: json('Résultat de l’action, sans jeton.'), ...errorResponses(400, 401, 403, 404, 405, 409, 415, 421, 429, 500, 502) } },
-  }, none);
 
   // Caméras : session, machine visible (opérateur : machines attribuées) ; flux MJPEG partagé ou image JPEG (aperçu).
   for (const [path, summary] of [

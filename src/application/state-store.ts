@@ -40,6 +40,7 @@ export type FabCoreState = {
   disabledAccounts?: string[];
   accountEmails?: Record<string, string>;
   machines: MachineRecord[];
+  /** Comptes cloud constructeur d'avant le 14 décembre 2026 : lus pour l'import et la purge, plus jamais utilisés. */
   cloudAccounts?: CloudAccountRecord[];
   notifications?: Record<string, unknown>;
   projectBoard?: ProjectBoard;

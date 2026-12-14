@@ -1,5 +1,5 @@
 // Paramètres d'une machine enregistrée : connexion modifiable, « Détecter à nouveau » (adresse changée),
-// suppression confirmée. Les comptes cloud Bambu se règlent depuis l'écran des comptes cloud.
+// suppression confirmée. Une machine Bambu Cloud d'avant le retrait du cloud (14 décembre 2026) ne peut qu'être supprimée.
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +27,10 @@ export function MachineSettings({ machine, api }: { machine: MachineData; api: A
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => { if (connector) setDraft(initialDraft(connector.kind, connector.form, machine)); }, [connector, machine.id]);
-  if (machine.kind === 'bambu-cloud') return <section className="panel stack"><h2>{t('settingsTitle')}</h2><p>{t('cloudSettings')}</p><div><a className="button" href="#cloud">{t('cloudAccounts')}</a></div></section>;
+  if (machine.kind === 'bambu-cloud') return <section className="panel stack"><h2>{t('settingsTitle')}</h2><p className="notice">{t('cloudRemoved')}</p>
+    {confirmDelete ? <div className="row wrap"><span>{t('deleteConfirm', { name: machine.name })}</span><button type="button" onClick={() => setConfirmDelete(false)}>{t('cancel')}</button><button type="button" className="danger" onClick={() => { void remove(); }}>{t('delete')}</button></div>
+      : <div><button type="button" className="danger" onClick={() => setConfirmDelete(true)}>{t('delete')}</button></div>}
+    {deleteError && <p className="error" role="alert">{deleteError}</p>}</section>;
   if (!connector) return <section className="panel"><p role="status">{catalog.isError ? t('errors.network') : t('loading')}</p></section>;
 
   async function rediscover() {

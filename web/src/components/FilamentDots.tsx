@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FilamentSlot, MachineData } from '../types.js';
-const filamentKinds = new Set(['klipper', 'octoprint', 'prusalink', 'elegoo', 'elegoo-cc1', 'bambu', 'bambu-cloud']);
+const filamentKinds = new Set(['klipper', 'octoprint', 'prusalink', 'elegoo', 'elegoo-cc1', 'bambu']);
 export function filamentInk(color: string): string {
   const rgb = [1, 3, 5].map(at => {
     const value = parseInt(color.slice(at, at + 2), 16) / 255;

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import type { IncomingMessage } from 'node:http';
 import { test } from 'node:test';
 import { createHttpApp, type Viewer } from './app.ts';
-import { HttpError } from './errors.ts';
 import { migratedRoutes, type RouteDependencies } from './routes/index.ts';
 
 const host = 'fabcore.test';
@@ -12,7 +11,6 @@ const viewers: Record<string, Viewer> = {
   observer: { session: 'session-observer', username: 'lecture', role: 'observer' },
 };
 const viewer = (request: IncomingMessage) => viewers[String(request.headers.cookie ?? '')] ?? null;
-class CloudError extends Error { status = 404; }
 function build(overrides: Partial<RouteDependencies> = {}) {
   const sessions: string[] = [];
   const dependencies: RouteDependencies = {
@@ -28,14 +26,11 @@ function build(overrides: Partial<RouteDependencies> = {}) {
     notifications: { view: () => ({ ntfy: { mode: 'external', url: 'https://ntfy.example.test', topic: 'fabcore' }, smtp: { enabled: false }, internal: null }), save: () => { throw new Error('unused'); }, test: async () => ({ accepted: true as const }) },
     events: { stream: () => undefined },
     version: { status: async () => ({ current: null, latest: null, updateAvailable: false, checkedAt: null }) },
-    operations: { klipperConfig: () => undefined, tramming: () => undefined, cloudCertificates: () => undefined, cloudAction: () => undefined, camera: () => undefined, command: () => undefined, controls: () => undefined, terminal: () => undefined, files: () => undefined },
+    operations: { klipperConfig: () => undefined, tramming: () => undefined, camera: () => undefined, command: () => undefined, controls: () => undefined, terminal: () => undefined, files: () => undefined },
     pages: { asset: () => undefined, oidc: () => undefined },
     logs: {
       machine: machineId => machineId === id ? { id, name: 'P2S', kind: 'bambu' } : null,
       machineLog: () => '{"event":"a"}\n{"event":"b"}\n',
-      cloudAccounts: () => ({ providers: [{ id: 'bambu' }], accounts: [{ id, name: 'Atelier', status: 'connected' }] }),
-      cloudLog: accountId => { if (accountId !== id) throw new CloudError('cloud-missing'); return '{"event":"c"}\n'; },
-      cloudFailure: failure => failure instanceof CloudError ? new HttpError(failure.status, failure.message) : new HttpError(500, 'cloud-storage'),
     },
     ...overrides,
   };
@@ -79,27 +74,11 @@ test('journaux machine : droits, machine inconnue, lecture JSON, téléchargemen
   assert.equal(download.body, '{"event":"a"}\n{"event":"b"}\n');
   await http.close();
   for (const machineLog of [() => { throw new Error('EACCES /var/lib'); }, () => 'pas du json\n']) {
-    const broken = build({ logs: { machine: () => ({ id, name: 'P2S' }), machineLog, cloudAccounts: () => ({ providers: [], accounts: [] }), cloudLog: () => '', cloudFailure: () => new HttpError(500, 'cloud-storage') } }).http;
+    const broken = build({ logs: { machine: () => ({ id, name: 'P2S' }), machineLog } }).http;
     await broken.ready;
     const failed = await get(broken, `/api/machines/${id}/logs`, 'admin');
     assert.equal(failed.statusCode, 503);
     assert.deepEqual(failed.json(), { error: 'logs-unavailable' }, 'aucun détail système exposé');
     await broken.close();
   }
-});
-
-test('comptes cloud : droits, liste, journal, refus connu et stockage illisible', async () => {
-  const { http } = build();
-  await http.ready;
-  assert.equal((await get(http, '/api/cloud-accounts', 'observer')).statusCode, 403);
-  assert.deepEqual((await get(http, '/api/cloud-accounts', 'admin')).json(), { providers: [{ id: 'bambu' }], accounts: [{ id, name: 'Atelier', status: 'connected' }] });
-  assert.deepEqual((await get(http, `/api/cloud-accounts/${id}/logs`, 'admin')).json(), { lines: [{ event: 'c' }] });
-  const unknown = await get(http, '/api/cloud-accounts/00000000-0000-0000-0000-000000000000/logs', 'admin');
-  assert.equal(unknown.statusCode, 404);
-  assert.deepEqual(unknown.json(), { error: 'cloud-missing' });
-  await http.close();
-  const corrupt = build({ logs: { machine: () => null, machineLog: () => '', cloudAccounts: () => ({ providers: [], accounts: [] }), cloudLog: () => '{broken\n', cloudFailure: failure => failure instanceof CloudError ? new HttpError(failure.status, failure.message) : new HttpError(500, 'cloud-storage') } }).http;
-  await corrupt.ready;
-  assert.deepEqual((await get(corrupt, `/api/cloud-accounts/${id}/logs`, 'admin')).json(), { error: 'cloud-storage' });
-  await corrupt.close();
 });

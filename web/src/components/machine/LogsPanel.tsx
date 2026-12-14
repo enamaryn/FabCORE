@@ -22,7 +22,7 @@ export function LogsPanel({ machine, api }: { machine: MachineData; api: ReturnT
       <button type="button" disabled={log.isFetching} onClick={() => { void log.refetch(); }}>{t('refresh')}</button>
       <a className="button ghost" href={'/api/machines/' + encodeURIComponent(machine.id) + '/logs-download'} download>{t('logs.download')}</a>
     </div></div>
-    <p className="notice">{machine.kind === 'bambu-cloud' ? t('logs.cloud') + ' ' : ''}{t('logs.help')}</p>
+    <p className="notice">{t('logs.help')}</p>
     <label className="stack">{t('logs.search')}<input type="search" value={query} maxLength={200} placeholder={t('logs.searchPlaceholder')} onChange={event => setQuery(event.target.value)} /></label>
     {log.isError && <p className="error" role="alert">{t('logs.unavailable')}</p>}
     <small role="status">{log.isFetching ? t('loading') : t('logs.count', { count: lines.length })}</small>

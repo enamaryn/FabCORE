@@ -67,7 +67,7 @@ test('matrice des permissions (MVP-04.6) : toutes les routes, lectures filtrées
 
   const spec = JSON.parse(await readFile(new URL('../docs/api/openapi.json', import.meta.url), 'utf8'));
   const routes = Object.entries(spec.paths).flatMap(([path, methods]) => Object.keys(methods).map(method => `${method.toUpperCase()} ${path}`));
-  assert.ok(routes.length > 80, 'toutes les routes publiées');
+  assert.ok(routes.length > 70, 'toutes les routes publiées');
   const uuid = '00000000-0000-4000-8000-000000000000';
   const fill = (path, machine) => path.replace('{id}', path.startsWith('/api/machines/') ? machine : uuid)
     .replace('{executionId}', uuid).replace('{workId}', uuid).replace('{view}', 'side').replace('{action}', 'devices');
