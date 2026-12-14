@@ -53,7 +53,7 @@ installer=$(curl -fsSL https://raw.githubusercontent.com/enamaryn/FabCORE/main/s
 
 Le script télécharge le projet, installe les dépendances manquantes, dont Node.js 24 et FFmpeg, puis lance FabCore dans le terminal. Il utilise `sudo` pour les paquets système si nécessaire. Dans un LXC Debian minimal, installez d’abord `curl` en root avec `apt-get update && apt-get install -y curl`. Si vous avez déjà cloné le dépôt, lancez `bash scripts/install.sh` depuis sa racine.
 
-Ouvrez <http://127.0.0.1:3000> et utilisez le jeton affiché pour créer votre compte administrateur. Pour un serveur distant, suivre le [guide d’accès par tunnel SSH ou reverse proxy HTTPS](poc/README.md#4-ouvrir-linterface).
+Ouvrez <http://127.0.0.1:3000> et utilisez le jeton affiché pour créer votre compte administrateur. Pour un serveur distant, ouvrir un [tunnel SSH](poc/README.md#4-ouvrir-linterface) pour un essai, ou publier FabCore en [HTTPS derrière un reverse proxy](docs/REVERSE-PROXY.md) (Zoraxy, Caddy, Nginx).
 
 ## Mise à jour et sauvegardes
 

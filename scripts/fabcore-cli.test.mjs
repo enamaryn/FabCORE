@@ -328,3 +328,26 @@ test('fabcore logs (MVP-03.5) : journal d’une machine par identifiant ou débu
   assert.match(server.stderr, /aucun service systemd/);
   assert.match(run(['help']).stdout, /logs \[-f\]/);
 });
+
+test('fabcore doctor (MVP-03.6) : accès public de bout en bout, Host remplacé par le reverse proxy détecté', async t => {
+  const { root, run } = sandbox(t);
+  const key = join(root, 'proxy.key'), cert = join(root, 'proxy.crt');
+  const made = spawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { encoding: 'utf8' });
+  assert.equal(made.status, 0, made.stderr);
+  const { createServer } = await import('node:https');
+  let status = 421;
+  const proxy = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_request, response) => { response.statusCode = status; response.end('{}'); }).listen(0, '127.0.0.1');
+  await new Promise(resolve => proxy.once('listening', resolve));
+  t.after(() => proxy.close());
+  const env = { FABCORE_PORT: '1', FABCORE_ORIGIN: `https://127.0.0.1:${proxy.address().port}`, CURL_CA_BUNDLE: cert };
+  const doctor = () => new Promise(resolve => {
+    const child = spawn('bash', [script, 'doctor'], { env: { PATH: process.env.PATH, HOME: root, FABCORE_SERVICE: 'none', FABCORE_DATA: join(root, 'data'), FABCORE_BACKUPS: join(root, 'backups'), ...env } });
+    let stdout = '';
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.on('exit', () => resolve(stdout));
+  });
+  assert.match(await doctor(), /✗ Accès public https:\/\/127\.0\.0\.1:\d+ : le reverse proxy remplace l’en-tête Host/);
+  status = 200;
+  assert.match(await doctor(), /✓ Accès public https:\/\/127\.0\.0\.1:\d+ : certificat et reverse proxy corrects/);
+  assert.match(run(['doctor'], { FABCORE_PORT: '1', FABCORE_ORIGIN: 'https://fabcore.invalid', FABCORE_DOCTOR_PUBLIC_TIMEOUT: '2' }).stdout, /· Accès public https:\/\/fabcore\.invalid injoignable/);
+});
