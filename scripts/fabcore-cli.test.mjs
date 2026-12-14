@@ -3,11 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
+import { createAccountService } from '../src/application/accounts.ts';
 
 const script = new URL('./fabcore.sh', import.meta.url).pathname;
 function sandbox(t) {
@@ -18,7 +19,7 @@ function sandbox(t) {
   writeFileSync(join(data, 'state.json'), JSON.stringify({ version: 1, admin: { username: 'atelier', salt: 'aa', hash: 'bb' }, machines: [] }));
   writeFileSync(join(data, 'files', 'piece.gcode'), 'G28\n');
   const env = { PATH: process.env.PATH, HOME: root, FABCORE_SERVICE: 'none', FABCORE_DATA: data, FABCORE_BACKUPS: join(root, 'backups'), FABCORE_BACKUP_KEEP: '3' };
-  const run = (args, extra = {}) => spawnSync('bash', [script, ...args], { env: { ...env, ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const run = (args, extra = {}, input) => spawnSync('bash', [script, ...args], { env: { ...env, ...extra }, encoding: 'utf8', ...(input === undefined ? { stdio: ['ignore', 'pipe', 'pipe'] } : { input }) });
   const archives = () => readdirSync(env.FABCORE_BACKUPS).filter(name => name.endsWith('.tar.gz')).sort();
   return { root, data, env, run, archives };
 }
@@ -49,6 +50,58 @@ test('fabcore backup/restore (JSON) : empreinte, vérification sans effet, confi
   assert.equal(archives().length, 3, 'FABCORE_BACKUP_KEEP respecté');
   assert.equal(run(['inconnue']).status, 2);
   assert.match(run(['help']).stdout, /restore <archive> \[--check\]/);
+});
+
+test('fabcore setup-token rotate (MVP-03.2) : refus une fois installé, sinon empreinte seule sur disque', t => {
+  const { data, run } = sandbox(t);
+  const refused = run(['setup-token', 'rotate']);
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /installation déjà terminée/);
+  writeFileSync(join(data, 'state.json'), JSON.stringify({ version: 1, admin: null, machines: [] }));
+  const issued = run(['setup-token', 'rotate']);
+  assert.equal(issued.status, 0, issued.stderr);
+  const token = issued.stdout.match(/: ([\w-]{32})\n/)?.[1];
+  assert.ok(token, issued.stdout);
+  const saved = JSON.parse(readFileSync(join(data, 'setup-token.json'), 'utf8'));
+  assert.equal(saved.hash, createHash('sha256').update(token).digest('hex'));
+  assert.equal(statSync(join(data, 'setup-token.json')).mode & 0o777, 0o600);
+  assert.equal(run(['setup-token']).status, 1);
+});
+
+test('fabcore account (MVP-03.2) : mot de passe et 2FA réinitialisés localement, après sauvegarde, sans toucher au reste', async t => {
+  const { data, run, archives } = sandbox(t);
+  writeFileSync(join(data, 'state.json'), JSON.stringify({ version: 1, admin: { username: 'atelier', salt: 'aa', hash: 'bb' }, observers: [{ username: 'lecteur', salt: 'cc', hash: 'dd' }],
+    machines: [], authMode: 'hybrid', oidcLinked: ['atelier'], totpEnrollments: [{ username: 'atelier', sealed: 'x', counter: 0 }, { username: 'lecteur', sealed: 'y', counter: 0 }] }));
+  const read = () => JSON.parse(readFileSync(join(data, 'state.json'), 'utf8'));
+  assert.match(run(['account', 'reset-password', 'atelier']).stderr, /--yes/, 'confirmation exigée hors terminal');
+  const short = run(['account', 'reset-password', 'atelier', '--yes'], {}, 'court\n');
+  assert.equal(short.status, 1);
+  assert.equal(read().admin.hash, 'bb', 'mot de passe trop court : rien modifié');
+  assert.equal(run(['account', 'reset-password', 'inconnu', '--yes'], {}, 'nouveau-mot-de-passe\n').status, 2);
+  const changed = run(['account', 'reset-password', 'atelier', '--yes'], {}, 'nouveau-mot-de-passe\n');
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.ok(archives().some(name => name.includes('avant-recuperation')), 'sauvegarde préalable');
+  const service = createAccountService({ store: { get state() { return read(); }, save() {} }, persist: async () => {}, activation: null });
+  assert.deepEqual(await service.authenticate({ username: 'atelier', password: 'nouveau-mot-de-passe' }), { username: 'atelier', role: 'admin' });
+  assert.equal(read().totpEnrollments.length, 2, '2FA inchangé par le nouveau mot de passe');
+  const removed = run(['account', 'reset-2fa', 'atelier', '--yes']);
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.match(removed.stdout, /Pocket ID/, 'compte lié : connexion par Pocket ID indiquée');
+  assert.deepEqual(read().totpEnrollments.map(entry => entry.username), ['lecteur']);
+  assert.deepEqual(read().observers, [{ username: 'lecteur', salt: 'cc', hash: 'dd' }]);
+  assert.equal(run(['account', 'reset-2fa', 'atelier', '--yes']).status, 2, 'aucun 2FA actif');
+});
+
+test('fabcore doctor (MVP-03.2) : contrôles en lecture seule, échec signalé sans secret', t => {
+  const { data, run } = sandbox(t);
+  const report = run(['doctor'], { FABCORE_PORT: '1', FABCORE_RECOVERY_CODE: 'secret-de-secours-qui-ne-doit-pas-sortir' });
+  assert.equal(report.status, 1);
+  assert.match(report.stdout, /✓ Node\.js/);
+  assert.match(report.stdout, /✗ HTTP 127\.0\.0\.1:1/);
+  assert.match(report.stdout, /✗ FABCORE_RECOVERY_CODE défini/);
+  assert.match(report.stdout, /Stockage state\.json lisible/);
+  assert.ok(!report.stdout.includes('secret-de-secours'), 'aucun secret affiché');
+  assert.ok(readFileSync(join(data, 'state.json'), 'utf8').includes('atelier'), 'rien modifié');
 });
 
 const base = process.env.FABCORE_TEST_DATABASE_URL;
@@ -95,4 +148,29 @@ test('fabcore import/backup/restore (PostgreSQL) : base restaurée en une transa
   const wrong = run(['restore', archive, '--yes'], { FABCORE_DATABASE_URL: other.href });
   assert.equal(wrong.status, 1);
   assert.match(wrong.stderr, /schéma/);
+});
+
+test('fabcore setup-token et account (PostgreSQL) : installation lue sans verrou, récupération refusée si FabCore tient la base', { skip }, async t => {
+  const { run, data } = sandbox(t);
+  const schema = 'fabcore_cli_' + randomBytes(5).toString('hex');
+  const admin = new pg.Client({ connectionString: base });
+  await admin.connect();
+  await admin.query(`create schema ${schema}`);
+  t.after(async () => { await admin.query(`drop schema ${schema} cascade`); await admin.end(); });
+  const url = new URL(base); url.searchParams.set('options', `-c search_path=${schema}`);
+  const database = { FABCORE_DATABASE_URL: url.href };
+  assert.equal(run(['setup-token', 'rotate'], database).status, 0, 'base vide : jeton émis');
+  assert.equal(run(['import', '--apply'], database).status, 0);
+  rmSync(join(data, 'state.json'));
+  const holder = new pg.Client({ connectionString: url.href });
+  await holder.connect();
+  await holder.query("select pg_advisory_lock(hashtext('fabcore:' || current_database() || '.' || current_schema()))");
+  assert.match(run(['setup-token', 'rotate'], database).stderr, /installation déjà terminée/, 'lecture possible service en marche');
+  const busy = run(['account', 'reset-password', 'atelier', '--yes'], database, 'nouveau-mot-de-passe\n');
+  assert.equal(busy.status, 3);
+  assert.match(busy.stderr, /arrêter d’abord/);
+  await holder.end();
+  const changed = run(['account', 'reset-password', 'atelier', '--yes'], database, 'nouveau-mot-de-passe\n');
+  assert.equal(changed.status, 0, changed.stderr);
+  assert.notEqual((await admin.query(`select password_hash from ${schema}.users where role = 'admin'`)).rows[0].password_hash, 'bb');
 });

@@ -97,7 +97,7 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 ## MVP-03 · Installation, mise à jour et administration
 
-En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose déjà sauvegarde, restauration, import, mise à jour et état du service. La rotation du jeton et la réinitialisation locale du mot de passe restent à développer (MVP-03.2).
+En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose sauvegarde, restauration, import, mise à jour et état du service. MVP-03.2 ajoute la rotation du jeton d’installation, la [récupération locale](../poc/README.md#récupération-locale-avec-la-commande-fabcore) d’un mot de passe ou d’un 2FA et le diagnostic `fabcore doctor` (en revue).
 
 ### MVP-03.1 · État de la première installation
 
@@ -124,7 +124,7 @@ Reste à faire pour clore le jalon :
 ### Périmètre du jalon
 
 - [x] MVP-03.1 Logique de l’assistant de première installation (écrans en [MVP-02.3](#mvp-02--interface-complète-de-la-maquette-uxui)) : reprise après interruption, authentification locale, OIDC ou hybride, récupération d’accès, 2FA personnel avec codes de récupération, tests des services et verrouillage du bootstrap. Fusionné ; recette à faire.
-- [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale, diagnostic.
+- [ ] MVP-03.2 CLI d’administration : `fabcore setup-token rotate`, récupération locale (`fabcore account reset-password`, `reset-2fa`), diagnostic `fabcore doctor`. En revue ; tests JSON et PostgreSQL automatisés, essai sur l’installation de l’utilisateur à faire.
 - [x] MVP-03.3 Sauvegarde et restauration (`fabcore backup`, `fabcore restore`, contrôle `--check`, tests JSON et PostgreSQL). Retour arrière à prouver en recette.
 - [ ] MVP-03.4 Mise à jour avec migrations et procédure de retour arrière documentée.
 - [ ] MVP-03.5 Healthchecks, journaux et diagnostics système.

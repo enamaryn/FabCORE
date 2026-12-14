@@ -572,12 +572,14 @@
   },
   {
     "id": "admin-cli",
-    "title": "Commande fabcore : mise à jour, sauvegarde, restauration",
+    "title": "Commande fabcore : mise à jour, sauvegarde, restauration, jeton d'installation, récupération locale, diagnostic",
     "files": [
       "scripts/fabcore.sh",
       "scripts/update.sh",
       "scripts/install.sh",
-      "scripts/database.mjs"
+      "scripts/database.mjs",
+      "scripts/admin.mjs",
+      "src/application/setup-token.ts"
     ],
     "symbols": [],
     "tests": [
