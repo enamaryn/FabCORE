@@ -35,3 +35,17 @@ test('Moonraker migré : le décodeur partagé garde sa limite JSON de 64 Kio', 
   const result = await readMoonraker(machine, async () => Response.json({ padding: 'x'.repeat(65536) }));
   assert.equal(result.status, 'error'); assert.equal(result.issue, 'moonraker');
 });
+
+test('Moonraker · clé liée à une instance et annulation de la sonde du registre', async t => {
+  const { connectorDefinition, createConnectorRegistry } = await import('./connectors.mjs');
+  const definition = connectorDefinition('klipper');
+  const edit = (origin, apiKey = '') => definition.configure({ origin, apiKey }, machine);
+  assert.equal(edit(machine.origin + '/').apiKey, machine.apiKey);
+  const other = 'http://192.168.1.176:7126';
+  assert.equal(edit(other).apiKey, '');
+  assert.equal(edit(other, 'new-key').apiKey, 'new-key');
+  const registry = createConnectorRegistry({});
+  t.after(() => registry.close());
+  const connector = await registry.get('klipper');
+  await assert.rejects(connector.probe(machine, { signal: AbortSignal.abort() }), { name: 'AbortError' });
+});

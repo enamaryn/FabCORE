@@ -374,7 +374,7 @@ test('parcours HTTP : activation unique, session, registre, télémétrie et rec
   const file = join(directory, 'state.json');
   const text = await readFile(file, 'utf8');
   assert.ok(!text.includes(credentials.password) && !text.includes(token));
-  assert.equal(JSON.parse(text).machines[0].apiKey, printer.apiKey);
+  assert.equal(JSON.parse(text).machines[0].apiKey, '', 'une nouvelle origine ne récupère pas la clé précédente');
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   const deletePath = '/api/machines/delete';
   const deleteBody = { id: octoId };

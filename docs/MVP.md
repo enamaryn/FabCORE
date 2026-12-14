@@ -152,7 +152,7 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
 
 - [x] MVP-05.1 [Matrice de compatibilité](COMPATIBILITY.md) publiée. L’enrichir à chaque recette et distinguer preuve matérielle, simulation et historique.
 - [x] MVP-05.2 [Contrat interne v1](../poc/CONNECTORS.md#contrat-interne-v1) stabilisé. Manifestes vérifiés au démarrage, méthodes des adaptateurs contrôlées en test. La validation par modèle et firmware reste distincte.
-- [ ] MVP-05.3 Klipper/Moonraker : validé.
+- [ ] MVP-05.3 Klipper/Moonraker · développement et tests automatisés réalisés, [recette matérielle partielle](COMPATIBILITY.md#recette-klipper-du-14-décembre-2026). Reste à confirmer la télémétrie en fonctionnement et le pilotage supervisé avant le statut Validé.
 - [ ] MVP-05.4 Bambu Lab : P2S validée, puis A1, P1, X1. Fichiers (FTPS) et lancement. Le code MIT de [print-farm-manager](https://github.com/joeltelling/print-farm-manager) peut servir de référence pour le transfert FTPS, Elegoo SDCP et PrusaLink, avec mention de copyright en cas de reprise.
 - [ ] MVP-05.5 Elegoo CC1 et CC2 : commandes et fichiers selon le protocole.
 - [ ] MVP-05.6 OctoPrint : événements, caméras, commandes.

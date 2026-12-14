@@ -12,7 +12,7 @@ import { parseRoute } from '../src/route.ts';
 const resources = { fr: Object.fromEntries(readdirSync(new URL('../locales/fr/', import.meta.url)).filter(name => name.endsWith('.json')).map(name => [name.slice(0, -5), JSON.parse(readFileSync(new URL('../locales/fr/' + name, import.meta.url), 'utf8'))])) };
 const i18n = createInstance(); await i18n.use(ICU).init({ resources, lng: 'fr', interpolation: { escapeValue: false } });
 const vite = await createServer({ configFile: new URL('../vite.config.ts', import.meta.url).pathname, server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, logLevel: 'error' }); after(() => vite.close());
-const { initialDraft, payload } = await vite.ssrLoadModule('/src/components/machines/MachineForm.tsx');
+const { MachineForm, initialDraft, payload } = await vite.ssrLoadModule('/src/components/machines/MachineForm.tsx');
 const { AddMachinePage } = await vite.ssrLoadModule('/src/components/machines/AddMachinePage.tsx');
 const { MachineSettings, networkFor } = await vite.ssrLoadModule('/src/components/machines/MachineSettings.tsx');
 const connectors = [
@@ -51,4 +51,12 @@ test('Paramètres : champs de la connexion, secret jamais affiché, Détecter à
   assert.match(html, /placeholder="Vide = valeur enregistrée conservée" type="password"/, 'code LAN masqué par défaut');
   assert.match(html, /aria-label="Afficher : Code d’accès LAN" aria-pressed="false"/, 'bouton afficher/masquer du code LAN');
   assert.match(render(createElement(MachineSettings, { machine: { ...machine, kind: 'bambu-cloud' }, api }), { connectors }), /Connexion cloud retirée[\s\S]*Supprimer/);
+});
+
+test('Moonraker · le formulaire ne promet de conserver la clé que pour la même instance', () => {
+  const existing = { id: 'k', name: 'Ender', kind: 'klipper', origin: 'http://192.168.1.20:7125' };
+  const draft = initialDraft('klipper', 'http', existing);
+  const form = origin => render(createElement(MachineForm, { api, connector: connectors[0], existing, draft: { ...draft, origin }, setDraft() {}, onSaved() {} }));
+  assert.match(form(existing.origin), /Vide = valeur enregistrée conservée/);
+  assert.doesNotMatch(form('http://192.168.1.20:7126'), /Vide = valeur enregistrée conservée/);
 });

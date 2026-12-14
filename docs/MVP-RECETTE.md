@@ -300,7 +300,7 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 | --- | --- | --- |
 | Bambu P2S (LAN) | Identité, températures, AMS, état, caméra aperçu et direct, liste FTPS, téléchargement d’un fichier | ☐ |
 | Elegoo CC2 (chacune) | Identité, températures, CANVAS, caméra, liste interne, téléchargement (relever l’issue et la phase) | ☐ |
-| Klipper / Moonraker | Températures, état, fichiers, lecture de la configuration, réponses de la console à `M115` | ☐ |
+| Klipper / Moonraker | Températures, état, fichiers, lecture de la configuration, réponses de la console à `M115` | [Partiel](COMPATIBILITY.md#recette-klipper-du-14-décembre-2026) |
 | OctoPrint / PrusaLink *(facultatif)* | État, fichiers | ☐ |
 | Elegoo CC1 *(facultatif)* | État SDCP, copies FabCore | ☐ |
 | xTool M2 *(facultatif)* | Session, caméra | ☐ |
@@ -334,6 +334,11 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : régler une température de buse basse, puis couper. En cours d’impression, modifier vitesse ou ventilation.
   - Attendu : confirmation demandée pendant une fabrication, valeur appliquée lisible sur la fiche, aucun doublon.
   - Si échec : couper la chauffe depuis la machine.
+
+- [ ] **R12.4 · Klipper/Moonraker par instance**
+  - Relever les versions de Klipper et Moonraker, vérifier la liaison MCU et identifier la machine par son origine complète, port compris. En cas de `shutdown`, suspendre les essais de pilotage.
+  - Refaire R11, comparer températures et état à Mainsail ou Fluidd. Vérifier la caméra uniquement si un flux MJPEG est déclaré.
+  - En présence de l’opérateur, refaire R12.1 sur un fichier adapté à la machine. Confirmer pause, reprise et annulation sur la machine et dans FabCore. Consigner séparément les résultats de chaque instance dans R16.
 
 ## R13 · Exploitation
 
