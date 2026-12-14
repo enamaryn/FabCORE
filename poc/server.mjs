@@ -36,7 +36,8 @@ import { cameraRelay } from './camera-viewers.mjs';
 import { cameraPreview } from './camera-preview.mjs';
 import { createOidc, createOidcClient, oidcRedirect, validOidcSettings } from './oidc.mjs';
 import { createOidcSettings } from '../src/application/oidc-settings.ts';
-import { internalNtfy, sendNotification } from './notifications.mjs';
+import { checkNtfy, internalNtfy, sendNotification } from './notifications.mjs';
+import { createNtfyHealth } from '../src/application/ntfy-health.ts';
 import { createAccountService } from '../src/application/accounts.ts';
 import { canOperate, canSee, commandsOf, machineScope, withoutMachine } from '../src/application/access.ts';
 import { createMachineMetadata } from '../src/application/machines.ts';
@@ -132,7 +133,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000 } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -1156,7 +1157,31 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     deleteGroup: async data => { await accountService.deleteGroup(typeof data.id === 'string' ? data.id : ''); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return { deleted: true }; },
   };
   // Services des notifications, appelés par src/http/routes/notifications.ts.
-  const notificationService = createNotificationService({ store, persist, internal: () => internalNtfy(directory), send: notify, withinLimit });
+  // Surveillance de ntfy (MVP-08.5) : vérification périodique et issue des envois réels ; panne signalée aux administrateurs.
+  const ntfyOn = () => (store.state.notifications?.ntfy?.mode ?? 'off') !== 'off';
+  const ntfyHealth = createNtfyHealth({ onChange: (state, issue) => {
+    diagnostics.record('notifications', state === 'failing' ? 'ntfy-failing' : 'ntfy-recovered', null, issue ? { issue } : {});
+    if (state === 'failing') void warnAdmins({ title: 'FabCore - ntfy ne répond plus', text: 'Les alertes ne partent plus par ntfy. Vérifier le serveur ntfy ou le désactiver dans Notifications.' });
+  } });
+  const observeNtfy = async (sending) => {
+    let ok = false;
+    try { ok = await sending() === true; } catch (failure) { ntfyHealth.observe(false, 'unreachable'); throw failure; }
+    ntfyHealth.observe(ok, 'rejected');
+    return ok;
+  };
+  let ntfyProbing = null;
+  const probeNtfy = () => ntfyProbing ??= (async () => {
+    try {
+      const result = await ntfyProbe(store.state.notifications ?? {}, internalNtfy(directory));
+      if (result) ntfyHealth.observe(result.ok, result.issue ?? 'unreachable');
+    } catch { ntfyHealth.observe(false, 'unreachable'); }
+    finally { ntfyProbing = null; }
+  })();
+  const ntfyTimers = [setTimeout(() => void probeNtfy(), 10_000), setInterval(() => void probeNtfy(), ntfyCheckMs)];
+  for (const timer of ntfyTimers) timer.unref?.();
+  const notificationService = createNotificationService({ store, persist, internal: () => internalNtfy(directory),
+    send: (channel, config, internal) => channel === 'ntfy' ? observeNtfy(() => notify(channel, config, internal)) : notify(channel, config, internal), withinLimit });
+  const notificationView = (view) => ({ ...view, status: { ntfy: ntfyHealth.status(ntfyOn()) } });
   // Service de lecture du parc, appelé par la route typée GET /api/machines.
   // Télémétrie d'une machine telle que servie par GET /api/machines (lecture directe ou instantané en cache).
   async function telemetryOf(machine) {
@@ -1195,6 +1220,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return entry?.federated ? { username: viewer.username, federated: true, role: viewer.role } : { username: viewer.username };
   };
   const pushRole = (owner) => owner.federated ? (accountService.disabled(owner.username) ? null : owner.role ?? null) : accountService.localRole(owner.username);
+  // Avertissement des administrateurs (panne ntfy) : par e-mail si SMTP est actif, et sur leurs appareils push.
+  const warnAdmins = async ({ title, text }) => {
+    const settings = store.state.notifications ?? {};
+    const tasks = webPush.owners().filter(owner => pushRole(owner) === 'admin')
+      .map(owner => webPush.send(owner.username, { title, body: text, url: '/app#notifications', tag: 'ntfy' }, 'high'));
+    if (settings.smtp?.enabled === true) tasks.push(notify('smtp', settings, null, { title, message: text }));
+    await Promise.allSettled(tasks);
+  };
   const pushReaches = (owner, alert) => {
     const role = pushRole(owner);
     if (!role || !alertFeed.shows(owner.username, alert)) return false;
@@ -1221,7 +1254,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       };
       const channel = async (name, enabled) => {
         if (!enabled) return false;
-        try { return await notify(name, settings, internalNtfy(directory), { title, message: text }) === true; } catch { return false; }
+        const send = () => notify(name, settings, internalNtfy(directory), { title, message: text });
+        try { return name === 'ntfy' ? await observeNtfy(send) : await send() === true; } catch { return false; }
       };
       const [ntfy, smtp, pushed] = await Promise.all([channel('ntfy', useNtfy), channel('smtp', useSmtp), push().catch(() => false)]);
       return { ntfy, smtp, push: pushed };
@@ -1399,7 +1433,21 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       catalog: () => ({ connectors: manifests.map(({ id: kind, model, form, port, credentialsRequired: required }) => ({ kind, model, form, port, required })) }),
       discover: (data, signal) => machineAdmin.discover(data, signal)
     },
-    notifications: notificationService,
+    notifications: {
+      view: () => notificationView(notificationService.view()),
+      test: data => notificationService.test(data),
+      async save(data) {
+        const before = JSON.stringify(store.state.notifications?.ntfy ?? null);
+        const next = await notificationService.save(data);
+        if (JSON.stringify(store.state.notifications?.ntfy ?? null) !== before) ntfyHealth.reset();
+        return notificationView(next);
+      },
+      async check() {
+        if (!withinLimit('/api/notifications/check')) throw new HttpError(429, 'rate');
+        await probeNtfy();
+        return notificationView(notificationService.view());
+      },
+    },
     oidcSettings: oidcAssistant,
     logs: {
       machine: id => store.state.machines.find(item => item.id === id) ?? null,
@@ -1411,7 +1459,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     pages: { asset: handleAsset, oidc: handleOidc }
   }));
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, (req, res) => http.dispatch(req, res));
-  server.on('close', () => { fleetWatcher.stop(); alerts.stop(); events.close(() => true); connectors.close(); void http.close(); });
+  server.on('close', () => { for (const timer of ntfyTimers) clearTimeout(timer); fleetWatcher.stop(); alerts.stop(); events.close(() => true); connectors.close(); void http.close(); });
   return { server, token };
 }
 

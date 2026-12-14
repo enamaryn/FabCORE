@@ -78,7 +78,9 @@
     "alert-sent": "Alerte automatique envoyée.",
     "alert-failed": "Alerte automatique refusée par ntfy et SMTP.",
     "alert-unrouted": "Alerte automatique non envoyée : aucun canal ntfy ou SMTP configuré.",
-    "alert-muted": "Alerte automatique non envoyée : exclue des réglages d’envoi."
+    "alert-muted": "Alerte automatique non envoyée : exclue des réglages d’envoi.",
+    "ntfy-failing": "ntfy ne répond plus : administrateurs prévenus.",
+    "ntfy-recovered": "ntfy fonctionne de nouveau."
   },
   "event": {
     "operation-start": "Opération demandée",

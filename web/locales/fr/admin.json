@@ -21,7 +21,8 @@
       "terminal": "Terminal",
       "command": "Commande",
       "cloud": "Cloud",
-      "alerts": "Alertes"
+      "alerts": "Alertes",
+      "notifications": "Notifications"
     }
   },
   "audit": {
@@ -87,6 +88,7 @@
       "discovery": "Recherche de machines",
       "notifications": "Réglages des notifications",
       "notifications-test": "Essai de notification",
+      "notifications-check": "Vérification de ntfy",
       "oidc-settings": "Réglages Pocket ID",
       "oidc-settings-check": "Vérification Pocket ID",
       "oidc-mode": "Mode de connexion",

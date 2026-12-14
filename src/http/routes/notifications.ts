@@ -6,6 +6,15 @@ export const NotificationSettings = Type.Object({
   ntfy: Type.Object({ mode: Type.String() }, { additionalProperties: true, description: 'Réglages ntfy, sans secret.' }),
   smtp: Type.Object({ enabled: Type.Boolean() }, { additionalProperties: true, description: 'Réglages SMTP, sans secret.' }),
   internal: Type.Union([Type.Object({ url: Type.String(), topic: Type.String() }, { additionalProperties: false }), Type.Null()]),
+  status: Type.Optional(Type.Object({
+    ntfy: Type.Object({
+      state: Type.Union([Type.Literal('off'), Type.Literal('unknown'), Type.Literal('ok'), Type.Literal('failing')], { description: '`failing` après deux échecs de suite (vérification ou envoi).' }),
+      checkedAt: Type.Union([Type.String(), Type.Null()]),
+      lastSuccess: Type.Union([Type.String(), Type.Null()]),
+      lastFailure: Type.Union([Type.String(), Type.Null()]),
+      issue: Type.Union([Type.Literal('unreachable'), Type.Literal('unhealthy'), Type.Literal('rejected'), Type.Null()]),
+    }, { additionalProperties: false }),
+  }, { additionalProperties: false, description: 'MVP-08.5 : surveillance de ntfy.' })),
 }, { additionalProperties: false });
 
 export interface NotificationDependencies {
@@ -15,6 +24,8 @@ export interface NotificationDependencies {
   save(data: Record<string, unknown>): Type.Static<typeof NotificationSettings> | Promise<Type.Static<typeof NotificationSettings>>;
   /** Envoie une notification de test ; aucune réponse du fournisseur n'est renvoyée. */
   test(data: Record<string, unknown>): Promise<{ accepted: true }>;
+  /** MVP-08.5 : vérifie tout de suite le serveur ntfy (`/v1/health`) et renvoie les réglages avec son état. */
+  check(): Promise<Type.Static<typeof NotificationSettings>>;
 }
 
 export const notificationRoutes = (dependencies: NotificationDependencies): RouteModule => (app, guards) => {
@@ -41,4 +52,9 @@ export const notificationRoutes = (dependencies: NotificationDependencies): Rout
     schema: { summary: 'Envoyer une notification de test (ntfy ou smtp)', tags: ['administration'], security: [{ session: [] }], body: JsonBody,
       response: { 200: Type.Object({ accepted: Type.Literal(true) }, { additionalProperties: false }), ...errorResponses(400, 401, 403, 415, 421, 429, 502) } },
   }, async request => dependencies.test(request.body));
+  app.post('/api/notifications/check', {
+    ...write,
+    schema: { summary: 'Vérifier maintenant le serveur ntfy (sans rien publier)', tags: ['administration'], security: [{ session: [] }], body: JsonBody,
+      response: { 200: NotificationSettings, ...errorResponses(401, 403, 415, 421, 429) } },
+  }, async () => dependencies.check());
 };

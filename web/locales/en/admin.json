@@ -21,7 +21,8 @@
       "terminal": "Terminal",
       "command": "Command",
       "cloud": "Cloud",
-      "alerts": "Alerts"
+      "alerts": "Alerts",
+      "notifications": "Notifications"
     }
   },
   "audit": {
@@ -87,6 +88,7 @@
       "discovery": "Machine discovery",
       "notifications": "Notification settings",
       "notifications-test": "Notification test",
+      "notifications-check": "ntfy check",
       "oidc-settings": "Pocket ID settings",
       "oidc-settings-check": "Pocket ID check",
       "oidc-mode": "Sign-in mode",

@@ -66,5 +66,23 @@
     "rate": "Too many attempts: wait a minute.",
     "notifications-failed": "The provider refused or did not answer. Check the saved settings.",
     "network": "FabCore server unreachable."
+  },
+  "health": {
+    "title": "ntfy status",
+    "state": {
+      "ok": "Working",
+      "failing": "Down",
+      "unknown": "Not checked yet",
+      "off": "Off"
+    },
+    "issue": {
+      "unreachable": "Server unreachable.",
+      "unhealthy": "The server answers abnormally.",
+      "rejected": "Delivery rejected (topic or credentials)."
+    },
+    "dates": "Last success: {success} · last failure: {failure}. Checked every 5 minutes; administrators are warned by email and push notification when it is down.",
+    "never": "never",
+    "check": "Check now",
+    "disable": "Turn off ntfy"
   }
 }

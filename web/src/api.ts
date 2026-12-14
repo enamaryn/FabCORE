@@ -14,6 +14,8 @@ export type NotificationView = {
   ntfy: { mode: 'off' | 'internal' | 'external'; url?: string; topic?: string; auth?: 'none' | 'basic' | 'bearer'; username?: string };
   smtp: { enabled: boolean; host?: string; port?: number; tls?: 'tls' | 'starttls'; from?: string; to?: string; auth?: boolean; username?: string };
   internal: { url: string; topic: string } | null;
+  /** MVP-08.5 : surveillance de ntfy. */
+  status?: { ntfy: { state: 'off' | 'unknown' | 'ok' | 'failing'; checkedAt: string | null; lastSuccess: string | null; lastFailure: string | null; issue: 'unreachable' | 'unhealthy' | 'rejected' | null } };
 };
 export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
 export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted' | 'muted'; channels: Array<'ntfy' | 'smtp' | 'push'>; read: boolean }
@@ -214,6 +216,11 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       return value as NotificationView;
     },
     testNotification(channel: 'ntfy' | 'smtp', signal?: AbortSignal) { return request('notifications/test', { channel }, signal, 20000); },
+    async checkNotifications(signal?: AbortSignal): Promise<NotificationView> {
+      const value = await request('notifications/check', {}, signal, 15000);
+      if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value)) throw new ApiError('response', 502);
+      return value as NotificationView;
+    },
     async diagnostics(signal?: AbortSignal): Promise<Diagnostics> {
       const value = await request('diagnostics', undefined, signal);
       if (!value || typeof value !== 'object' || !('fleet' in value) || !Array.isArray(value.fleet) || !('events' in value) || !Array.isArray(value.events)) throw new ApiError('response', 502);

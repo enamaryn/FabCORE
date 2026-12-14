@@ -24,7 +24,7 @@ function build(overrides: Partial<RouteDependencies> = {}) {
     machines: { write: async () => null, spool: () => ({ manualSpool: null }), networks: () => ({ networks: [] }), catalog: () => ({ connectors: [] }), discover: async () => null },
     fleet: { list: async current => { sessions.push(current.session); return [{ id, name: 'P2S', kind: 'bambu', status: 'printing', cameraOpen: false, nozzle: null, filaments: [{ slots: [] }] }]; } },
     oidcSettings: { view: () => { throw new Error('unused'); }, check: async () => { throw new Error('unused'); }, save: async () => { throw new Error('unused'); }, mode: async () => { throw new Error('unused'); }, linkAdmin: async () => { throw new Error('unused'); } },
-    notifications: { view: () => ({ ntfy: { mode: 'external', url: 'https://ntfy.example.test', topic: 'fabcore' }, smtp: { enabled: false }, internal: null }), save: () => { throw new Error('unused'); }, test: async () => ({ accepted: true as const }) },
+    notifications: { view: () => ({ ntfy: { mode: 'external', url: 'https://ntfy.example.test', topic: 'fabcore' }, smtp: { enabled: false }, internal: null }), save: () => { throw new Error('unused'); }, test: async () => ({ accepted: true as const }), check: async () => { throw new Error('unused'); } },
     events: { stream: () => undefined },
     version: { status: async () => ({ current: null, latest: null, updateAvailable: false, checkedAt: null }) },
     operations: { klipperConfig: () => undefined, tramming: () => undefined, camera: () => undefined, command: () => undefined, controls: () => undefined, terminal: () => undefined, files: () => undefined },

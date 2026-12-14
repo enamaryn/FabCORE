@@ -43,3 +43,19 @@ export async function sendNotification(channel, config, internal, { fetcher = fe
     client.close();
   }
 }
+
+/**
+ * MVP-08.5 · vérification du serveur ntfy configuré (`GET /v1/health`), sans rien publier ni envoyer d'identifiants.
+ * `null` si ntfy est désactivé ; sinon `{ ok, issue }` (`unreachable`, `unhealthy`).
+ */
+export async function checkNtfy(config, internal, { fetcher = fetch } = {}) {
+  const ntfy = config.ntfy?.mode === 'internal' ? internal : config.ntfy?.mode === 'external' ? config.ntfy : null;
+  if (!ntfy) return null;
+  let response;
+  try { response = await fetcher(ntfy.url + '/v1/health', { redirect: 'error', signal: AbortSignal.timeout(5000) }); }
+  catch { return { ok: false, issue: 'unreachable' }; }
+  try {
+    const body = await response.json();
+    return response.ok && body?.healthy === true ? { ok: true, issue: null } : { ok: false, issue: 'unhealthy' };
+  } catch { return { ok: false, issue: 'unhealthy' }; }
+}
