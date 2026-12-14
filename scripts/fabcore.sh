@@ -356,6 +356,21 @@ cmd_database() {
 }
 
 port() { local value; value=$(config FABCORE_PORT); printf '%s' "${value:-3000}"; }
+# Adresse d'écoute locale (FABCORE_HOST, 127.0.0.1 par défaut ; toutes interfaces → boucle locale).
+listen_address() {
+  local value; value=$(config FABCORE_HOST); value=${value:-127.0.0.1}
+  case $value in 0.0.0.0) value=127.0.0.1 ;; ::|'[::]') value='[::1]' ;; *:*) [[ $value == \[* ]] || value="[$value]" ;; esac
+  printf '%s:%s' "$value" "$(port)"
+}
+# GET /api/session en local, avec l'hôte public attendu par le serveur (sinon 421 derrière un reverse proxy).
+# Affiche le corps ; échoue si FabCore ne répond pas en 200.
+local_session() {
+  local origin host
+  origin=$(config FABCORE_ORIGIN)
+  host=${origin#*://}; host=${host%%/*}
+  [[ -n $origin ]] || host=127.0.0.1:$(port)
+  curl -fsS --max-time "${1:-5}" -H "Host: $host" "http://$(listen_address)/api/session" 2>/dev/null
+}
 
 # MVP-03.2 · le service relit le jeton renouvelé : il doit tourner, sinon son prochain démarrage en émet un autre.
 cmd_setup_token() {
@@ -399,7 +414,7 @@ cmd_account() (
     (( ${#password} >= 12 && ${#password} <= 128 )) || fail 'mot de passe de 12 à 128 caractères requis : rien n’a été modifié.'
   fi
   if service_running; then was_running=true; systemctl stop "$service"
-  elif command -v curl >/dev/null && curl -fsS --max-time 3 -o /dev/null "http://127.0.0.1:$(port)/api/session" 2>/dev/null; then
+  elif command -v curl >/dev/null && local_session 3 >/dev/null; then
     # Instance lancée hors systemd : elle réécrirait l'état en mémoire par-dessus le changement.
     fail "FabCore répond encore sur le port $(port) : l’arrêter d’abord. Rien n’a été modifié."
   fi
@@ -427,13 +442,13 @@ cmd_doctor() {
   if own_service; then
     if service_running; then ok "Service $service actif"; else ko "Service $service : $(systemctl is-active "$service" 2>/dev/null || true) (journalctl -u $service -n 100)"; fi
   else info 'Aucun service systemd pour ce dossier'; fi
-  port=$(port)
+  port=$(listen_address)
   if command -v curl >/dev/null; then
-    if answer=$(curl -fsS --max-time 5 "http://127.0.0.1:$port/api/session" 2>/dev/null); then
-      if [[ $answer == *'"installed":true'* ]]; then ok "HTTP 127.0.0.1:$port : installation terminée"
-      else info "HTTP 127.0.0.1:$port : installation en attente (fabcore setup-token rotate pour un nouveau jeton)"; fi
+    if answer=$(local_session); then
+      if [[ $answer == *'"installed":true'* ]]; then ok "HTTP $port : installation terminée"
+      else info "HTTP $port : installation en attente (fabcore setup-token rotate pour un nouveau jeton)"; fi
       if [[ $answer == *'"secondFactor":"recovery"'* ]]; then ko 'Accès de secours actif : retirer FABCORE_RECOVERY_CODE puis redémarrer'; fi
-    elif service_running || ! own_service; then ko "HTTP 127.0.0.1:$port : aucune réponse de /api/session"
+    elif service_running || ! own_service; then ko "HTTP $port : aucune réponse de /api/session (service en cours de démarrage ? relancer dans quelques secondes)"
     fi
   else info 'curl absent : réponse HTTP non vérifiée'; fi
   [[ -z $(config FABCORE_RECOVERY_CODE) ]] || ko 'FABCORE_RECOVERY_CODE défini : à retirer après intervention'
