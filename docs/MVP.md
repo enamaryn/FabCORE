@@ -5,7 +5,7 @@ Objectif ([prompt d’origine](../MASTER_PROMPT_ORIGIN.md#phase-mvp--produit-uti
 
 Le découpage suit la même convention que le [POC](POC.md#lire-ce-plan) : étapes `MVP-xx`, sous-étapes `MVP-xx.y`, états `À faire` · `En cours` · `Ouvert` · `Fusionné` · `Déployé` · `Testé matériel` · `Reporté`. L’ordre des étapes est l’ordre de travail recommandé. MVP-00 est un préalable bloquant.
 
-Recherche initiale : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md), [pilote #79](https://github.com/enamaryn/FabCORE/issues/79). Le pilote demandé après l’urgence #78 ne signifie pas que le socle SaaS multisite du MVP est implémenté.
+Recherche initiale, abandonnée le 14 décembre 2026 avec les comptes cloud constructeur : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md), [pilote #79](https://github.com/enamaryn/FabCORE/issues/79). Le pilote demandé après l’urgence #78 ne signifie pas que le socle SaaS multisite du MVP est implémenté.
 
 ## Vue d’ensemble
 
@@ -15,7 +15,7 @@ Recherche initiale : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md
 | MVP-01 | Socle technique et migration TypeScript | En cours : outillage/contrats fusionnés, connecteurs en migration |
 | MVP-02 | Interface complète de la maquette UX/UI | En cours |
 | MVP-03 | Installation, mise à jour et administration | En cours |
-| MVP-04 | Comptes, rôles et permissions | En cours |
+| MVP-04 | Comptes, rôles et permissions | Fusionné (recette à faire) |
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
 | MVP-06 | Supervision et pilotage | En cours |
 | MVP-07 | Caméras | En cours |
@@ -97,7 +97,7 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
 
 ## MVP-03 · Installation, mise à jour et administration
 
-En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose sauvegarde, restauration, import, mise à jour et état du service. MVP-03.2 a ajouté la rotation du jeton d’installation, la [récupération locale](../poc/README.md#récupération-locale-avec-la-commande-fabcore) d’un mot de passe ou d’un 2FA et le diagnostic `fabcore doctor` (fusionné, [#179](https://github.com/enamaryn/FabCORE/pull/179) et [#180](https://github.com/enamaryn/FabCORE/pull/180)). MVP-03.4 contrôle la réponse HTTP après une mise à jour, revient automatiquement au code et aux données d’avant en cas d’échec et ajoute `fabcore rollback` ([procédure](../poc/README.md#mise-à-jour-et-retour-arrière), fusionné, [#181](https://github.com/enamaryn/FabCORE/pull/181)). MVP-03.5 a ajouté la santé publique `/api/health`, `fabcore logs` et un `fabcore doctor` enrichi ([détails](../poc/README.md#santé-journaux-et-diagnostic), fusionné, [#182](https://github.com/enamaryn/FabCORE/pull/182)). MVP-03.6 documente la publication HTTPS derrière Zoraxy, Caddy ou Nginx ([guide](REVERSE-PROXY.md), ouvert).
+En cours. MVP-03.1 est développé et fusionné ; il reste sa recette sur l’installation de l’utilisateur. La [CLI](../scripts/fabcore.sh) propose sauvegarde, restauration, import, mise à jour et état du service. MVP-03.2 a ajouté la rotation du jeton d’installation, la [récupération locale](../poc/README.md#récupération-locale-avec-la-commande-fabcore) d’un mot de passe ou d’un 2FA et le diagnostic `fabcore doctor` (fusionné, [#179](https://github.com/enamaryn/FabCORE/pull/179) et [#180](https://github.com/enamaryn/FabCORE/pull/180)). MVP-03.4 contrôle la réponse HTTP après une mise à jour, revient automatiquement au code et aux données d’avant en cas d’échec et ajoute `fabcore rollback` ([procédure](../poc/README.md#mise-à-jour-et-retour-arrière), fusionné, [#181](https://github.com/enamaryn/FabCORE/pull/181)). MVP-03.5 a ajouté la santé publique `/api/health`, `fabcore logs` et un `fabcore doctor` enrichi ([détails](../poc/README.md#santé-journaux-et-diagnostic), fusionné, [#182](https://github.com/enamaryn/FabCORE/pull/182)). MVP-03.6 documente la publication HTTPS derrière Zoraxy, Caddy ou Nginx ([guide](REVERSE-PROXY.md), fusionné, [#183](https://github.com/enamaryn/FabCORE/pull/183)).
 
 ### MVP-03.1 · État de la première installation
 
@@ -133,7 +133,7 @@ Reste à faire pour clore le jalon :
 
 ## MVP-04 · Comptes, rôles et permissions
 
-En cours. MVP-04.1 a ajouté le rôle Opérateur limité aux machines que l’administrateur coche pour chaque compte (local ou Pocket ID) ; MVP-04.2 a ajouté les groupes de machines et les types de commande par compte ; MVP-04.3 a ajouté l’assistant Pocket ID ; MVP-04.4 a ajouté invitations, désactivation et réinitialisation ; MVP-04.5 a ajouté le journal d’audit ; MVP-04.6 a vérifié les droits de chaque route. MVP-04.7 est retiré du MVP (une seule organisation, un seul site, un seul atelier).
+Fusionné ([#184](https://github.com/enamaryn/FabCORE/pull/184) à [#189](https://github.com/enamaryn/FabCORE/pull/189)), recette sur l’installation de l’utilisateur à faire (SMTP et Pocket ID réels). MVP-04.1 a ajouté le rôle Opérateur limité aux machines que l’administrateur coche pour chaque compte (local ou Pocket ID) ; MVP-04.2 a ajouté les groupes de machines et les types de commande par compte ; MVP-04.3 a ajouté l’assistant Pocket ID ; MVP-04.4 a ajouté invitations, désactivation et réinitialisation ; MVP-04.5 a ajouté le journal d’audit ; MVP-04.6 a vérifié les droits de chaque route. MVP-04.7 et MVP-04.8 sont retirés du MVP (une seule organisation, un seul site, un seul atelier ; connexions LAN uniquement, [#190](https://github.com/enamaryn/FabCORE/pull/190)).
 
 - [x] MVP-04.1 Rôle Opérateur : pilotage, transfert et lancement sur les machines autorisées. L’opérateur ne voit que les machines cochées pour son compte (parc, fiches, fichiers, caméras, temps réel) ; il met en pause, reprend, arrête, déclenche l’arrêt d’urgence, chauffe, déplace, envoie, transfère et lance. Console G-code, configuration Klipper, nivellement, journaux machine et administration restent à l’administrateur. Compte local (rôle stocké, migration PostgreSQL 0002) ou groupe Pocket ID `FABCORE_OIDC_OPERATOR_GROUP` ; écran **Comptes et accès**. Rôle et machines relus à chaque requête. Fusionné (#184).
 - [x] MVP-04.2 Permissions par machine, groupe de machines, type de commande et utilisateur. Groupes de machines nommés (écran **Comptes et accès**), attribuables à un opérateur en plus de machines une à une ; types de commande cochés par compte : tâche (pause, reprise, arrêt), lancement, réglages (chauffe, ventilateurs, éclairage, déplacements, laser), fichiers (envoi, suppression, transfert). Arrêt d’urgence toujours permis sur une machine attribuée. Comptes MVP-04.1 sans types enregistrés : tous permis. Vérifié côté serveur, boutons masqués selon `commands` de la session. Fusionné (#185).

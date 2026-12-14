@@ -109,6 +109,8 @@ Recette après fusion : liste native CC2/P2S, envoi puis relecture et téléchar
 
 ## Comptes cloud (MIG-06.2.3 lot B)
 
+> **Retiré le 14 décembre 2026** ([#190](https://github.com/enamaryn/FabCORE/pull/190)) : FabCore se connecte uniquement en LAN. L’écran `#cloud` et ses routes n’existent plus ; `/?screen=cloud` répond 404. Section conservée pour l’historique.
+
 - `#cloud` (menu Compte, administrateur) : certificats applicatifs Bambu (import des 3 PEM, URL de renouvellement, renouvellement immédiat, échéances), comptes constructeur (ajout, connexion mot de passe puis code, déconnexion, suppression confirmée), inventaire des machines (ajout automatique au parc, retrait confirmé), suivi cloud (températures, AMS, modules ; relecture locale toutes les 5 s, jamais de requête Bambu) et journal du compte (300 lignes, téléchargement).
 - Les secrets (mot de passe, code, URL de renouvellement) sont lus une fois dans le champ puis effacés ; jamais placés dans l'état React ni le stockage du navigateur.
 - L'ancien lien `/?screen=cloud` redirige vers cet écran. L'ancienne interface (`poc/live.js`, `poc/cloud.js`) est ensuite retirée, avec ses tests d'interface ; les scripts `/live.js`, `/shared.js`, `/cloud.js` et `/gcode.mjs` ne sont plus servis.

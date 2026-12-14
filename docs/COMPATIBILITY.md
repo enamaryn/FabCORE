@@ -37,6 +37,6 @@ Aucun connecteur générique n’est validé pour la résine, les autres CNC ou 
 
 ## Mettre à jour cette matrice
 
-1. Relever la date, le modèle, la version exacte du firmware (ou « non relevée »), le mode LAN ou cloud, l’action, la réponse native et l’état réellement observé.
+1. Relever la date, le modèle, la version exacte du firmware (ou « non relevée »), le mode de connexion (LAN ou Développeur), l’action, la réponse native et l’état réellement observé.
 2. Passer une cellule à **Matériel** seulement après un essai supervisé sur la machine réelle. Citer la source : relevé R16, PR ou guide protocole.
 3. Une évolution de protocole ou de firmware ramène les commandes concernées à **Code** jusqu’à un nouvel essai.
