@@ -32,7 +32,7 @@ import { createOidc, createOidcClient, oidcRedirect, validOidcSettings } from '.
 import { createOidcSettings } from '../src/application/oidc-settings.ts';
 import { internalNtfy, sendNotification } from './notifications.mjs';
 import { createAccountService } from '../src/application/accounts.ts';
-import { canOperate, canSee, commandsOf, withoutMachine } from '../src/application/access.ts';
+import { canOperate, canSee, commandsOf, machineScope, withoutMachine } from '../src/application/access.ts';
 import { createMachineMetadata } from '../src/application/machines.ts';
 import { createNotificationService } from '../src/application/notifications.ts';
 import { createPersist } from '../src/application/state-store.ts';
@@ -214,6 +214,15 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   let probes = 0;
   let discoveryActive = false;
   const cameraStreams = new Map();
+  // MVP-04.6 : droits changés (machines, groupes, désactivation) : chaque flux caméra ouvert est relu et coupé s'il n'est plus permis.
+  const revokeCameraStreams = () => {
+    for (const relay of cameraStreams.values()) {
+      const machine = store.state.machines.find(entry => entry.id === relay.machineId);
+      for (const [res, viewer] of relay.viewers) {
+        if (!machine || !sees(sessions.get(viewer.owner), machine)) res.destroy();
+      }
+    }
+  };
   const stopCameraStreams = (sessionId) => {
     // Session révoquée (déconnexion, nouvelle connexion, éviction) : ses flux d'événements sont fermés aussi.
     events.close(subscriber => subscriber.session === sessionId);
@@ -255,7 +264,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return accountService.localRole(entry.username);
   }
   const actorOf = entry => ({ username: entry?.username ?? '', role: roleOf(entry) ?? 'observer' });
-  const sees = (entry, machine) => Boolean(entry) && canSee(actorOf(entry), store.state, machine.id);
+  // Compte sans rôle (désactivé, groupe Pocket ID retiré) : ne voit rien, même entre deux contrôles de session.
+  const sees = (entry, machine) => Boolean(entry) && roleOf(entry) !== null && canSee(actorOf(entry), store.state, machine.id);
   // MVP-04.2 : `permission` = type de commande (job, start, controls, files) ou `emergency`, toujours permis.
   const operates = (entry, machine, permission) => Boolean(entry) && roleOf(entry) !== null && canOperate(actorOf(entry), store.state, machine.id, permission);
   function withinLimit(route) {
@@ -578,6 +588,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const activeSession = session(req);
     const viewer = sessions.get(activeSession);
     const command = path.match(/^\/api\/machines\/([a-f0-9-]{36})\/command$/);
+    // MVP-04.6 : machine hors portée introuvable avant toute lecture du corps (même réponse qu'une machine absente).
+    if (!store.state.machines.some(entry => entry.id === command[1] && sees(viewer, entry))) return error(res, 404, 'missing');
     if (!requireJson(req, res)) return;
     let data;
     try { data = await readJson(req); } catch { return error(res, 400, 'invalid'); }
@@ -1147,13 +1159,13 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (result.kind === 'reset') for (const [key, entry] of sessions) if (entry.username === result.username && !entry.federated) sessions.delete(key);
       return result;
     },
-    setDisabled: async data => { const result = await accountService.setDisabled(data); events.publish('fleet.changed', { machineId: null }); return result; },
+    setDisabled: async data => { const result = await accountService.setDisabled(data); revokeCameraStreams(); events.close(subscriber => roleOf(sessions.get(subscriber.session)) === null); events.publish('fleet.changed', { machineId: null }); return result; },
     removeTotp: data => accountService.removeTotp(data),
-    setAccess: async data => { const result = await accountService.setAccess(data); events.publish('fleet.changed', { machineId: null }); return result; },
+    setAccess: async data => { const result = await accountService.setAccess(data); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return result; },
     // MVP-04.2 : un groupe modifié ou supprimé change le parc visible des opérateurs concernés.
     groups: () => accountService.groups(),
-    saveGroup: async data => { const result = await accountService.saveGroup(data); events.publish('fleet.changed', { machineId: null }); return result; },
-    deleteGroup: async data => { await accountService.deleteGroup(typeof data.id === 'string' ? data.id : ''); events.publish('fleet.changed', { machineId: null }); return { deleted: true }; },
+    saveGroup: async data => { const result = await accountService.saveGroup(data); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return result; },
+    deleteGroup: async data => { await accountService.deleteGroup(typeof data.id === 'string' ? data.id : ''); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return { deleted: true }; },
   };
   // Services des notifications, appelés par src/http/routes/notifications.ts.
   const notificationService = createNotificationService({ store, persist, internal: () => internalNtfy(directory), send: notify, withinLimit });
@@ -1293,7 +1305,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   };
   const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback, audit: entry => audit.record(entry) }, migratedRoutes({
     accounts,
-    projects: projectService,
+    projects: { ...projectService, scopeOf: viewer => { const entry = sessions.get(viewer.session); return roleOf(entry) === null ? new Set() : machineScope(actorOf(entry), store.state); } },
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
       secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf,
       commands: username => commandsOf(store.state, username) },
