@@ -8,7 +8,7 @@ interface FilePorts {
   privateIPv4(host: string): boolean;
   readResponse(response: Response): Promise<unknown>;
 }
-interface FileOptions { cc1?: boolean; fetcher?: typeof fetch; queryFiles?: (machine: CC2Connection) => Promise<CC2Result> }
+interface FileOptions { cc1?: boolean; fetcher?: typeof fetch; queryCanvas?: (machine: CC2Connection) => Promise<CC2Result>; queryFiles?: (machine: CC2Connection) => Promise<CC2Result> }
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm, open } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
@@ -36,15 +36,18 @@ export async function stagedUpload<T>(source: Readable, size: number, send: (pat
 
 // elegoo-link: CC2 HTTP PUT /upload; CC1 multipart POST /uploadFile/upload.
 export function createElegooFileServices({ filePath, privateIPv4, readResponse }: FilePorts) {
-  return function createElegooFiles(rpc: RPC, { cc1 = false, fetcher = fetch, queryFiles }: FileOptions = {}) {
+  return function createElegooFiles(rpc: RPC, { cc1 = false, fetcher = fetch, queryFiles, queryCanvas }: FileOptions = {}) {
     const upload = async (machine: UploadConnection, name: string, source: Readable, size: number) => {
+        if (!filePath(name) || name.includes('/') || !Number.isSafeInteger(size) || size < 1 || size > 512 * 1024 * 1024) throw new Error('invalid-file');
+        if (!privateIPv4(new URL(machine.origin).hostname)) throw new Error('invalid-machine');
         return stagedUpload(source, size, async (path, md5) => {
           const file = await open(path, 'r');
           const uuid = randomUUID();
           try {
             for (let offset = 0; offset < size; offset += 1024 * 1024) {
               const bytes = Buffer.alloc(Math.min(1024 * 1024, size - offset));
-              await file.read(bytes, 0, bytes.length, offset);
+              const { bytesRead } = await file.read(bytes, 0, bytes.length, offset);
+              if (bytesRead !== bytes.length) throw new Error('upload-truncated');
               const headers: Record<string, string> = cc1 ? {} : { 'Content-Type': 'application/octet-stream', 'X-Token': machine.accessCode!,
                 'X-File-Name': name, 'X-File-MD5': md5, 'Content-Range': `bytes ${offset}-${offset + bytes.length - 1}/${size}` };
               let body: Buffer | FormData = bytes;
@@ -63,10 +66,11 @@ export function createElegooFileServices({ filePath, privateIPv4, readResponse }
           } finally { await file.close(); }
         });
       };
-    if (!cc1) return createCC2Files(rpc, { fetcher, queryFiles, filePath, privateIPv4, upload });
+    if (!cc1) return createCC2Files(rpc, { fetcher, queryFiles, queryCanvas, filePath, privateIPv4, upload });
     return {
       upload,
       async start(machine: CC2Connection, path: string) {
+        if (!filePath(path) || path.includes('/')) throw new Error('invalid-file');
         return rpc(machine, 128, { Filename: path, StartLayer: 0, Calibration_switch: 1, PrintPlatformType: 0, Tlp_Switch: 0, slot_map: [] });
       }
     };

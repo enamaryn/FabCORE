@@ -13,7 +13,7 @@ Relevé : 19 novembre 2026, base FabCore `7d1e6a4`. CC1 et CC2 utilisent des pro
 | Origine / déplacements | Non exposés | 1026 `{homed_axes: "xyz"}` puis 1027 `{axes: "x"|"y"|"z", distance: mm}` ; recette à faire |
 | Terminal G-code | Aucun | Aucune méthode dans l’API LAN d’origine ; onglet Console grisé et expliqué |
 | Caméra | MJPEG 3031 | MJPEG 8080 |
-| Fichiers | Copies des transferts FabCore réussis | Inventaire interne natif 1044 proposé, téléchargement HTTP et lancement 1020 ; recette à faire |
+| Fichiers | Copies des transferts FabCore réussis | Inventaire 1044 et lancement 1020 déjà observés, téléchargement selon firmware |
 | Filaments | Pas de CANVAS validé ici | CANVAS par lecture 2005 ; aucun % d’humidité inventé |
 
 Enregistrement refusé (`elegoo-register`) : juste après la fermeture d'une session au même identifiant (test de connexion, suppression puis ré-ajout), la CC2 peut refuser `api_register` quelques secondes. Constaté en recette le 13 décembre 2026 (ajout réussi après rechargement de la page). FabCore redemande l'enregistrement deux fois, à 2 s d'intervalle, avant de conclure au refus, pour le test comme pour la session suivie.
@@ -23,6 +23,28 @@ Caméra « non détectée » sur l'écran de la CC2 (recette du 13 décembre 202
 CC2 : racine `elegoo/<serial>` ; enregistrement sur `api_register`, réponse sur `<request_id>/register_response` ; requêtes `<client_id>/api_request`, réponses `<client_id>/api_response`, statuts `api_status`. FabCore utilise un identifiant MQTT stable par série et une session partagée. Un second client portant le même identifiant peut expulser le premier : ne pas dépanner avec un clone concurrent de cette identité.
 
 Commandes CC2 : messages JSON `{ "id": <transaction>, "method": 1021|1022, "params": {} }`. La table active du SDK officiel confirme ces méthodes. La reprise 1023 est commentée dans cette table ; elle n’est pas exposée dans FabCore. Ne pas l’activer sur une simple correspondance documentaire.
+
+## Recette du 14 décembre 2026
+
+Les deux CC2 ont changé de firmware depuis le premier relevé. Sélectionner le connecteur selon le service de la machine.
+
+| Machine | Connexion observée | Résultat depuis le LXC |
+| --- | --- | --- |
+| CC2 Canva | Elegoo officiel, LAN actif, OTA `02.02.00.03`, protocole `1.0.0` | Identité HTTP conforme à la fiche, état prêt dans les journaux FabCore. Deux ouvertures de `/video` sur 8080 refusées avant toute réponse HTTP (`ECONNREFUSED`). Voir [#170](https://github.com/enamaryn/FabCORE/issues/170). |
+| CC2 | OpenCentauri, Moonraker, Klipper `Release - 26.11.0` | État prêt, températures disponibles, configuration lisible, inventaire vide. Une webcam déclarée, réponse MJPEG 200 et trame JPEG reçue. |
+
+La caméra de la Canva est indisponible indépendamment de la supervision. Le refus ne permet pas de conclure à une panne matérielle ni à un lien avec le timelapse. Aucune modification de paramètre, seconde connexion MQTT ou commande de fabrication pendant ces vérifications.
+
+## Association CANVAS expérimentale
+
+Pour un lancement individuel depuis la CC2 officielle, **Fichiers → Lancer → Choisir les bobines CANVAS**. Le serveur requiert le droit de lancement et utilise la session MQTT existante.
+
+1. `GET /api/machines/{id}/file?canvas=1&path=…` lit l’entrée native 1044 et interroge 2005 avec un identifiant distinct du suivi périodique. Les indices d’outils `color_map[].t` viennent du fichier. Ils peuvent être non contigus et diffèrent des numéros de bobines.
+2. Choisir un emplacement occupé et distinct par outil, de même type de matériau. La couleur est indicative. Seul un module connecté d’identifiant 0 avec des emplacements 0 à 3 est pris en charge. L’écran numérote les emplacements de 1 à 4.
+3. `POST /api/machines/{id}/print` avec `filamentMode=canvas`, `revision`, `slots`, `path` et confirmation relit les deux réponses. La révision couvre identité machine, nom, taille, date, outils et choix proposés, sans hachage du contenu. En cas de changement, données incomplètes ou choix invalide, aucun lancement de secours. L’état et les droits sont revérifiés avant 1020.
+4. FabCore construit une entrée `{t, canvas_id, tray_id}` par outil, selon le [SDK Elegoo](https://github.com/elegooofficial/elegoo-link/blob/main/src/lan/adapters/elegoo_fdm_cc2/elegoo_fdm_cc2_message_adapter.cpp). Comme l’indiquent les [mesures communautaires](https://github.com/danielcherubini/elegoo-homeassistant/blob/main/docs/CC2_PROTOCOL.md#printing-with-canvas), un accusé positif ne prouve pas quelle bobine est utilisée. Vérifier physiquement les bobines. Sans association explicite, y compris en lot, la machine choisit la source.
+
+Essais de lancement sur doubles de transport uniquement. La reprise CC2 1023 reste commentée dans la table du SDK revue le 14 décembre. La reprise SDCP 131 de la CC1 et la reprise Moonraker d’OpenCentauri sont indépendantes.
 
 ## Retour matériel du 22 novembre 2026
 
@@ -50,14 +72,14 @@ Le premier pilote utilisait `retainedOnly` : uniquement les copies transférées
 | --- | --- | --- |
 | Inventaire interne | MQTT `1044`, `params={"storage_media":"local","path":"/"}` | `result.error_code=0`, `result.file_list[]` avec `filename`, `size`, `create_time`, `type` ; réponse entière conservée au lieu d’un booléen |
 | Télécharger / visualiser | HTTP `GET /download?file_name=<nom>&X-Token=<code LAN>` | Origine IPv4 privée fixe, aucun suivi de redirection ; refus HTTP ou page HTML/JSON signalé comme indisponible. Le code LAN n’est jamais affiché dans les logs |
-| Envoyer | HTTP `PUT /upload`, tranches de 1 Mio, `X-Token`, `X-File-Name`, `X-File-MD5`, `Content-Range` | Chemin existant de FabCore conservé ; collision avec l’inventaire natif refusée. Aucun lancement à l’envoi |
-| Lancer un fichier existant | MQTT `1020`, `storage_media="local"`, `filename=<nom natif>`, `config={delay_video:false,printer_check:true,print_layout:"A",bedlevel_force:false,slot_map:[]}` | Nom vérifié dans l’inventaire ; confirmation et bobine externe obligatoires dans ce jalon, pas de choix CANVAS implicite ; attente d’un état printing côté serveur |
+| Envoyer | HTTP `PUT /upload`, tranches de 1 Mio, `X-Token`, `X-File-Name`, `X-File-MD5`, `Content-Range` | Chemin existant de FabCore conservé ; collision vérifiée sur toute la liste reçue, puis nom et taille relus après envoi. Aucun lancement à l’envoi |
+| Lancer un fichier existant | MQTT `1020`, `storage_media="local"`, `filename=<nom natif>`, `config={delay_video:false,printer_check:true,print_layout:"A",bedlevel_force:false,slot_map:[]}` par défaut, association CANVAS individuelle facultative | Nom vérifié dans l’inventaire ; confirmation et bobine externe obligatoires dans ce jalon, pas de choix CANVAS implicite ; attente d’un état printing côté serveur |
 | Pause / Stop | MQTT `1021` / `1022`, `params={}` | Résultats matériels positifs confirmés le 22 novembre ; session enregistrée conservée, pas de renvoi automatique |
 | Chauffe / coupure | MQTT `1028`, un seul champ `extruder` OU `heater_bed` | Zéro pour couper ; validation de consigne par la télémétrie, déjà confirmée par Valentin |
 | Éclairage | MQTT `1029`, `params={"power":0|1}` | Accusé `error_code: 0` insuffisant : `led.status` relu dans le rapport (jusqu’à 5 s), sinon résultat inconnu sans renvoi. **Recette matérielle à faire** |
 | Ventilateurs | MQTT `1030`, un seul champ `fan`, `aux_fan` ou `box_fan`, valeur PWM 0–255 (pourcentage × 255 / 100) | Vitesse relue dans `fans.<canal>.speed` (0–255, tolérance d’un point de pourcentage), sinon inconnu sans renvoi ; confirmation requise pendant une fabrication. **Recette matérielle à faire** |
 
-Le listing réutilise la session MQTT et les transactions corrélées du moniteur ; pas de second identifiant concurrent. Taille maximale des enveloppes bornée à 512 Kio ; affichage limité aux 300 premières entrées de la réponse. Aucun balayage spéculatif de numéros de méthodes. `1044` sans pagination est rapporté comme renvoyant tous les fichiers sur un firmware testé par la source ; cette implémentation n’invente pas de pagination distante non vérifiée.
+Le listing réutilise la session MQTT et les transactions corrélées du moniteur ; pas de second identifiant concurrent. Taille maximale des enveloppes bornée à 512 Kio ; affichage limité aux 300 entrées les plus récentes après filtrage. Aucun balayage spéculatif de numéros de méthodes. `1044` sans pagination est rapporté comme renvoyant tous les fichiers sur un firmware testé par la source ; cette implémentation n’invente pas de pagination distante non vérifiée.
 
 `file_list` n’est pas une liste de copies FabCore. La réponse native est autoritaire : si elle échoue, FabCore signale une indisponibilité au lieu de montrer un faux stockage vide ou des fichiers supprimés. Une liste vide explicite reste vide. Les copies historiques sur disque ne sont pas supprimées par la migration, mais ne servent plus à prétendre qu’un fichier existe encore. Les fichiers ASCII G-code simples du stockage **local** sont couverts ; SD/USB et leurs valeurs `storage_media` ne sont pas généralisés sans recette. Les créations nulles et tailles invalides restent inconnues.
 

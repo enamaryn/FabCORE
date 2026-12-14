@@ -29,5 +29,5 @@ export function uploadProblem(machine: MachineData, file: { name: string; size: 
 }
 export function fileError(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
-  return ['ams-invalid', 'files-unavailable', 'file-too-large', 'file-exists', 'file-quota', 'upload-busy', 'upload-rejected', 'upload-failed', 'upload-unknown', 'upload-proxy-limit', 'command-state', 'command-busy', 'command-rejected', 'command-unconfirmed', 'bambu-authorization', 'forbidden', 'sign-in', 'project-format', 'project-multiple-plates', 'project-no-gcode', 'missing', 'invalid', 'invalid-name'].includes(code) ? code : 'command-unconfirmed';
+  return ['canvas-invalid', 'ams-invalid', 'files-unavailable', 'file-too-large', 'file-exists', 'file-quota', 'upload-busy', 'upload-rejected', 'upload-failed', 'upload-unknown', 'upload-proxy-limit', 'command-state', 'command-busy', 'command-rejected', 'command-unconfirmed', 'bambu-authorization', 'forbidden', 'sign-in', 'project-format', 'project-multiple-plates', 'project-no-gcode', 'missing', 'invalid', 'invalid-name'].includes(code) ? code : 'command-unconfirmed';
 }

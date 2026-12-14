@@ -307,7 +307,7 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 | Machine | Vérifier en lecture seule | ☐ |
 | --- | --- | --- |
 | Bambu P2S (LAN) | Identité, températures, AMS, état, caméra aperçu et direct, liste FTPS, téléchargement d’un fichier | ☐ |
-| Elegoo CC2 (chacune) | Identité, températures, CANVAS, caméra, liste interne, téléchargement (relever l’issue et la phase) | ☐ |
+| Elegoo CC2 officielle (Canva) | Identité, températures, CANVAS, caméra, liste interne, téléchargement (relever l’issue et la phase) | ☐ |
 | Klipper / Moonraker | Températures, état, fichiers, lecture de la configuration, réponses de la console à `M115` | [Partiel](COMPATIBILITY.md#recette-klipper-du-14-décembre-2026) |
 | OctoPrint / PrusaLink *(facultatif)* | État, fichiers | ☐ |
 | Elegoo CC1 *(facultatif)* | État SDCP, copies FabCore | ☐ |
@@ -352,6 +352,12 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Relever le firmware et les modules AMS. Vérifier R11 et comparer la liste des fichiers au stockage réel. Envoyer un petit lot sous des noms distincts, vérifier les tailles et l’absence de lancement.
   - Sous supervision, tester séparément la bobine externe et un 3MF P2S mono-plateau avec AMS standard. Vérifier sur l’écran de la machine les emplacements réellement utilisés et l’état remonté. Consigner le résultat par mode dans R16.
   - Vérifier pause, reprise et annulation. Si le résultat est incertain, contrôler la machine avant toute autre tentative. Ne pas étendre le statut de la P2S aux A1, P1 ou X1.
+
+- [ ] **R12.6 · Elegoo CC1 et CC2 officielles**
+  - Distinguer CC1 SDCP et CC2 MQTT. Pour la CC2 OpenCentauri, suivre R12.4. Relever versions et ports. Vérifier séparément la caméra de la [Canva officielle](protocols/ELEGOO-LAN.md#recette-du-14-décembre-2026).
+  - Hors impression, transférer un fichier adapté sous un nouveau nom, vérifier la taille et l’absence de lancement, puis le téléchargement. CC1 ne liste que les copies FabCore. CC2 interroge le stockage interne.
+  - Pour la CC2 avec CANVAS, choisir un fichier dont les outils et matériaux sont connus. Confirmer chaque emplacement et contrôler le filament effectivement chargé sous surveillance. Ne valider ni le choix des bobines ni le lancement sur le seul accusé MQTT.
+  - Contrôler Pause et Stop. Tester Reprise uniquement sur CC1 pour les connecteurs Elegoo officiels. Consigner séparément les résultats dans R16.
 
 ## R13 · Exploitation
 

@@ -143,7 +143,7 @@ const definitions = {
     const { createElegooFiles } = await import('./elegoo-files.mjs');
     return {
       read, controlState: monitor?.controlState, request: monitor?.request, close: monitor?.close, command: (...args) => monitor?.command(...args),
-      files: createElegooFiles((...args) => monitor.request(...args), { fetcher: fetchFiles, queryFiles: machine => monitor.queryFiles(machine) }),
+      files: createElegooFiles((...args) => monitor.request(...args), { fetcher: fetchFiles, queryFiles: machine => monitor.queryFiles(machine), queryCanvas: machine => monitor.queryCanvas(machine) }),
       forget(id, changed) { if (changed) monitor?.forget(id); },
       async probe(machine, options) {
         let result;

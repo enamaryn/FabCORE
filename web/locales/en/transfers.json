@@ -10,7 +10,7 @@
   "allAvailable": "All available machines",
   "confirm": "Beds are clear and the files are prepared for these machines and materials.",
   "laserConfirm": "I am present at the lasers with laser protection, extraction and clear work areas. Machine profile, material, origin and power are checked.",
-  "externalConfirm": "External spool only on Bambu/Elegoo, without AMS/CANVAS mapping. The files are prepared for this machine and filament.",
+  "externalConfirm": "Without AMS/CANVAS mapping, I have checked the filament sources on each machine. The CC2 chooses the source.",
   "noLaunch": "No destination is available to start now. Successful copies are kept.",
   "availability": "Busy or unavailable machines are excluded. Availability and permissions are checked again before every request and by the server.",
   "select": "Select at least one available machine.",

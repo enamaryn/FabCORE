@@ -50,7 +50,7 @@ test('CC1 : annulation de lecture ferme le socket et retire son abonnement', asy
 
 test('CC1 : transfert segmenté natif, aucun lancement implicite, refus sans rejeu', async () => {
   const chunks: Uint8Array[] = []; let calls = 0, starts = 0;
-  const createFiles = createElegooFileServices({ filePath: () => false, privateIPv4: () => true,
+  const createFiles = createElegooFileServices({ filePath: path => path.endsWith('.gcode') ? path : false, privateIPv4: () => true,
     readResponse: response => response.json() as Promise<unknown> });
   const bytes = Buffer.alloc(1024 * 1024 + 17, 65);
   const files = createFiles(async (_machine, cmd, params) => {
@@ -64,6 +64,10 @@ test('CC1 : transfert segmenté natif, aucun lancement implicite, refus sans rej
     chunks.push(new Uint8Array(await (form.get('File') as Blob).arrayBuffer()));
     return Response.json({ code: '000000' });
   } });
+  await assert.rejects(files.upload(machine, '../part.gcode', Readable.from([bytes]), bytes.length), /invalid-file/);
+  await assert.rejects(files.upload(machine, 'part.gcode', Readable.from([]), 0), /invalid-file/);
+  await assert.rejects(files.start(machine, 'dir/part.gcode'), /invalid-file/);
+  assert.equal(calls, 0); assert.equal(starts, 0);
   assert.equal(await files.upload(machine, 'part.gcode', Readable.from([bytes]), bytes.length), 'part.gcode');
   assert.deepEqual(Buffer.concat(chunks), bytes); assert.equal(calls, 2); assert.equal(starts, 0);
   assert.equal(await files.start(machine, 'part.gcode'), true); assert.equal(starts, 1);

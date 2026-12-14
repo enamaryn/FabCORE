@@ -52,3 +52,24 @@ test('P2S : refus de vérification distinct, état de fabrication conservé, zé
  await assert.rejects(()=>monitor.command(m,'stop'),/bambu-authorization/);assert.equal(sent.length,2);
  fail=false;assert.equal(await monitor.command(m,'pause'),true);assert.equal(monitor.read(m).controlIssue,undefined);
 });
+
+test('CC2 · la liste entière protège des collisions et confirme la taille sans rejeu', async () => {
+  const { Readable } = await import('node:stream');
+  const current = Array.from({ length: 301 }, (_, i) => ({ filename: i + '.gcode', size: 2 }));
+  let calls = 0;
+  const files = createElegooFiles(assert.fail, {
+    queryFiles: async () => ({ error_code: 0, file_list: current }),
+    fetcher: async (_url, options) => {
+      calls++;
+      current.push({ filename: options.headers['X-File-Name'], size: calls === 1 ? 2 : 1 });
+      return Response.json({ error_code: 0 });
+    }
+  });
+  const put = name => files.upload(machine, name, Readable.from(['G1']), 2);
+  await assert.rejects(put('300.GCODE'), /file-exists/);
+  await assert.rejects(put('dir/file.gcode'), /invalid-file/);
+  assert.equal(calls, 0);
+  assert.equal(await put('new.gcode'), 'new.gcode');
+  await assert.rejects(put('short.gcode'), /upload-unknown/);
+  assert.equal(calls, 2);
+});

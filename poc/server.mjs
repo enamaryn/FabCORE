@@ -703,6 +703,18 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (!target) return error(res, 400, 'invalid');
       const controller = new AbortController();
       res.once('close', () => controller.abort());
+      if (params.get('canvas') === '1') {
+        if (machine.kind !== 'elegoo' || params.has('ams')) return error(res, 400, 'canvas-invalid');
+        if (!operates(viewer, machine, 'start')) return error(res, 403, 'forbidden');
+        try {
+          const plan = await files.canvasPlan(machine, target);
+          if (!session(req) || !operates(sessions.get(activeSession), machine, 'start')) return error(res, 403, 'forbidden');
+          return answer(res, 200, plan);
+        } catch (failure) {
+          if (failure.message === 'missing') return error(res, 404, 'missing');
+          return error(res, 400, 'canvas-invalid');
+        }
+      }
       if (params.get('ams') === '1') {
         if (machine.kind !== 'bambu' || !/\.3mf$/i.test(target)) return error(res, 400, 'ams-invalid');
         if (!operates(viewer, machine, 'start')) return error(res, 403, 'forbidden');
@@ -804,9 +816,11 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const target = validPath(data.path);
       if (!target || data.confirm !== true) return error(res, 400, 'invalid');
       if (machine.kind === 'longer-ray5' && data.operatorPresent !== true) return error(res, 400, 'laser-confirm');
+      const canvas = data.filamentMode === 'canvas';
+      if (canvas && machine.kind !== 'elegoo') return error(res, 400, 'canvas-invalid');
       const ams = data.filamentMode === 'ams';
       if (ams && (machine.kind !== 'bambu' || !/\.3mf$/i.test(target))) return error(res, 400, 'ams-invalid');
-      if (definition.externalFilament && !ams && data.filamentMode !== 'external') return error(res, 400, 'filament-confirm');
+      if (definition.externalFilament && !ams && !canvas && data.filamentMode !== 'external') return error(res, 400, 'filament-confirm');
       if (pendingEmergencies.has(machine.id) || pendingCommands.has(machine.id) || pendingUploads.has(machine.id)) return error(res, 409, 'command-busy');
       pendingCommands.add(machine.id);
       try {
@@ -816,14 +830,21 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         if (!session(req)) return error(res, 401, 'sign-in');
         try {
           if (pendingEmergencies.has(machine.id)) return error(res, 409, 'command-busy');
-          // A 3MF download can take minutes. Recheck permissions and state after it.
+          // Recheck permissions and state after 3MF preparation or CC2 inventory queries.
           const prepare = async entry => {
             const snapshot = await connector.read(machine);
             if (res.destroyed || !session(req) || !store.state.machines.includes(machine) ||
                 !operates(sessions.get(activeSession), machine, 'start') || !['ready', 'done'].includes(snapshot.status)) throw new Error('command-state');
             if (ams) return p2sMapping(p2sPlan(entry.name, entry.bytes, snapshot.filaments), data.revision, data.slots);
           };
-          const started = machine.kind === 'bambu' ? await files.start(machine, target, prepare) : await files.start(machine, target);
+          let started;
+          if (machine.kind === 'elegoo') {
+            started = await files.start(machine, target, {
+              beforeSend: prepare,
+              ...(canvas ? { canvas: { revision: data.revision, slots: data.slots } } : {}),
+            });
+          } else if (machine.kind === 'bambu') started = await files.start(machine, target, prepare);
+          else started = await files.start(machine, target);
           if (!started) return error(res, 502, 'command-rejected');
           diagnostics.record('files', 'print-started', machine.id);
           for (let attempt = 0; attempt < 6; attempt++) {
@@ -833,7 +854,9 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         } catch (failure) {
           if (failure.message === 'bambu-authorization') return error(res, 403, 'bambu-authorization');
           if (failure.message === 'command-state') return error(res, 409, 'command-state');
-          if (['ams-invalid', 'project-format', 'project-no-gcode', 'project-multiple-plates'].includes(failure.message)) return error(res, 400, failure.message);
+          if (failure.message === 'missing') return error(res, 404, 'missing');
+          if (failure.message === 'files-unavailable') return error(res, 502, 'files-unavailable');
+          if (['canvas-invalid', 'ams-invalid', 'project-format', 'project-no-gcode', 'project-multiple-plates'].includes(failure.message)) return error(res, 400, failure.message);
           /* La demande a pu atteindre la machine : ne jamais la renvoyer automatiquement. */
         }
         return error(res, 504, 'command-unconfirmed');
