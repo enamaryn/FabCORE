@@ -12,6 +12,11 @@ export type Account = { username: string; salt: string; hash: string; role?: 'op
 export type MachineRecord = { id: string; name: string; kind?: string; origin: string; [field: string]: unknown };
 export type CloudAccountRecord = { id: string; provider: string; name: string; [field: string]: unknown };
 
+/** Jeton à usage unique : invitation (création de compte) ou réinitialisation du mot de passe. */
+export interface Invitation {
+  hash: string; kind: 'invite' | 'reset'; username: string; email?: string; role?: 'observer' | 'operator';
+  machines?: string[]; groups?: string[]; commands?: CommandKind[]; expires: number;
+}
 export type FabCoreState = {
   version: 1;
   admin: Account | null;
@@ -30,6 +35,10 @@ export type FabCoreState = {
   /** MVP-04.3 : réglages Pocket ID de l'assistant (secret chiffré par oidc.key) et compte associé à l'administrateur. */
   oidcSettings?: StoredOidcSettings;
   oidcAdmin?: OidcAdminLink;
+  /** MVP-04.4 : invitations et liens de réinitialisation en attente (empreinte du jeton), comptes désactivés, adresses e-mail. */
+  invitations?: Invitation[];
+  disabledAccounts?: string[];
+  accountEmails?: Record<string, string>;
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];
   notifications?: Record<string, unknown>;

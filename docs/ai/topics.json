@@ -283,7 +283,8 @@
       "src/application/totp.ts",
       "web/src/components/admin/SecurityPage.tsx",
       "poc/store.mjs",
-      "web/src/components/admin/AccessPage.tsx"
+      "web/src/components/admin/AccessPage.tsx",
+      "web/src/components/InvitePage.tsx"
     ],
     "symbols": [
       "machineScope",
@@ -305,7 +306,8 @@
       "src/application/totp.test.ts",
       "poc/manual-controls-http.test.mjs",
       "poc/files.test.mjs",
-      "poc/oidc-assistant.test.mjs"
+      "poc/oidc-assistant.test.mjs",
+      "poc/user-management.test.mjs"
     ],
     "docs": [
       "poc/README.md"

@@ -5,13 +5,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ApiError, type createApi, type Grants, type MachineGroup, type UserAccess } from '../../api.ts';
+import { ApiError, type createApi, type Grants, type IssuedLink, type MachineGroup, type PendingInvitation, type UserAccess } from '../../api.ts';
 import { commandKinds, type CommandKind } from '../../roles.ts';
 import type { MachineData } from '../../types.ts';
 import { OidcPanel } from './OidcPanel.tsx';
 
 type Api = ReturnType<typeof createApi>;
-const known = ['credentials', 'observer-duplicate', 'observer-limit', 'storage-unavailable', 'forbidden', 'sign-in', 'invalid', 'machine-unknown', 'admin-access', 'group-unknown', 'group-duplicate', 'group-limit', 'missing'];
+const known = ['email', 'account-disabled', 'expired', 'credentials', 'observer-duplicate', 'observer-limit', 'storage-unavailable', 'forbidden', 'sign-in', 'invalid', 'machine-unknown', 'admin-access', 'group-unknown', 'group-duplicate', 'group-limit', 'missing'];
 const all = (): Grants => ({ machines: [], groups: [], commands: [...commandKinds] });
 
 function useProblem() {
@@ -71,6 +71,86 @@ function UserRow({ user, machines, groups, api }: { user: UserAccess; machines: 
     {operator && <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups} disabled={busy} />}
     <div className="row wrap"><button type="button" disabled={busy} onClick={() => { void save(); }}>{t('access.save')}</button></div>
     {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
+    <AccountActions user={user} api={api} />
+  </li>;
+}
+
+/** MVP-04.4 · désactivation, lien de réinitialisation, retrait du 2FA. Le lien n'est affiché qu'une fois. */
+function AccountActions({ user, api }: { user: UserAccess; api: Api }) {
+  const { t } = useTranslation('admin');
+  const client = useQueryClient(), problem = useProblem();
+  const [busy, setBusy] = useState(false), [result, setResult] = useState<{ ok: boolean; text: string } | null>(null), [link, setLink] = useState<IssuedLink | null>(null);
+  async function run(action: () => Promise<string>) {
+    if (busy) return;
+    setBusy(true); setResult(null);
+    try { setResult({ ok: true, text: await action() }); await client.invalidateQueries({ queryKey: ['users'] }); }
+    catch (error) { setResult({ ok: false, text: problem(error) }); } finally { setBusy(false); }
+  }
+  return <div className="stack">
+    {user.disabled && <p className="notice">{t('access.disabledNotice')}</p>}
+    <div className="row wrap">
+      <button type="button" className={user.disabled ? '' : 'danger'} disabled={busy}
+        onClick={() => { void run(async () => { await api.setDisabled(user.username, !user.disabled); return t(user.disabled ? 'access.enabled' : 'access.disabledDone'); }); }}>
+        {t(user.disabled ? 'access.enable' : 'access.disable')}</button>
+      {user.local && <button type="button" disabled={busy} onClick={() => { void run(async () => { const issued = await api.resetLink(user.username); setLink(issued); return t(issued.emailed ? 'access.resetEmailed' : 'access.resetIssued'); }); }}>{t('access.reset')}</button>}
+      {user.local && user.totp && <button type="button" disabled={busy} onClick={() => { void run(async () => { await api.removeTotp(user.username); return t('access.totpRemoved'); }); }}>{t('access.removeTotp')}</button>}
+    </div>
+    {link && <IssuedLinkView link={link} />}
+    {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
+  </div>;
+}
+
+function IssuedLinkView({ link }: { link: IssuedLink }) {
+  const { t, i18n } = useTranslation('admin');
+  return <div className="stack">
+    <label className="stack">{t('access.link')}<input readOnly value={link.link} onFocus={event => event.target.select()} /></label>
+    <small>{t('access.linkHelp', { date: new Date(link.expires).toLocaleString(i18n.resolvedLanguage) })}</small>
+  </div>;
+}
+
+/** MVP-04.4 · invitation par e-mail (si SMTP est configuré) ou par lien à transmettre. */
+function InviteForm({ api, machines, groups }: { api: Api; machines: MachineData[]; groups: MachineGroup[] }) {
+  const { t } = useTranslation('admin');
+  const { t: common } = useTranslation();
+  const client = useQueryClient(), problem = useProblem();
+  const [username, setUsername] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<'observer' | 'operator'>('observer');
+  const [grants, setGrants] = useState<Grants>(all), [busy, setBusy] = useState(false), [error, setError] = useState(''), [link, setLink] = useState<IssuedLink | null>(null);
+  async function submit() {
+    if (busy) return;
+    setBusy(true); setError(''); setLink(null);
+    try {
+      const issued = await api.invite({ username: username.trim(), email: email.trim(), role, ...(role === 'operator' ? grants : {}) });
+      setLink(issued); setUsername(''); setEmail(''); setGrants(all());
+      await client.invalidateQueries({ queryKey: ['users'] });
+    } catch (failure) { setError(problem(failure)); } finally { setBusy(false); }
+  }
+  return <form className="panel stack" onSubmit={event => { event.preventDefault(); void submit(); }}>
+    <h3>{t('access.inviteTitle')}</h3>
+    <p>{t('access.inviteHelp')}</p>
+    <label className="stack">{t('access.role')}<select value={role} onChange={event => setRole(event.target.value === 'operator' ? 'operator' : 'observer')}>
+      <option value="observer">{common('role.observer')}</option><option value="operator">{common('role.operator')}</option></select></label>
+    <label className="stack">{t('access.username')}<input value={username} minLength={3} maxLength={40} autoComplete="off" required onChange={event => setUsername(event.target.value)} /></label>
+    <label className="stack">{t('access.email')}<input type="email" value={email} maxLength={254} autoComplete="off" onChange={event => setEmail(event.target.value)} /></label>
+    {role === 'operator' && <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups} disabled={busy} />}
+    <div className="row wrap"><button type="submit" className="primary" disabled={busy}>{t('access.invite')}</button></div>
+    {link && <><p role="status">{t(link.emailed ? 'access.invitedEmailed' : 'access.invitedLink', { username: link.username })}</p><IssuedLinkView link={link} /></>}
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
+}
+
+function PendingRow({ entry, api }: { entry: PendingInvitation; api: Api }) {
+  const { t, i18n } = useTranslation('admin');
+  const client = useQueryClient(), problem = useProblem();
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function cancel() {
+    if (busy) return;
+    setBusy(true); setError('');
+    try { await api.cancelInvitation(entry.username); await client.invalidateQueries({ queryKey: ['users'] }); } catch (failure) { setError(problem(failure)); } finally { setBusy(false); }
+  }
+  return <li className="row between wrap" data-invitation={entry.username}>
+    <span>{t(entry.kind === 'invite' ? 'access.pendingInvite' : 'access.pendingReset', { username: entry.username, date: new Date(entry.expires).toLocaleString(i18n.resolvedLanguage) })}{entry.email ? ' · ' + entry.email : ''}</span>
+    <button type="button" disabled={busy} onClick={() => { void cancel(); }}>{t('access.cancelInvitation')}</button>
+    {error && <p className="error" role="alert">{error}</p>}
   </li>;
 }
 
@@ -144,8 +224,10 @@ function UserList({ api, machines, groups }: { api: Api; machines: MachineData[]
     <h2 id="access-users">{t('access.users')}</h2>
     <p>{t('access.usersHelp')}</p>
     {users.isPending ? <p role="status">{t('access.loading')}</p> : users.isError ? <p className="error" role="alert">{t('access.error.network')}</p>
-      : users.data.length ? <ul className="stack plain">{users.data.map(user => <UserRow key={JSON.stringify(user)} user={user} machines={machines} groups={groups} api={api} />)}</ul>
+      : users.data.users.length ? <ul className="stack plain">{users.data.users.map(user => <UserRow key={JSON.stringify(user)} user={user} machines={machines} groups={groups} api={api} />)}</ul>
       : <p>{t('access.noUsers')}</p>}
+    {users.data?.invitations.length ? <><h3>{t('access.pending')}</h3><ul className="stack plain">{users.data.invitations.map(entry => <PendingRow key={entry.kind + ':' + entry.username} entry={entry} api={api} />)}</ul></> : null}
+    <InviteForm api={api} machines={machines} groups={groups} />
     <form className="panel stack" onSubmit={event => { event.preventDefault(); void assign(); }}>
       <h3>{t('access.federatedTitle')}</h3>
       <p>{t('access.federatedHelp')}</p>

@@ -75,3 +75,15 @@ test('Assistant Pocket ID (MVP-04.3) : retour d’essai vers Comptes et accès, 
   assert.equal((await createApi(async () => Response.json(view)).oidcSettings()).mode, 'hybrid');
   await assert.rejects(createApi(async () => Response.json({ ...view, mode: 'tout' })).oidcSettings(), error => error instanceof ApiError && error.code === 'response');
 });
+
+test('Invitation (MVP-04.4) : jeton lu dans le fragment, lien émis vérifié', async () => {
+  const { invitationToken } = await import('../src/route.ts');
+  const token = 'a'.repeat(32);
+  assert.equal(invitationToken('#invite=' + token), token);
+  assert.equal(invitationToken('#reset=' + token), token);
+  assert.equal(invitationToken('#invite=court'), null);
+  const issued = { username: 'julie', expires: 1, link: 'https://fab.test/app#invite=' + token, emailed: false };
+  assert.deepEqual(await createApi(async () => Response.json(issued, { status: 201 })).invite({ username: 'julie', email: '', role: 'observer' }), issued);
+  await assert.rejects(createApi(async () => Response.json({ ...issued, link: 'javascript:alert(1)' }, { status: 201 })).invite({ username: 'julie', email: '', role: 'observer' }),
+    error => error instanceof ApiError && error.code === 'response');
+});

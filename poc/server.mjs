@@ -245,7 +245,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // celui du groupe Pocket ID pour une session fédérée. Compte local supprimé : plus de rôle.
   function roleOf(entry) {
     if (!entry) return null;
-    if (entry.federated) return entry.role;
+    // MVP-04.4 : compte désactivé (local ou Pocket ID) : plus aucun rôle, sessions coupées.
+    if (entry.federated) return accountService.disabled(entry.username) ? null : entry.role;
     return accountService.localRole(entry.username);
   }
   const actorOf = entry => ({ username: entry?.username ?? '', role: roleOf(entry) ?? 'observer' });
@@ -347,7 +348,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const resolved = account && store.state.admin && link && link.issuer === oidc.issuer && link.subject === account.subject
         ? { username: store.state.admin.username, role: 'admin' } : account?.role ? { username: account.username, role: account.role } : null;
       // Le 2FA personnel protège le mot de passe : il ne bloque pas une connexion déjà vérifiée par le fournisseur.
-      if (resolved && oidcEnabled() && accountAuth.method(resolved.username) !== 'totp') {
+      if (resolved && oidcEnabled() && !accountService.disabled(resolved.username) && accountAuth.method(resolved.username) !== 'totp') {
         const linked = store.state.oidcLinked ?? [];
         if (localAccount(resolved.username) && !linked.includes(resolved.username)) {
           await persist({ ...store.state, oidcLinked: [...linked, resolved.username] });
@@ -1125,6 +1126,19 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     },
     addObserver: data => accountService.addObserver(data),
     users: () => accountService.users(),
+    // MVP-04.4 · lien rendu une fois ; e-mail envoyé si SMTP est configuré et l'adresse connue.
+    invite: async data => issued(await accountService.invite(data), 'invite'),
+    resetLink: async data => issued(await accountService.resetLink(data), 'reset'),
+    cancelInvitation: data => accountService.cancelInvitation(data),
+    inspectInvitation: data => accountService.inspectInvitation(data),
+    acceptInvitation: async data => {
+      const result = await accountService.acceptInvitation(data);
+      // Mot de passe remplacé : les sessions locales ouvertes de ce compte sont fermées.
+      if (result.kind === 'reset') for (const [key, entry] of sessions) if (entry.username === result.username && !entry.federated) sessions.delete(key);
+      return result;
+    },
+    setDisabled: async data => { const result = await accountService.setDisabled(data); events.publish('fleet.changed', { machineId: null }); return result; },
+    removeTotp: data => accountService.removeTotp(data),
     setAccess: async data => { const result = await accountService.setAccess(data); events.publish('fleet.changed', { machineId: null }); return result; },
     // MVP-04.2 : un groupe modifié ou supprimé change le parc visible des opérateurs concernés.
     groups: () => accountService.groups(),
@@ -1177,6 +1191,19 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return machines.filter(Boolean);
   }
   // Socle HTTP (MIG-03) : Fastify route toutes les requêtes ; services et gestionnaires ci-dessus.
+  async function issued({ token, username, email, expires }, kind) {
+    const link = new URL('/app#' + (kind === 'invite' ? 'invite' : 'reset') + '=' + token, publicUrl).href;
+    const settings = store.state.notifications ?? {};
+    let emailed = false;
+    if (email && settings.smtp?.enabled) {
+      const title = kind === 'invite' ? 'FabCore - Invitation' : 'FabCore - Nouveau mot de passe';
+      const message = kind === 'invite'
+        ? `Bonjour,\n\nUn compte FabCore « ${username} » vous attend. Choisissez votre mot de passe avec ce lien, valable 72 heures et utilisable une seule fois :\n${link}\n`
+        : `Bonjour,\n\nChoisissez un nouveau mot de passe pour le compte FabCore « ${username} » avec ce lien, valable 24 heures et utilisable une seule fois :\n${link}\n`;
+      try { emailed = await notify('smtp', { ...settings, smtp: { ...settings.smtp, to: email } }, internalNtfy(directory), { title, message }) === true; } catch { emailed = false; }
+    }
+    return { username, expires, link, emailed };
+  }
   const viewerOf = (req) => {
     const key = session(req);
     const entry = key ? sessions.get(key) : null;

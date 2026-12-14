@@ -1,4 +1,5 @@
 import { ProductionPage } from './components/production/ProductionPage.tsx';
+import { InvitePage } from './components/InvitePage.tsx';
 import { setCommands } from './roles.ts';
 import { ProjectsPage } from './components/projects/ProjectsPage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import { DiagnosticsPage } from './components/admin/DiagnosticsPage.tsx';
 import { SecurityPage } from './components/admin/SecurityPage.tsx';
 import { AccessPage } from './components/admin/AccessPage.tsx';
 import { SetupContinue, SetupInstall, forgetSetupDraft, pendingSetupStep } from './components/setup/SetupWizard.tsx';
-import { parseRoute } from './route.ts';
+import { invitationToken, parseRoute } from './route.ts';
 import type { Route } from './route.ts';
 import { recordTemperatures } from './temperature.ts';
 import type { TemperatureHistory } from './temperature.ts';
@@ -49,6 +50,8 @@ export function App() {
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => { document.documentElement.lang = i18n.resolvedLanguage ?? 'fr'; }, [i18n.resolvedLanguage]);
   const session = useQuery({ queryKey: ['session'], queryFn: ({ signal }) => api.session(signal), refetchInterval: 30000 });
+  // MVP-04.4 : lien d'invitation ou de réinitialisation, lu une fois à l'ouverture.
+  const [invitation, setInvitation] = useState(() => invitationToken(location.hash));
   // Version : relue à chaque changement de page (le serveur met en cache la vérification auprès de GitHub, 10 min).
   const signedIn = session.data?.authenticated === true;
   useEffect(() => {
@@ -72,7 +75,7 @@ export function App() {
   // Page unique de connexion et d'installation (l'interface historique renvoie ici) : carte centrée, préférences en bas.
   if (!session.data.authenticated || !session.data.role || !session.data.username) return <main className="auth-page">
     <div className="auth-column"><Brand />
-      {!session.data.installed ? <SetupInstall api={api} /> : <Login api={api} factor={session.data.secondFactor} oidc={session.data.oidcEnabled === true} only={session.data.oidcOnly === true} />}
+      {!session.data.installed ? <SetupInstall api={api} /> : invitation ? <InvitePage api={api} token={invitation} done={() => setInvitation(null)} /> : <Login api={api} factor={session.data.secondFactor} oidc={session.data.oidcEnabled === true} only={session.data.oidcOnly === true} />}
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
@@ -94,7 +97,7 @@ function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor
   // Données de l'ancienne session retirées, session relue sans détacher son observateur (sinon l'écran restait sur le formulaire).
   const login = useMutation({ mutationFn: () => api.login(username, password, recovery || totp ? code : undefined), retry: false, onSettled: () => setCode(''), onSuccess: async () => { setPassword(''); setVisible(false); await client.cancelQueries(); client.removeQueries({ predicate: query => query.queryKey[0] !== 'session' }); await client.invalidateQueries({ queryKey: ['session'] }); } });
   useEffect(() => { const conceal = () => { if (document.hidden) setVisible(false); }; document.addEventListener('visibilitychange', conceal); return () => document.removeEventListener('visibilitychange', conceal); }, []);
-  const error = login.error instanceof ApiError && ['credentials', 'oidc-required', 'rate', 'response'].includes(login.error.code) ? login.error.code : 'network';
+  const error = login.error instanceof ApiError && ['credentials', 'oidc-required', 'account-disabled', 'rate', 'response'].includes(login.error.code) ? login.error.code : 'network';
   // Échec Pocket ID signalé par le serveur dans le fragment (#oidc-failed), retiré aussitôt de l'adresse.
   const [oidcFailed] = useState(() => location.hash === '#oidc-failed');
   useEffect(() => { if (oidcFailed) history.replaceState(null, '', location.pathname); }, [oidcFailed]);
