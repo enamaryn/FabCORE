@@ -14,7 +14,7 @@ FabCore est en phase MVP. Seule la branche `main` reçoit des corrections. La re
 
 FabCore est prévu pour un serveur du réseau local de l’atelier, par exemple un conteneur LXC. Il n’est pas conçu pour être exposé directement à Internet. Pour un accès distant, utiliser un VPN ou un proxy inverse HTTPS avec authentification.
 
-Le serveur détient des secrets qui permettent de piloter des machines : codes d’accès LAN, clés API, jetons cloud, secrets TOTP chiffrés et secret client OIDC. Protéger le répertoire de données (`FABCORE_DATA`, dont `state.json`, `cloud-secret.key` et `totp.key`), la base PostgreSQL et leurs sauvegardes comme des secrets.
+Le serveur détient des secrets qui permettent de piloter des machines : codes d’accès LAN, clés API, secrets TOTP chiffrés et secret client OIDC. Protéger le répertoire de données (`FABCORE_DATA`, dont `state.json`, `oidc.key` et `totp.key`), la base PostgreSQL et leurs sauvegardes comme des secrets.
 
 ## Garanties attendues
 

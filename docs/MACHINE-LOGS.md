@@ -10,4 +10,4 @@ API administrateur : GET `/api/machines/<uuid>/logs` et `/api/machines/<uuid>/lo
 
 Pour une chauffe refusée, noter l’heure, effectuer une seule tentative puis ouvrir les logs. Chercher `control.execute`, `mqtt-send`, `mqtt-command-response` et `heater-confirmation` : vérifier cible, commande, séquence, code, raison et consigne réelle. Un délai sans réponse doit rester un résultat inconnu, pas être interprété comme une exécution. Ne pas multiplier les tentatives pour produire des données.
 
-Les [journaux des comptes cloud](CLOUD-ACCOUNTS.md) sont indépendants : le pilote actuel authentifie le compte et liste les machines, sans importer ni commander une machine cloud. Un inventaire `FAIL` n’est pas un refus de connexion. Les journaux ne peuvent pas reconstituer rétroactivement les échanges antérieurs à cette mise à jour.
+Les journaux des comptes cloud constructeur ont été retirés avec ces comptes le 14 décembre 2026 (FabCore en LAN uniquement). Les journaux ne peuvent pas reconstituer rétroactivement les échanges antérieurs à cette mise à jour.
