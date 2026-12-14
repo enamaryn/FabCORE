@@ -50,6 +50,9 @@
     "actions": {
       "alerts-preferences": "Préférences d’alertes enregistrées",
       "alerts-routing": "Réglages d’envoi des alertes enregistrés",
+      "push-subscribe": "Appareil abonné aux notifications push",
+      "push-unsubscribe": "Appareil retiré des notifications push",
+      "push-test": "Notification push d’essai",
       "alerts-read": "Alertes marquées comme lues",
       "login": "Connexion par mot de passe",
       "logout": "Déconnexion",

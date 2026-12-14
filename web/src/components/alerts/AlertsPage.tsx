@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { AlertFilter, AlertList, createApi } from '../../api.ts';
 import { AlertFilterFields } from './AlertFilterFields.tsx';
+import { PushPanel } from './PushPanel.tsx';
 
 /**
  * Centre de notifications (MVP-08.2) : alertes automatiques des machines visibles, plus récentes d'abord.
@@ -24,6 +25,7 @@ export function AlertsPage({ api, data, failed, queryKey, fleetKey }: { api: Ret
     <div className="hero"><div><h1 tabIndex={-1}>{t('title')}</h1><p>{t('description')}</p></div>
       {data && data.unread > 0 && <button type="button" onClick={() => read.mutate()} disabled={read.isPending}>{t('markRead')}</button>}</div>
     {read.isError && <p className="notice" role="alert">{t('markFailed')}</p>}
+    <PushPanel api={api} />
     {draft && <details className="panel alert-preferences"><summary>{t('preferences.title')}</summary>
       <p>{t('preferences.help')}</p>
       <AlertFilterFields legend={t('preferences.legend')} value={draft} onChange={next => { setDraft(next); savePreferences.reset(); }} machines={(fleet.data ?? []).map(({ id, name }) => ({ id, name }))} disabled={savePreferences.isPending} />
@@ -39,7 +41,7 @@ export function AlertsPage({ api, data, failed, queryKey, fleetKey }: { api: Ret
             <strong>{!alert.read && <span className="sr-only">{t('unread')} </span>}{t('kind.' + alert.kind, { name: alert.name })}</strong>
             {alert.file && <span className="alert-file">{alert.file}</span>}
             {alert.issue && <code className="alert-issue">{alert.issue}</code>}
-            <small>{new Date(alert.at).toLocaleString(language)} · {alert.delivery === 'sent' ? t('delivery.sent', { channels: alert.channels.map(channel => channel === 'smtp' ? t('channel.smtp') : 'ntfy').join(', ') }) : t('delivery.' + alert.delivery)}</small>
+            <small>{new Date(alert.at).toLocaleString(language)} · {alert.delivery === 'sent' ? t('delivery.sent', { channels: alert.channels.map(channel => channel === 'ntfy' ? 'ntfy' : t('channel.' + channel)).join(', ') }) : t('delivery.' + alert.delivery)}</small>
           </div>
           <a className="button ghost" href={'#machine/' + alert.machineId}>{t('open')}</a>
         </li>)}</ul>}

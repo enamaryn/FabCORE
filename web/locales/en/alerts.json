@@ -16,16 +16,17 @@
   },
   "delivery": {
     "sent": "sent by {channels}",
-    "failed": "rejected by ntfy and email",
+    "failed": "rejected by every channel",
     "unrouted": "not sent: no channel configured",
     "muted": "not sent: excluded by delivery settings"
   },
   "channel": {
-    "smtp": "email"
+    "smtp": "email",
+    "push": "push notification"
   },
   "preferences": {
     "title": "Choose my alerts",
-    "help": "These choices only apply to your account and this screen. Delivery by ntfy and email is set in Notifications.",
+    "help": "These choices apply to your account: this screen and your push notifications. Delivery by ntfy and email is set in Notifications.",
     "legend": "Alerts shown",
     "kinds": "Types",
     "machines": "Machines",
@@ -51,5 +52,27 @@
     "saved": "Delivery settings saved.",
     "failed": "Could not save delivery settings. Try again.",
     "loadFailed": "Alert delivery settings unavailable."
+  },
+  "push": {
+    "title": "Notifications on this device",
+    "help": "Get alerts on this phone or computer, even with FabCore closed. They follow your access rights and your choices below. FabCore must be opened over HTTPS; the server contacts the browser’s notification service (Google, Apple, Mozilla or Microsoft).",
+    "enable": "Turn on for this device",
+    "disable": "Turn off for this device",
+    "test": "Send a test",
+    "on": "On for this device",
+    "off": "Off for this device",
+    "tested": "{sent, plural, one {# device reached} other {# devices reached}}, {failed, plural, =0 {no rejection} one {# rejected} other {# rejected}}",
+    "denied": "Permission denied by the browser. Allow notifications for FabCore in the browser settings, then try again.",
+    "failed": "The operation failed. Try again.",
+    "loadFailed": "Unable to read subscribed devices.",
+    "device": "{service}, since {date}",
+    "thisDevice": "this device",
+    "remove": "Remove",
+    "support": {
+      "ok": "",
+      "insecure": "Push notifications require FabCore over HTTPS (see the reverse proxy guide).",
+      "install": "On iPhone and iPad: add FabCore to the Home Screen (Share → Add to Home Screen), then open it from the icon to turn on notifications.",
+      "unsupported": "This browser does not support push notifications."
+    }
   }
 }

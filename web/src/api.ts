@@ -15,7 +15,10 @@ export type NotificationView = {
   internal: { url: string; topic: string } | null;
 };
 export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
-export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted' | 'muted'; channels: Array<'ntfy' | 'smtp'>; read: boolean }
+export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted' | 'muted'; channels: Array<'ntfy' | 'smtp' | 'push'>; read: boolean }
+export interface PushDevice { id: string; service: string; createdAt: string }
+export interface PushStatus { publicKey: string; devices: PushDevice[] }
+export interface PushSubscriptionData { endpoint: string; keys: { p256dh: string; auth: string } }
 /** MVP-08.3 : types retenus et machines coupées (compte ou canal). */
 export interface AlertFilter { kinds: AlertKind[]; muted: string[] }
 export interface AlertRouting { ntfy: AlertFilter; smtp: AlertFilter }
@@ -232,6 +235,21 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value)) throw new ApiError('response', 502);
       return value as AlertRouting;
     },
+    /** Notifications push (MVP-08.4) : clé VAPID et appareils de ce compte. */
+    async pushStatus(signal?: AbortSignal): Promise<PushStatus> {
+      return pushStatus(await request('push', undefined, signal));
+    },
+    async pushSubscribe(subscription: PushSubscriptionData, signal?: AbortSignal): Promise<PushStatus> {
+      return pushStatus(await request('push/subscribe', { endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } }, signal));
+    },
+    async pushUnsubscribe(removal: { endpoint?: string; id?: string }, signal?: AbortSignal): Promise<PushStatus> {
+      return pushStatus(await request('push/unsubscribe', removal, signal));
+    },
+    async pushTest(signal?: AbortSignal): Promise<{ sent: number; failed: number }> {
+      const value = await request('push/test', {}, signal, 20000);
+      if (!value || typeof value !== 'object' || typeof (value as { sent?: unknown }).sent !== 'number') throw new ApiError('response', 502);
+      return value as { sent: number; failed: number };
+    },
     async markAlertsRead(signal?: AbortSignal): Promise<AlertList> {
       const value = await request('alerts/read', {}, signal);
       if (!value || typeof value !== 'object' || !('alerts' in value) || !Array.isArray(value.alerts)) throw new ApiError('response', 502);
@@ -415,4 +433,8 @@ function oidcView(value: unknown): value is OidcSettingsView {
   const item = value as Record<string, unknown>;
   return ['env', 'stored', 'none'].includes(item.source as string) && typeof item.redirectUri === 'string' && ['local', 'hybrid', 'oidc'].includes(item.mode as string) &&
     typeof item.active === 'boolean' && typeof item.adminLinked === 'boolean' && (item.test === null || (typeof item.test === 'object' && strings((item.test as Record<string, unknown>).groups)));
+}
+function pushStatus(value: unknown): PushStatus {
+  if (!value || typeof value !== 'object' || typeof (value as PushStatus).publicKey !== 'string' || !Array.isArray((value as PushStatus).devices)) throw new ApiError('response', 502);
+  return value as PushStatus;
 }

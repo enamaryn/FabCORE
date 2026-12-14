@@ -10,7 +10,7 @@ export async function openApiDocument(): Promise<unknown> {
     session: { installed: unused, oidcEnabled: unused, viewer: () => null },
     diagnostics: { view: unused, fleet: unused },
     audit: { read: unused },
-    alerts: { list: unused, markRead: unused, setPreferences: unused, routing: unused, setRouting: unused },
+    alerts: { list: unused, markRead: unused, setPreferences: unused, routing: unused, setRouting: unused, push: { status: unused, subscribe: unused, unsubscribe: unused, test: unused } },
     health: { storage: unused, uptimeSeconds: unused },
     fleet: { list: unused },
     machines: { write: unused, spool: unused, networks: unused, catalog: unused, discover: unused },
