@@ -2,7 +2,7 @@
 // (FABCORE_TEST_DATABASE_URL). Aucun service systemd touché (FABCORE_SERVICE=none).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -173,4 +173,24 @@ test('fabcore setup-token et account (PostgreSQL) : installation lue sans verrou
   const changed = run(['account', 'reset-password', 'atelier', '--yes'], database, 'nouveau-mot-de-passe\n');
   assert.equal(changed.status, 0, changed.stderr);
   assert.notEqual((await admin.query(`select password_hash from ${schema}.users where role = 'admin'`)).rows[0].password_hash, 'bb');
+});
+
+test('fabcore doctor : FabCore derrière un reverse proxy (origine HTTPS) répond avec l’hôte public attendu', async t => {
+  const { data, run, root } = sandbox(t);
+  writeFileSync(join(data, 'state.json'), JSON.stringify({ version: 1, admin: { username: 'atelier', salt: 'aa', hash: 'bb' }, machines: [] }), { mode: 0o600 });
+  const port = String(20000 + Math.floor(Math.random() * 20000));
+  const server = spawn(process.execPath, [new URL('../poc/server.mjs', import.meta.url).pathname],
+    { env: { PATH: process.env.PATH, HOME: root, FABCORE_DATA: data, FABCORE_PORT: port, FABCORE_ORIGIN: 'https://fabcore.example.test' }, stdio: 'ignore' });
+  t.after(() => server.kill());
+  const proxied = { FABCORE_PORT: port, FABCORE_ORIGIN: 'https://fabcore.example.test' };
+  let report;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    report = run(['doctor'], proxied);
+    if (report.stdout.includes('installation terminée')) break;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.match(report.stdout, new RegExp(`✓ HTTP 127\\.0\\.0\\.1:${port} : installation terminée`));
+  const busy = run(['account', 'reset-password', 'atelier', '--yes'], proxied, 'nouveau-mot-de-passe\n');
+  assert.equal(busy.status, 1);
+  assert.match(busy.stderr, /répond encore/, 'instance hors systemd détectée malgré l’hôte public');
 });
