@@ -15,7 +15,8 @@
   },
   "role": {
     "admin": "Administrator",
-    "observer": "Observer"
+    "observer": "Observer",
+    "operator": "Operator"
   },
   "nav": {
     "home": "Overview",

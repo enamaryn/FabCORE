@@ -15,7 +15,7 @@ Recherche initiale : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md
 | MVP-01 | Socle technique et migration TypeScript | En cours : outillage/contrats fusionnés, connecteurs en migration |
 | MVP-02 | Interface complète de la maquette UX/UI | En cours |
 | MVP-03 | Installation, mise à jour et administration | En cours |
-| MVP-04 | Comptes, rôles et permissions | À faire |
+| MVP-04 | Comptes, rôles et permissions | En cours |
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
 | MVP-06 | Supervision et pilotage | En cours |
 | MVP-07 | Caméras | En cours |
@@ -128,14 +128,14 @@ Reste à faire pour clore le jalon :
 - [x] MVP-03.3 Sauvegarde et restauration (`fabcore backup`, `fabcore restore`, contrôle `--check`, tests JSON et PostgreSQL). Retour arrière à prouver en recette.
 - [x] MVP-03.4 Mise à jour avec migrations et [procédure de retour arrière](../poc/README.md#mise-à-jour-et-retour-arrière) documentée : contrôle HTTP après redémarrage, retour automatique au code et à la sauvegarde `avant-mise-a-jour`, `fabcore rollback`, refus explicite `database-newer-than-code`. Fusionné ([#181](https://github.com/enamaryn/FabCORE/pull/181)) ; mise à jour vérifiée sur l’installation de l’utilisateur, `fabcore rollback` à essayer sur la copie à la prochaine mise à jour.
 - [x] MVP-03.5 Healthchecks, journaux et diagnostics système : [`/api/health`](../poc/README.md#santé-journaux-et-diagnostic) public (stockage, 200/503, sans 421), `fabcore logs` (service et machine), `fabcore doctor` enrichi (santé, relances, erreurs 24 h), utilisé par `fabcore update`. Fusionné ([#182](https://github.com/enamaryn/FabCORE/pull/182)) ; supervision Zoraxy sur `/api/health` à brancher.
-- [ ] MVP-03.6 HTTPS derrière reverse proxy (dont Zoraxy) documenté : [guide](REVERSE-PROXY.md) (exigences, Zoraxy vérifié sur son code 3.3.6, Caddy, Nginx, dépannage) et ligne « Accès public » de `fabcore doctor` (certificat, `Host` transmis). Ouvert ; à confirmer sur `fabcore.didrod.fr` derrière Zoraxy.
+- [x] MVP-03.6 HTTPS derrière reverse proxy (dont Zoraxy) documenté : [guide](REVERSE-PROXY.md) (exigences, Zoraxy vérifié sur son code 3.3.6, Caddy, Nginx, dépannage) et ligne « Accès public » de `fabcore doctor` (certificat, `Host` transmis). Fusionné (#183) ; à confirmer sur `fabcore.didrod.fr` derrière Zoraxy.
 - [ ] MVP-03.7 Docker Compose en cible secondaire, en plus du LXC Debian.
 
 ## MVP-04 · Comptes, rôles et permissions
 
-À faire.
+En cours. MVP-04.1 ajoute le rôle Opérateur limité aux machines que l’administrateur coche pour chaque compte (local ou Pocket ID).
 
-- [ ] MVP-04.1 Rôle Opérateur : pilotage, transfert et lancement sur les machines autorisées.
+- [ ] MVP-04.1 Rôle Opérateur : pilotage, transfert et lancement sur les machines autorisées. L’opérateur ne voit que les machines cochées pour son compte (parc, fiches, fichiers, caméras, temps réel) ; il met en pause, reprend, arrête, déclenche l’arrêt d’urgence, chauffe, déplace, envoie, transfère et lance. Console G-code, configuration Klipper, nivellement, journaux machine et administration restent à l’administrateur. Compte local (rôle stocké, migration PostgreSQL 0002) ou groupe Pocket ID `FABCORE_OIDC_OPERATOR_GROUP` ; écran **Comptes et accès**. Rôle et machines relus à chaque requête. Ouvert.
 - [ ] MVP-04.2 Permissions par machine, groupe de machines, type de commande et utilisateur.
 - [ ] MVP-04.3 Correspondance des groupes OIDC, assistant Pocket ID (découverte, test, association de l’administrateur).
 - [ ] MVP-04.4 Gestion des utilisateurs : invitation par e-mail, désactivation, réinitialisation.

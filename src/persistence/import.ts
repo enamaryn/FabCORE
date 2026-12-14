@@ -34,7 +34,9 @@ export function inspectState(raw: unknown, { cloudKey }: { cloudKey?: Buffer | n
   }
   const account = (value: unknown, path: string) => {
     if (!object(value) || !text(value.username, 40) || !text(value.salt) || !text(value.hash)) add('account-invalid', path);
-    else if (Object.keys(value).some(key => !['username', 'salt', 'hash'].includes(key))) add('account-fields', path);
+    else if (Object.keys(value).some(key => !['username', 'salt', 'hash', 'role'].includes(key))) add('account-fields', path);
+    // MVP-04.1 : seul un compte secondaire peut être opérateur ; aucun autre rôle n'est importé.
+    else if (value.role !== undefined && (path === 'admin' || value.role !== 'operator')) add('account-fields', path);
   };
   if (raw.admin !== null) account(raw.admin, 'admin');
   const observers = raw.observers ?? [];

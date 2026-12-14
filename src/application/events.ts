@@ -5,10 +5,11 @@ import { randomBytes } from 'node:crypto';
 import Value from 'typebox/value';
 import { DomainEvent, type DomainEventType } from '../domain/index.ts';
 
-export type Viewer = { role: 'admin' | 'observer' };
+/** `sees` : machines visibles (MVP-04.1, opérateur) ; absent : toutes. */
+export type Viewer = { role: 'admin' | 'operator' | 'observer'; sees?(machineId: string): boolean };
 /** Portée : `all` (toute session, comme les lectures du parc) ou `admin` (administration). */
 export type Scope = 'all' | 'admin';
-type Stored = { seq: number; id: string; scope: Scope; frame: string };
+type Stored = { seq: number; id: string; scope: Scope; machineId: string | null; frame: string };
 export type Subscriber = { viewer: Viewer; write(frame: string): boolean; close(): void };
 
 export type EventHubOptions = {
@@ -21,7 +22,12 @@ export type EventHubOptions = {
   now?: () => Date;
 };
 
-const visible = (scope: Scope, viewer: Viewer) => scope === 'all' || viewer.role === 'admin';
+const visible = (scope: Scope, viewer: Viewer, machineId: string | null) =>
+  (scope === 'all' || viewer.role === 'admin') && (machineId === null || !viewer.sees || viewer.sees(machineId));
+const machineOf = (data: unknown): string | null => {
+  const id = typeof data === 'object' && data !== null ? (data as { machineId?: unknown }).machineId : null;
+  return typeof id === 'string' ? id : null;
+};
 
 export function createEventHub({ capacity = 500, maxFrameBytes = 16 * 1024, maxPending = 256, now = () => new Date() }: EventHubOptions = {}) {
   const boot = randomBytes(4).toString('hex');
@@ -49,9 +55,10 @@ export function createEventHub({ capacity = 500, maxFrameBytes = 16 * 1024, maxP
       const text = frame(id, type, event);
       if (Buffer.byteLength(text) > maxFrameBytes) return null;
       seq += 1;
-      buffer.push({ seq, id, scope, frame: text });
+      const machineId = machineOf(data);
+      buffer.push({ seq, id, scope, machineId, frame: text });
       if (buffer.length > capacity) buffer.shift();
-      for (const subscriber of [...subscribers.keys()]) if (visible(scope, subscriber.viewer)) deliver(subscriber, text);
+      for (const subscriber of [...subscribers.keys()]) if (visible(scope, subscriber.viewer, machineId)) deliver(subscriber, text);
       return id;
     },
     /**
@@ -65,7 +72,7 @@ export function createEventHub({ capacity = 500, maxFrameBytes = 16 * 1024, maxP
         const last = Number(raw);
         const oldest = buffer[0]?.seq ?? seq + 1;
         if (from === boot && Number.isInteger(last) && last <= seq && last >= oldest - 1) {
-          for (const stored of buffer) if (stored.seq > last && visible(stored.scope, subscriber.viewer)) deliver(subscriber, stored.frame);
+          for (const stored of buffer) if (stored.seq > last && visible(stored.scope, subscriber.viewer, stored.machineId)) deliver(subscriber, stored.frame);
         } else {
           const id = `${boot}:${seq}`;
           deliver(subscriber, frame(id, 'resync', { id, type: 'resync', at: now().toISOString(), data: {} }));

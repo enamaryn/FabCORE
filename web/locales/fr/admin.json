@@ -24,7 +24,7 @@
     }
   },
   "access": {
-    "title": "Ajouter un observateur",
+    "title": "Comptes et accès",
     "help": "Un observateur voit le parc, les fiches, les fichiers et les caméras, sans aucune commande ni administration.",
     "username": "Identifiant",
     "password": "Mot de passe",
@@ -40,8 +40,27 @@
       "storage-unavailable": "Stockage indisponible : compte non créé.",
       "forbidden": "Réservé à un administrateur.",
       "sign-in": "Session expirée : reconnectez-vous.",
-      "network": "Serveur FabCore injoignable."
-    }
+      "network": "Serveur FabCore injoignable.",
+      "invalid": "Identifiant ou rôle invalide.",
+      "machine-unknown": "Une machine cochée n’existe plus : rechargez la page.",
+      "admin-access": "L’administrateur a déjà accès à tout."
+    },
+    "operatorHelp": "Un opérateur voit et pilote uniquement les machines cochées : pause, reprise, arrêt, arrêt d’urgence, chauffe, déplacements, envoi, transfert et lancement de fichiers. La console G-code, la configuration Klipper, le nivellement et l’administration restent réservés à l’administrateur.",
+    "role": "Rôle",
+    "machines": "Machines attribuées",
+    "noMachines": "Aucune machine dans le parc.",
+    "createdOperator": "Compte opérateur « {username} » créé. Transmettez-lui son mot de passe par un canal sûr.",
+    "users": "Comptes existants",
+    "usersHelp": "Un changement de rôle ou de machines s’applique aussitôt aux sessions ouvertes.",
+    "loading": "Chargement des comptes…",
+    "noUsers": "Aucun compte en dehors de l’administrateur.",
+    "save": "Enregistrer",
+    "saved": "Accès enregistrés.",
+    "federated": "Pocket ID (rôle donné par le groupe)",
+    "federatedTitle": "Machines d’un opérateur Pocket ID",
+    "federatedHelp": "Le rôle d’un compte Pocket ID vient de son groupe (FABCORE_OIDC_OPERATOR_GROUP). Indiquez son identifiant tel qu’affiché dans FabCore et cochez ses machines.",
+    "federatedUsername": "Identifiant Pocket ID",
+    "assign": "Attribuer"
   },
   "logs": {
     "title": "Logs de la machine",

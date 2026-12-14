@@ -64,7 +64,7 @@ Ouvrir une CC2 différente dans chacun de deux onglets, vérifier les images, pu
 
 Sur une imprimante Klipper enregistrée, ouvrir la fiche en administrateur pendant une impression de test et choisir **Mettre en pause**, puis **Reprendre**. La commande vise l’adresse Moonraker enregistrée. Confirmer le changement dans FabCore et dans Mainsail ou Fluidd. En cas de réponse non confirmée, vérifier l’état réel avant de réessayer.
 
-En administrateur, créer un compte avec **Ajouter un observateur**, puis se connecter dans une fenêtre privée. Le compte peut suivre les impressions et ouvrir les caméras autorisées. La modification du parc et les commandes d’impression sont réservées à l’administrateur.
+En administrateur, créer un compte dans **Comptes et accès**, puis se connecter dans une fenêtre privée. Un observateur peut suivre les impressions et ouvrir les caméras autorisées. Un opérateur (MVP-04.1) ne voit que les machines cochées pour son compte et peut y mettre en pause, reprendre, arrêter, déclencher l’arrêt d’urgence, chauffer, déplacer, envoyer, transférer et lancer des fichiers. La modification du parc, la console G-code, la configuration Klipper, le nivellement, les journaux machine et l’administration sont réservés à l’administrateur. Un changement de rôle ou de machines s’applique aussitôt aux sessions ouvertes.
 
 ## Première installation et connexion par compte
 
@@ -163,6 +163,7 @@ Créer un client OIDC **confidentiel**, avec PKCE, dans Pocket ID. Enregistrer l
 | `FABCORE_OIDC_CLIENT_SECRET` | Secret du client, conservé côté serveur |
 | `FABCORE_OIDC_ADMIN_GROUP` | Nom exact du groupe autorisé à administrer FabCore, facultatif |
 | `FABCORE_OIDC_OBSERVER_GROUP` | Nom exact du groupe autorisé à consulter FabCore, facultatif |
+| `FABCORE_OIDC_OPERATOR_GROUP` | Nom exact du groupe opérateur (MVP-04.1), facultatif ; ses machines se cochent dans **Comptes et accès** |
 
 Configurer au moins un groupe et des noms distincts si les deux rôles sont utilisés. Lorsqu’un utilisateur appartient aux deux groupes, le rôle Administrateur s’applique. FabCore demande la portée `groups` et lit les groupes dans la réponse UserInfo. Un membre sans groupe FabCore autorisé voit la page de connexion. Limiter également l’accès au client aux groupes concernés dans Pocket ID.
 

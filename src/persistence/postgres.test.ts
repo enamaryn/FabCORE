@@ -176,3 +176,17 @@ test('TOTP : secret chiffré et réutilisable après réouverture PostgreSQL', {
   assert.equal(reopened.remaining(session.username), 9);
   assert.equal(await reopened.verify(session.username, recovery), false);
 });
+
+test('opérateur (MVP-04.1) : rôle et machines attribuées conservés après réouverture PostgreSQL', { skip }, async t => {
+  const { url, directory } = await isolated(t);
+  const store = await openPostgresStore({ url, directory });
+  const base = sampleState();
+  const machine = base.machines[0]!.id;
+  const state: FabCoreState = { ...base, observers: [{ username: 'julie', salt: 'aa', hash: 'bb', role: 'operator' }, { username: 'lecture', salt: 'cc', hash: 'dd' }], machineAccess: { julie: [machine], pocket: [machine] } };
+  await store.save(state);
+  await store.close();
+  const reopened = await openPostgresStore({ url, directory });
+  t.after(() => reopened.close());
+  assert.deepEqual(reopened.state.observers, state.observers);
+  assert.deepEqual(reopened.state.machineAccess, state.machineAccess);
+});

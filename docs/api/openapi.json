@@ -78,6 +78,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "operator"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "observer"
                           ]
                         }
@@ -496,6 +502,12 @@
                             {
                               "type": "string",
                               "enum": [
+                                "operator"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
                                 "observer"
                               ]
                             }
@@ -658,6 +670,12 @@
                         {
                           "type": "string",
                           "enum": [
+                            "operator"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
                             "observer"
                           ]
                         }
@@ -796,7 +814,7 @@
     },
     "/api/observers": {
       "post": {
-        "summary": "Créer un compte observateur",
+        "summary": "Créer un compte observateur, ou opérateur (`role`, `machines`)",
         "tags": [
           "administration"
         ],
@@ -888,6 +906,253 @@
             }
           },
           "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "summary": "Comptes locaux et identifiants Pocket ID avec machines attribuées",
+        "tags": [
+          "administration"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "users"
+                  ],
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "username",
+                          "role",
+                          "local",
+                          "machines"
+                        ],
+                        "properties": {
+                          "username": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "operator"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "observer"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Rôle du compte local ; `null` : compte Pocket ID, rôle donné par son groupe."
+                          },
+                          "local": {
+                            "type": "boolean"
+                          },
+                          "machines": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Machines attribuées (opérateur)."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/access": {
+      "post": {
+        "summary": "Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur",
+        "tags": [
+          "administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "username",
+                    "role",
+                    "local",
+                    "machines"
+                  ],
+                  "properties": {
+                    "username": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "operator"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "observer"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Rôle du compte local ; `null` : compte Pocket ID, rôle donné par son groupe."
+                    },
+                    "local": {
+                      "type": "boolean"
+                    },
+                    "machines": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Machines attribuées (opérateur)."
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Default Response",
             "content": {
               "application/json": {

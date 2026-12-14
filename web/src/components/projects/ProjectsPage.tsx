@@ -10,7 +10,7 @@ import './projects.css';
 
 type Action = { kind: 'create' | 'update' | 'work'; id?: string; workId?: string; data: Record<string, unknown> };
 type Editor = { kind: 'project'; project: Project | null } | { kind: 'work'; project: Project; work: ProductionWork | null };
-export function ProjectsPage({ api, actor, role }: { api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'observer' }) {
+export function ProjectsPage({ api, actor, role }: { api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'operator' | 'observer' }) {
   const { t } = useTranslation('projects'); const client = useQueryClient();
   const key = useMemo(() => ['project-board', actor, role], [actor, role]);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.projects(signal), staleTime: 1000 });
@@ -26,7 +26,7 @@ export function ProjectsPage({ api, actor, role }: { api: ReturnType<typeof crea
   </>;
 }
 
-export function ProjectBoardView({ board, machines, role, busy, error, clearError, write, refresh }: { board: ProjectBoard; machines: MachineData[]; role: 'admin' | 'observer'; busy: boolean; error: string; clearError(): void; write(action: Action): Promise<unknown>; refresh(): void }) {
+export function ProjectBoardView({ board, machines, role, busy, error, clearError, write, refresh }: { board: ProjectBoard; machines: MachineData[]; role: 'admin' | 'operator' | 'observer'; busy: boolean; error: string; clearError(): void; write(action: Action): Promise<unknown>; refresh(): void }) {
   const { t, i18n } = useTranslation('projects'); const admin = role === 'admin';
   const [tab, setTab] = useState<'board' | 'work'>('board'), [search, setSearch] = useState(''), [origin, setOrigin] = useState('all'), [format, setFormat] = useState('all'), [priority, setPriority] = useState('all'), [archived, setArchived] = useState(false);
   const [selected, setSelected] = useState<string | null>(null), [editor, setEditor] = useState<Editor | null>(null), [machineFilter, setMachineFilter] = useState('all'), [workState, setWorkState] = useState('todo');

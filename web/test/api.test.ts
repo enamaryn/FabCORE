@@ -18,8 +18,12 @@ test('React API : réponses malformées refusées et annulation transmise au tra
   const controller = new AbortController(); controller.abort();
   const api = createApi((_url, options) => { assert.equal(options?.signal?.aborted, true); return Promise.resolve(Response.json({ machines: [{ id: 'one', name: 'A', kind: 'bambu', status: 'invented' }] })); });
   await assert.rejects(api.fleet(controller.signal), error => error instanceof ApiError && error.code === 'response');
-  const session = createApi(async () => Response.json({ installed: true, authenticated: true, username: 'A', role: 'operator' }));
+  const session = createApi(async () => Response.json({ installed: true, authenticated: true, username: 'A', role: 'owner' }));
   await assert.rejects(session.session(), error => error instanceof ApiError && error.code === 'response');
+  const operator = createApi(async () => Response.json({ installed: true, authenticated: true, username: 'A', role: 'operator' }));
+  assert.equal((await operator.session()).role, 'operator'); // MVP-04.1
+  const users = createApi(async () => Response.json({ users: [{ username: 'julie', role: 'chef', local: true, machines: [] }] }));
+  await assert.rejects(users.users(), error => error instanceof ApiError && error.code === 'response');
 });
 test('Cockpit API : commandes sans rejeu, résultat inconnu refusé et annulation conservée', async () => {
   let calls = 0;

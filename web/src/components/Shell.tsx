@@ -5,7 +5,7 @@ import { Icon } from './Icon.js';
 
 export interface ShellProps {
   username: string;
-  role: 'admin' | 'observer';
+  role: 'admin' | 'operator' | 'observer';
   page: 'home' | 'machines' | 'history' | 'projects' | 'production';
   language: string;
   theme: 'dark' | 'light' | 'system';

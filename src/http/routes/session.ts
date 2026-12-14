@@ -7,7 +7,7 @@ export const SessionState = Type.Object({
   installed: Type.Boolean({ description: 'Un administrateur a été créé.' }),
   authenticated: Type.Boolean(),
   username: Type.Union([Type.String(), Type.Null()]),
-  role: Type.Optional(Type.Union([Type.Literal('admin'), Type.Literal('observer')])),
+  role: Type.Optional(Type.Union([Type.Literal('admin'), Type.Literal('operator'), Type.Literal('observer')])),
   secondFactor: Type.Optional(Type.Union([Type.Literal('totp'), Type.Literal('recovery')])),
   oidcOnly: Type.Optional(Type.Literal(true)),
   oidcEnabled: Type.Optional(Type.Literal(true)),

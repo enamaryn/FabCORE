@@ -9,10 +9,16 @@ export const Credentials = Type.Object({
 export const SignedIn = Type.Object({
   authenticated: Type.Literal(true),
   username: Type.String(),
-  role: Type.Union([Type.Literal('admin'), Type.Literal('observer')]),
+  role: Type.Union([Type.Literal('admin'), Type.Literal('operator'), Type.Literal('observer')]),
 }, { additionalProperties: false });
 export const SignedOut = Type.Object({ authenticated: Type.Literal(false) }, { additionalProperties: false });
 export const Observer = Type.Object({ username: Type.String() }, { additionalProperties: false });
+export const UserAccess = Type.Object({
+  username: Type.String(),
+  role: Type.Union([Type.Literal('operator'), Type.Literal('observer'), Type.Null()], { description: 'Rôle du compte local ; `null` : compte Pocket ID, rôle donné par son groupe.' }),
+  local: Type.Boolean(),
+  machines: Type.Array(Type.String(), { description: 'Machines attribuées (opérateur).' }),
+}, { additionalProperties: false });
 
 type Body = Record<string, unknown>;
 interface Granted { body: Type.Static<typeof SignedIn>; cookie: string }
@@ -26,6 +32,8 @@ export interface AccountDependencies {
   login(data: Body, activeSession: string | null): Promise<Granted>;
   logout(activeSession: string | null): { body: Type.Static<typeof SignedOut>; cookie: string };
   addObserver(data: Body): Promise<Type.Static<typeof Observer>>;
+  users(): { users: Type.Static<typeof UserAccess>[] };
+  setAccess(data: Body): Promise<Type.Static<typeof UserAccess>>;
 }
 
 /**
@@ -88,7 +96,17 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
   });
   app.post<{ Body: Body }>('/api/observers', {
     onRequest: async request => { guards.json(request); guards.admin(request); },
-    schema: { summary: 'Créer un compte observateur', tags: ['administration'], security: [{ session: [] }], ...body,
+    schema: { summary: 'Créer un compte observateur, ou opérateur (`role`, `machines`)', tags: ['administration'], security: [{ session: [] }], ...body,
       response: { 201: Observer, ...errorResponses(400, 401, 403, 409, 415, 421) } },
   }, async (request, reply) => reply.code(201).send(await dependencies.addObserver(request.body)));
+  // MVP-04.1 · rôles et machines attribuées ; administrateur seulement.
+  app.get('/api/users', {
+    schema: { summary: 'Comptes locaux et identifiants Pocket ID avec machines attribuées', tags: ['administration'], security: [{ session: [] }],
+      response: { 200: Type.Object({ users: Type.Array(UserAccess) }), ...errorResponses(401, 403, 421) } },
+  }, async request => { guards.admin(request); return dependencies.users(); });
+  app.post<{ Body: Body }>('/api/users/access', {
+    onRequest: async request => { guards.json(request); guards.admin(request); },
+    schema: { summary: 'Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur', tags: ['administration'], security: [{ session: [] }], ...body,
+      response: { 200: UserAccess, ...errorResponses(400, 401, 403, 415, 421, 503) } },
+  }, async request => dependencies.setAccess(request.body));
 };

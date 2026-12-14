@@ -4,7 +4,7 @@ import type { MachineData } from '../../types.ts';
 import type { createApi } from '../../api.ts';
 import { canLaunch, connectionSignature, safetySignature } from '../../file-batch.ts';
 import { fileError } from '../../files.ts';
-export function PrintFileDialog({ machine, path, role, stale, api, close, changed }: { machine: MachineData; path: string; role: 'admin' | 'observer'; stale: boolean; api: ReturnType<typeof createApi>; close(): void; changed(): void }) {
+export function PrintFileDialog({ machine, path, role, stale, api, close, changed }: { machine: MachineData; path: string; role: 'admin' | 'operator' | 'observer'; stale: boolean; api: ReturnType<typeof createApi>; close(): void; changed(): void }) {
   const { t } = useTranslation('files'); const dialog = useRef<HTMLDialogElement>(null), title = useId();
   const [confirmation, setConfirmation] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false), [error, setError] = useState('');
   const current = useRef({ machine, role, stale }); current.current = { machine, role, stale };

@@ -87,3 +87,8 @@ test('Ray5 recovery remains available in Alarm/error with fresh states, never to
   for (const change of [{ role: 'observer' }, { busy: true }, { machine: { ...alarm.machine, status: 'offline' } }, { controls: { ...alarm.controls, status: 'offline' } }]) assert.equal(allowed({ ...alarm, ...change }, { action: 'reset' }), false);
   assert.equal(allowed({ ...alarm, controls: { ...alarm.controls, laser: { ...alarm.controls.laser, nativeState: 'Jog' } } }, { action: 'jog-cancel' }), true);
 });
+
+test('MVP-04.1 : l’opérateur a les mêmes commandes manuelles que l’administrateur (le serveur limite ses machines)', () => {
+  assert.equal(allowed({ ...props, role: 'operator' }, { action: 'heat', id: 'nozzle', value: 100 }), true);
+  for (const component of [HeaterControls, QuickControls, MotionControls]) assert.match(render(component, { role: 'operator' }), /<button|<input/);
+});

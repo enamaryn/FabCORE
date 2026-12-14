@@ -14,7 +14,7 @@ import { executionMetrics, executionPhase, latestExecution, type ExecutionAction
 
 type Write = { workId?: string; data: Record<string, unknown> };
 const dragType = 'application/x-fabcore-production';
-export function ProductionPage({ api, actor, role }: { api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'observer' }) {
+export function ProductionPage({ api, actor, role }: { api: ReturnType<typeof createApi>; actor: string; role: 'admin' | 'operator' | 'observer' }) {
   const { t } = useTranslation('production'), client = useQueryClient();
   const key = useMemo(() => ['project-board', actor, role], [actor, role]);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.production(signal), staleTime: 1000, refetchInterval: 30000 });
@@ -35,7 +35,7 @@ export function ProductionPage({ api, actor, role }: { api: ReturnType<typeof cr
     <ProductionBoard board={query.data} machines={fleet.data ?? []} role={role} busy={mutation.isPending || executionMutation.isPending} error={failure instanceof ApiError ? failure.code : failure ? 'internal' : ''} clearError={() => { mutation.reset(); executionMutation.reset(); }} write={action => mutation.mutateAsync(action)} execute={action => executionMutation.mutateAsync(action)} refresh={() => { void fleet.refetch().then(() => query.refetch()); }} />
   </>;
 }
-export function ProductionBoard({ board, machines, role, busy, error, clearError, write, execute, refresh }: { board: ProjectBoard; machines: MachineData[]; role: 'admin' | 'observer'; busy: boolean; error: string; clearError(): void; write(action: Write): Promise<unknown>; execute?(action: ExecutionAction): Promise<unknown>; refresh(): void }) {
+export function ProductionBoard({ board, machines, role, busy, error, clearError, write, execute, refresh }: { board: ProjectBoard; machines: MachineData[]; role: 'admin' | 'operator' | 'observer'; busy: boolean; error: string; clearError(): void; write(action: Write): Promise<unknown>; execute?(action: ExecutionAction): Promise<unknown>; refresh(): void }) {
   const { t, i18n } = useTranslation('production'), { t: projectText } = useTranslation('projects');
   const admin = role === 'admin';
   const [anchor, setAnchor] = useState(() => localDateTime(new Date().toISOString()).slice(0, 10));

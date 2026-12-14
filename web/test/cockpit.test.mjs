@@ -88,3 +88,12 @@ test('Cockpit : message natif de la machine affiché en texte, jamais en HTML', 
   const html = render({ ...machine, kind: 'klipper', status: 'error', issue: 'print', nativeMessage: 'Unknown command:"PRINT_START" <b>x</b>' });
   assert.match(html, /Message de la machine :/); assert.match(html, /Unknown command:&quot;PRINT_START&quot; &lt;b&gt;x&lt;\/b&gt;/);
 });
+
+test('Cockpit (MVP-04.1) : l’opérateur pilote la tâche et l’urgence, sans redémarrage firmware, journaux ni paramètres', () => {
+  const operator = render(machine, 'operator');
+  assert.match(operator, />Pause<\/button>/); assert.match(operator, />Stop<\/button>/);
+  assert.doesNotMatch(operator, /\/logs"|Paramètres de la machine/);
+  const stopped = { ...machine, kind: 'klipper', model: 'Klipper', status: 'error', issue: 'moonraker-shutdown', capabilities: { ...machine.capabilities, commands: true, commandActions: ['start', 'pause', 'resume', 'stop', 'emergencyStop'] } };
+  const klipper = render(stopped, 'operator');
+  assert.doesNotMatch(klipper, />Redémarrer le firmware<\/button>/); assert.match(klipper, /Arrêt d’urgence logiciel/);
+});

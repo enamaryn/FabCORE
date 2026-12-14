@@ -109,7 +109,7 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('session', undefined, signal);
       if (!value || typeof value !== 'object' || !('installed' in value) || typeof value.installed !== 'boolean' || !('authenticated' in value) || typeof value.authenticated !== 'boolean') throw new ApiError('response', 502);
       const data = value as SessionState;
-      if (data.authenticated && (typeof data.username !== 'string' || !['admin', 'observer'].includes(data.role ?? ''))) throw new ApiError('response', 502);
+      if (data.authenticated && (typeof data.username !== 'string' || !['admin', 'operator', 'observer'].includes(data.role ?? ''))) throw new ApiError('response', 502);
       return data;
     },
     async fleet(signal?: AbortSignal): Promise<MachineData[]> {
@@ -221,10 +221,20 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('lines' in value) || !Array.isArray(value.lines)) throw new ApiError('logs-unavailable', 503);
       return value as MachineLog;
     },
-    async addObserver(username: string, password: string): Promise<{ username: string }> {
-      const value = await request('observers', { username, password });
+    async addObserver(username: string, password: string, role: 'observer' | 'operator' = 'observer', machines: string[] = []): Promise<{ username: string }> {
+      const value = await request('observers', role === 'operator' ? { username, password, role, machines } : { username, password });
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
+    },
+    async users(signal?: AbortSignal): Promise<UserAccess[]> {
+      const value = await request('users', undefined, signal);
+      if (!value || typeof value !== 'object' || !('users' in value) || !Array.isArray(value.users) || !value.users.every(userAccess)) throw new ApiError('response', 502);
+      return value.users as UserAccess[];
+    },
+    async setAccess(username: string, role: 'observer' | 'operator', machines: string[]): Promise<UserAccess> {
+      const value = await request('users/access', { username, role, machines });
+      if (!userAccess(value)) throw new ApiError('response', 502);
+      return value;
     },
     async enrollment(action: 'status' | 'begin' | 'confirm' | 'cancel' | 'replace' | 'disable' | 'codes', fields: { password?: string; code?: string } = {}) {
       const result = await request('account/totp', { action, ...fields });
@@ -262,4 +272,15 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
     login(username: string, password: string, code?: string) { return request('login', { username, password, code }); },
     logout() { return request('logout', {}); },
   };
+}
+
+/** MVP-04.1 · pilotage, transfert et lancement : administrateur ou opérateur (le serveur limite l'opérateur à ses machines). */
+
+/** MVP-04.1 : compte local (rôle modifiable) ou identifiant Pocket ID (rôle donné par son groupe, `role: null`). */
+export interface UserAccess { username: string; role: 'observer' | 'operator' | null; local: boolean; machines: string[] }
+function userAccess(value: unknown): value is UserAccess {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.username === 'string' && (item.role === null || item.role === 'observer' || item.role === 'operator') && typeof item.local === 'boolean' &&
+    Array.isArray(item.machines) && item.machines.every(machine => typeof machine === 'string');
 }

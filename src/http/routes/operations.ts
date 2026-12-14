@@ -27,6 +27,8 @@ const json = (description: string) => ({ description, content: { 'application/js
 export const operationRoutes = (handlers: OperationHandlers): RouteModule => (app, guards) => {
   const admin = (request: Parameters<typeof guards.admin>[0]) => guards.admin(request);
   const signedIn = (request: Parameters<typeof guards.signedIn>[0]) => guards.signedIn(request);
+  // MVP-04.1 · administrateur ou opérateur ; la machine attribuée est vérifiée par le gestionnaire.
+  const operator = (request: Parameters<typeof guards.operator>[0]) => guards.operator(request);
   const none = async () => undefined;
 
   app.get('/api/cloud-certificates', {
@@ -52,7 +54,7 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
       params: Type.Object({ id: Type.String(), action: Type.String() }), response: { 200: json('Résultat de l’action, sans jeton.'), ...errorResponses(400, 401, 403, 404, 405, 409, 415, 421, 429, 500, 502) } },
   }, none);
 
-  // Caméras : session ; flux MJPEG partagé ou image JPEG (aperçu).
+  // Caméras : session, machine visible (opérateur : machines attribuées) ; flux MJPEG partagé ou image JPEG (aperçu).
   for (const [path, summary] of [
     [`/api/machines/${id}/camera`, 'Flux caméra MJPEG'],
     [`/api/machines/${id}/camera/:view(side|far|near)`, 'Flux caméra MJPEG d’une vue xTool'],
@@ -79,7 +81,7 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
 
   // Commandes et contrôles : confirmations, état requis, verrou par machine, aucun rejeu (MIG-03.2.1).
   app.post(`/api/machines/${id}/command`, {
-    onRequest: guards.raw(handlers.command, admin),
+    onRequest: guards.raw(handlers.command, operator),
     schema: { summary: 'Pause, reprise, annulation, urgence logicielle selon capacités ou lancement préparé (confirmation pour annulation, urgence et lancement)', tags: ['commandes'], security: session, params: Params,
       response: { 200: json('État observé ; urgence : issue accepted/confirmed/rejected/unknown et code HTTP natif, sans garantie de coupure matérielle.'), ...errorResponses(400, 401, 403, 404, 409, 415, 421, 429, 502, 504) } },
   }, none);
@@ -96,7 +98,7 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
       response: { 200: json('Issue : executed, accepted ou rejected.'), ...errorResponses(400, 401, 403, 404, 409, 415, 421, 429, 504) } },
   }, none);
 
-  // Fichiers : session ; écritures réservées aux administrateurs après identification de la machine.
+  // Fichiers : session ; écritures réservées aux administrateurs et aux opérateurs de la machine (MVP-04.1).
   const files: [ 'GET' | 'POST', string, string ][] = [
     ['GET', 'files', 'Fichiers de la machine (300 au plus)'],
     ['GET', 'file', 'Lire ou télécharger un fichier (`path`, `download=1`)'],

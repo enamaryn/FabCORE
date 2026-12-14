@@ -6,7 +6,7 @@ export async function openApiDocument(): Promise<unknown> {
   const unused = () => { throw new Error('unused'); };
   const http = createHttpApp({ allowedHost: 'fabcore.invalid', origin: 'https://fabcore.invalid', limit: () => true, viewer: () => null }, migratedRoutes({
     projects: { list: () => ({ version: 1, projects: [], work: [] }), create: async () => { throw new Error('unused'); }, update: async () => { throw new Error('unused'); }, beginExecution: async () => { throw new Error('unused'); }, finishExecution: async () => { throw new Error('unused'); }, observeExecution: async () => { throw new Error('unused'); }, previewReplan: async () => { throw new Error('unused'); }, applyReplan: async () => { throw new Error('unused'); }, saveWork: async () => { throw new Error('unused'); } },
-    accounts: { enrollment: async () => ({ active: false }), checkSetup: async () => ({ oidc: 'disabled' as const }), installed: unused, setup: unused, login: unused, logout: unused, addObserver: unused },
+    accounts: { enrollment: async () => ({ active: false }), checkSetup: async () => ({ oidc: 'disabled' as const }), installed: unused, setup: unused, login: unused, logout: unused, addObserver: unused, users: unused, setAccess: unused },
     session: { installed: unused, oidcEnabled: unused, viewer: () => null },
     diagnostics: { view: unused, fleet: unused },
     health: { storage: unused, uptimeSeconds: unused },

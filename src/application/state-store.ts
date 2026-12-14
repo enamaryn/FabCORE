@@ -1,11 +1,13 @@
 import type { ProjectBoard } from '../domain/projects.ts';
+import type { MachineAccess } from './access.ts';
 import { ServiceError } from './errors.ts';
 
 // Port de persistance de l'état d'installation (ADR 0003) : implémenté par `poc/store.mjs` (JSON) et
 // `src/persistence/postgres-store.ts` (PostgreSQL, MIG-04). L'état reste lu en mémoire, de façon synchrone ;
 // `save` remplace l'instantané complet et ne se résout qu'une fois l'écriture durable.
 
-export type Account = { username: string; salt: string; hash: string };
+/** Compte local ; `role` absent : observateur (MVP-04.1 : opérateur). */
+export type Account = { username: string; salt: string; hash: string; role?: 'operator' };
 export type MachineRecord = { id: string; name: string; kind?: string; origin: string; [field: string]: unknown };
 export type CloudAccountRecord = { id: string; provider: string; name: string; [field: string]: unknown };
 
@@ -16,7 +18,10 @@ export type FabCoreState = {
   authMode?: 'local' | 'hybrid' | 'oidc';
   /** Comptes locaux déjà connectés par OIDC : mot de passe seul refusé sans 2FA (mode hybride). */
   oidcLinked?: string[];
+  /** Comptes locaux autres que l'administrateur : observateurs et opérateurs. */
   observers?: Account[];
+  /** MVP-04.1 · machines attribuées par identifiant de compte (opérateurs locaux ou Pocket ID). */
+  machineAccess?: MachineAccess;
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];
   notifications?: Record<string, unknown>;
