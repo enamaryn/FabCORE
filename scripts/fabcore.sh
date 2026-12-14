@@ -563,7 +563,7 @@ cmd_doctor() {
   if [[ -d $data ]]; then
     mode=$(stat -c '%a' -- "$data")
     if (( (8#$mode & 8#077) == 0 )); then ok "Données $data (droits $mode)"; else ko "Données $data : droits $mode trop larges (chmod 700)"; fi
-    for file in state.json totp.key cloud-secret.key setup-token.json; do
+    for file in state.json totp.key cloud-secret.key oidc.key setup-token.json; do
       [[ -e $data/$file ]] || continue
       mode=$(stat -c '%a' -- "$data/$file")
       if (( (8#$mode & 8#077) == 0 )); then ok "$file privé ($mode)"; else ko "$file : droits $mode trop larges (chmod 600)"; fi

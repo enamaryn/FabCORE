@@ -269,13 +269,16 @@
   },
   {
     "id": "permissions",
-    "title": "Authentification, rôles et machines attribuées (MVP-04.1)",
+    "title": "Authentification, rôles, machines attribuées et assistant Pocket ID (MVP-04)",
     "files": [
       "src/application/accounts.ts",
       "src/application/access.ts",
       "src/application/errors.ts",
       "poc/server.mjs",
       "poc/oidc.mjs",
+      "src/application/oidc-settings.ts",
+      "src/http/routes/oidc-settings.ts",
+      "web/src/components/admin/OidcPanel.tsx",
       "src/config/account-auth.ts",
       "src/application/totp.ts",
       "web/src/components/admin/SecurityPage.tsx",
@@ -290,7 +293,8 @@
       "createAccountService",
       "ServiceError",
       "createFabCore",
-      "openStore"
+      "openStore",
+      "createOidcSettings"
     ],
     "tests": [
       "src/application/services.test.ts",
@@ -300,7 +304,8 @@
       "poc/oidc.test.mjs",
       "src/application/totp.test.ts",
       "poc/manual-controls-http.test.mjs",
-      "poc/files.test.mjs"
+      "poc/files.test.mjs",
+      "poc/oidc-assistant.test.mjs"
     ],
     "docs": [
       "poc/README.md"

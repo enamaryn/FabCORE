@@ -72,15 +72,20 @@ test('OIDC valide PKCE, nonce, signature, session navigateur et groupes', async 
   const first = await begin();
   assert.equal(await oidc.complete(first.query, ''), null);
   assert.equal(tokenCalls, 0);
-  assert.deepEqual(await oidc.complete(first.query, first.cookie), { username: 'atelier', role: 'observer' });
+  assert.deepEqual(await oidc.complete(first.query, first.cookie), { username: 'atelier', role: 'observer', subject: 'subject-fab', groups: ['fab-observers'], test: false });
   assert.equal(await oidc.complete(first.query, first.cookie), null);
   assert.equal(tokenCalls, 1);
   groups = ['fab-admins'];
   const admin = await begin();
-  assert.deepEqual(await oidc.complete(admin.query, admin.cookie), { username: 'atelier', role: 'admin' });
+  assert.deepEqual(await oidc.complete(admin.query, admin.cookie), { username: 'atelier', role: 'admin', subject: 'subject-fab', groups: ['fab-admins'], test: false });
   groups = ['ailleurs'];
   const blocked = await begin();
-  assert.equal(await oidc.complete(blocked.query, blocked.cookie), null);
+  assert.equal((await oidc.complete(blocked.query, blocked.cookie)).role, null, 'aucun groupe FabCore : pas de rôle (le serveur refuse)');
+  // MVP-04.3 : connexion d'essai de l'assistant, identité et groupes rendus même sans rôle.
+  const trial = await oidc.begin({ test: true });
+  start = new URL(trial.url).searchParams;
+  assert.deepEqual(await oidc.complete(new URLSearchParams({ code: 'test-code', state: start.get('state') }), trial.cookie.split(';')[0]),
+    { username: 'atelier', role: null, subject: 'subject-fab', groups: ['ailleurs'], test: true });
   groups = ['fab-admins'];
   userinfoSubject = 'autre-compte';
   const wrongSubject = await begin();

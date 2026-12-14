@@ -248,6 +248,31 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       return value;
     },
     async deleteMachineGroup(id: string): Promise<void> { await request('machine-groups/delete', { id }); },
+    async oidcSettings(signal?: AbortSignal): Promise<OidcSettingsView> {
+      const value = await request('oidc/settings', undefined, signal);
+      if (!oidcView(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async checkOidc(settings: OidcSettingsInput): Promise<'ready' | 'unavailable'> {
+      const value = await request('oidc/settings/check', { ...settings });
+      if (!value || typeof value !== 'object' || !('status' in value) || (value.status !== 'ready' && value.status !== 'unavailable')) throw new ApiError('response', 502);
+      return value.status;
+    },
+    async saveOidc(settings: OidcSettingsInput): Promise<OidcSettingsView> {
+      const value = await request('oidc/settings', { ...settings });
+      if (!oidcView(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async oidcMode(mode: 'local' | 'hybrid' | 'oidc'): Promise<OidcSettingsView> {
+      const value = await request('oidc/mode', { mode });
+      if (!oidcView(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async linkOidcAdmin(link: boolean): Promise<OidcSettingsView> {
+      const value = await request('oidc/admin-link', { link });
+      if (!oidcView(value)) throw new ApiError('response', 502);
+      return value;
+    },
     async enrollment(action: 'status' | 'begin' | 'confirm' | 'cancel' | 'replace' | 'disable' | 'codes', fields: { password?: string; code?: string } = {}) {
       const result = await request('account/totp', { action, ...fields });
       if (result && typeof result === 'object') {
@@ -304,4 +329,19 @@ function userAccess(value: unknown): value is UserAccess {
   const item = value as Record<string, unknown>;
   return typeof item.username === 'string' && (item.role === null || item.role === 'observer' || item.role === 'operator') && typeof item.local === 'boolean' &&
     strings(item.machines) && strings(item.groups) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
+}
+
+/** MVP-04.3 · assistant Pocket ID. */
+export interface OidcSettingsInput { issuer: string; clientId: string; clientSecret: string; adminGroup: string; operatorGroup: string; observerGroup: string }
+export interface OidcTestResult { username: string; role: 'admin' | 'operator' | 'observer' | null; groups: string[]; at: number; linkedAdmin: boolean }
+export interface OidcSettingsView {
+  source: 'env' | 'stored' | 'none'; secure: boolean; redirectUri: string; issuer: string | null; clientId: string | null; secretSet: boolean;
+  adminGroup: string | null; operatorGroup: string | null; observerGroup: string | null; active: boolean; mode: 'local' | 'hybrid' | 'oidc';
+  adminLinked: boolean; test: OidcTestResult | null;
+}
+function oidcView(value: unknown): value is OidcSettingsView {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return ['env', 'stored', 'none'].includes(item.source as string) && typeof item.redirectUri === 'string' && ['local', 'hybrid', 'oidc'].includes(item.mode as string) &&
+    typeof item.active === 'boolean' && typeof item.adminLinked === 'boolean' && (item.test === null || (typeof item.test === 'object' && strings((item.test as Record<string, unknown>).groups)));
 }

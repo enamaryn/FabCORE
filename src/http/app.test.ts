@@ -22,6 +22,7 @@ function build(view: () => Record<string, unknown> = () => ({ events: [] })) {
     health: { storage: () => storage(), uptimeSeconds: () => 42.7 },
     fleet: { list: async () => [] },
     machines: { write: async () => null, spool: () => ({ manualSpool: null }), networks: () => ({ networks: [] }), catalog: () => ({ connectors: [] }), discover: async () => null },
+    oidcSettings: { view: () => { throw new Error('unused'); }, check: async () => { throw new Error('unused'); }, save: async () => { throw new Error('unused'); }, mode: async () => { throw new Error('unused'); }, linkAdmin: async () => { throw new Error('unused'); } },
     notifications: { view: () => ({ ntfy: { mode: 'off' }, smtp: { enabled: false }, internal: null }), save: () => { throw new Error('unused'); }, test: async () => ({ accepted: true as const }) },
     events: { stream: () => undefined },
     version: { status: async () => ({ current: null, latest: null, updateAvailable: false, checkedAt: null }) },

@@ -14,21 +14,43 @@ function groupRole(groups, adminGroup, observerGroup, operatorGroup) {
   return null;
 }
 
+/** Réglages lus dans l'environnement (prioritaires sur ceux de l'assistant MVP-04.3) ; `null` sans émetteur. */
+export function oidcSettingsFromEnv(env = process.env) {
+  if (!env.FABCORE_OIDC_ISSUER) return null;
+  return { issuer: env.FABCORE_OIDC_ISSUER, clientId: env.FABCORE_OIDC_CLIENT_ID, clientSecret: env.FABCORE_OIDC_CLIENT_SECRET,
+    adminGroup: env.FABCORE_OIDC_ADMIN_GROUP, operatorGroup: env.FABCORE_OIDC_OPERATOR_GROUP, observerGroup: env.FABCORE_OIDC_OBSERVER_GROUP };
+}
+
 export function createOidc(origin, env = process.env, fetcher) {
-  const issuer = env.FABCORE_OIDC_ISSUER;
-  if (!issuer) return null;
-  const provider = new URL(issuer);
+  const settings = oidcSettingsFromEnv(env);
+  return settings && createOidcClient(origin, settings, fetcher);
+}
+
+/** Erreur sans détail fournisseur si les réglages sont incomplets ou non HTTPS. */
+export function validOidcSettings(origin, settings) {
+  const provider = new URL(settings.issuer);
   const redirect = new URL(callbackPath, origin);
-  const id = env.FABCORE_OIDC_CLIENT_ID;
-  const secret = env.FABCORE_OIDC_CLIENT_SECRET;
-  const adminGroup = env.FABCORE_OIDC_ADMIN_GROUP;
-  const observerGroup = env.FABCORE_OIDC_OBSERVER_GROUP;
-  const operatorGroup = env.FABCORE_OIDC_OPERATOR_GROUP;
-  const groupNames = [adminGroup, operatorGroup, observerGroup].filter(Boolean);
+  const groupNames = [settings.adminGroup, settings.operatorGroup, settings.observerGroup].filter(Boolean);
   if (provider.protocol !== 'https:' || provider.username || provider.password || provider.search || provider.hash ||
-      redirect.protocol !== 'https:' || !id || !secret || !groupNames.length || new Set(groupNames).size !== groupNames.length) {
+      redirect.protocol !== 'https:' || !settings.clientId || !settings.clientSecret || !groupNames.length || new Set(groupNames).size !== groupNames.length) {
     throw new Error('Configuration OIDC FabCore invalide.');
   }
+  return { provider, redirect };
+}
+
+export const oidcRedirect = origin => new URL(callbackPath, origin).href;
+
+/**
+ * Client OIDC (Pocket ID). `begin({ test: true })` lance une connexion d'essai pour l'assistant MVP-04.3 :
+ * `complete` rend alors l'identité et les groupes reçus même sans rôle, sans ouvrir de session.
+ */
+export function createOidcClient(origin, settings, fetcher) {
+  const { provider, redirect } = validOidcSettings(origin, settings);
+  const id = settings.clientId;
+  const secret = settings.clientSecret;
+  const adminGroup = settings.adminGroup || undefined;
+  const observerGroup = settings.observerGroup || undefined;
+  const operatorGroup = settings.operatorGroup || undefined;
 
   let client;
   const flows = new Map();
@@ -52,7 +74,8 @@ export function createOidc(origin, env = process.env, fetcher) {
         if (new URL(metadata[key]).protocol !== 'https:') throw new Error('oidc-unavailable');
       }
     },
-    async begin() {
+    issuer: provider.href,
+    async begin({ test = false } = {}) {
       const config = await configuration();
       const state = openid.randomState();
       const nonce = openid.randomNonce();
@@ -68,7 +91,7 @@ export function createOidc(origin, env = process.env, fetcher) {
       const now = Date.now();
       for (const [key, flow] of flows) if (flow.expires <= now) flows.delete(key);
       if (flows.size >= 64) throw new Error('OIDC flow limit');
-      flows.set(state, { nonce, verifier, expires: now + maxAge * 1000 });
+      flows.set(state, { nonce, verifier, test, expires: now + maxAge * 1000 });
       return { url: url.href, cookie: cookie(state, maxAge) };
     },
 
@@ -88,9 +111,11 @@ export function createOidc(origin, env = process.env, fetcher) {
       const claims = tokens.claims();
       const profile = await openid.fetchUserInfo(config, tokens.access_token, claims.sub);
       const role = groupRole(profile.groups, adminGroup, observerGroup, operatorGroup);
-      if (!role) return null;
       const name = [profile.preferred_username, profile.name, claims.sub].find((value) => typeof value === 'string' && value.trim());
-      return { username: name.trim().slice(0, 40), role };
+      const groups = Array.isArray(profile.groups) ? profile.groups.filter(group => typeof group === 'string').slice(0, 50).map(group => group.slice(0, 100)) : [];
+      // `subject` : identifiant stable chez le fournisseur, pour l'association de l'administrateur (MVP-04.3).
+      const identity = { username: name.trim().slice(0, 40), role, subject: String(claims.sub).slice(0, 255), groups, test: flow.test };
+      return identity;
     }
   };
 }

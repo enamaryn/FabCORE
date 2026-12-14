@@ -7,6 +7,8 @@ export type Route = { kind: 'home' | 'machines' | 'history' | 'notifications' | 
 export function parseRoute(hash: string): Route | null {
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };
   if (['#notifications', '#diagnostics', '#access', '#security', '#projects', '#production', '#cloud', '#setup'].includes(hash)) return { kind: hash.slice(1) as 'security' | 'notifications' | 'diagnostics' | 'access' | 'projects' | 'production' | 'cloud' | 'setup' };
+  // Retour de la connexion d’essai Pocket ID (MVP-04.3) : écran Comptes et accès.
+  if (hash === '#access-oidc') return { kind: 'access' };
   if (hash === '#machines/add') return { kind: 'machine-add' };
   const match = /^#machine\/([a-f0-9-]{36})(?:\/(files|logs|config|tramming|settings|console))?$/.exec(hash);
   if (match) return { kind: 'machine', id: match[1]!, ...(match[2] ? { tab: match[2] as 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } : {}) };
