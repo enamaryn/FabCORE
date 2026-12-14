@@ -205,7 +205,7 @@ En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matric
 
 ## MVP-10 · Agent local et FabCore Cloud
 
-À faire · [Ticket #30](https://github.com/enamaryn/FabCORE/issues/30). Un agent par atelier, sur Raspberry Pi ou LXC, découvre les machines et remonte leur télémétrie par une connexion sortante authentifiée. Il dessert les machines configurées en LAN lorsque le serveur central ne peut pas joindre directement leur réseau ; il n’est pas imposé à un atelier dont toutes les machines et fonctions utilisées sont validées en cloud direct (MVP-10b). Chaque machine garde le mode LAN ou cloud choisi ; le parc mixte ne signifie pas une double connexion à la même machine.
+À faire · [Ticket #30](https://github.com/enamaryn/FabCORE/issues/30). Un agent par atelier, sur Raspberry Pi ou LXC, découvre les machines et remonte leur télémétrie par une connexion sortante authentifiée. Il dessert les machines configurées en LAN lorsque le serveur central ne peut pas joindre directement leur réseau ; il n’est pas imposé quand le serveur FabCore est sur le réseau de l’atelier. Toutes les machines restent en LAN (mode LAN ou Développeur) : pas de compte cloud constructeur depuis le 14 décembre 2026, et jamais de double connexion à la même machine.
 
 - [ ] MVP-10.1 Architecture agent / serveur et protocole de liaison.
 - [ ] MVP-10.2 Appairage de l’agent avec un atelier.
@@ -280,7 +280,7 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 
 À faire.
 
-- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé, un parcours cloud direct sans agent et un parc mixte (machines LAN via agent et autres machines cloud). Deux comptes du même constructeur doivent fonctionner simultanément, sans mélange de machines ni de droits.
+- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé et un atelier relié par l’agent, toutes machines en LAN (mode LAN ou Développeur) ; les droits par machine, groupe et type de commande sont vérifiés sur le parc réel.
 - [ ] MVP-14.2 Critères de sortie : parcours du [résultat recherché](../MASTER_PROMPT_ORIGIN.md#21-résultat-recherché) réalisable de bout en bout.
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).
 
