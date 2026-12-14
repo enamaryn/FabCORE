@@ -22,7 +22,7 @@ Recherche initiale : [Bambu Cloud et comptes multiples](protocols/BAMBU-CLOUD.md
 | MVP-08 | Notifications et alertes | À faire |
 | MVP-09 | Historique et fichiers | En cours |
 | MVP-10 | Agent local et FabCore Cloud | À faire |
-| MVP-10b | Comptes constructeur multiples et parc LAN/cloud multisite | En cours |
+| MVP-10b | Comptes constructeur multiples et parc mixte LAN/cloud | En cours |
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | À faire |
 | MVP-13 | Open source et documentation | À faire |
@@ -215,9 +215,9 @@ En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matric
 - [ ] MVP-10.6 Isolation entre deux ateliers qui utilisent les mêmes adresses privées.
 - [ ] MVP-10.7 Pilote sur un atelier réel.
 
-## MVP-10b · Comptes constructeur multiples et parc LAN/cloud multisite
+## MVP-10b · Comptes constructeur multiples et parc mixte LAN/cloud
 
-En cours. La gestion des comptes constructeur et des certificats Bambu est intégrée dans React ([#163](https://github.com/enamaryn/FabCORE/pull/163)). Le multisite reste à réaliser.
+En cours. La gestion des comptes constructeur et des certificats Bambu est intégrée dans React ([#163](https://github.com/enamaryn/FabCORE/pull/163)). Le multisite est hors périmètre depuis le 14 décembre 2026 (un seul site, un seul atelier).
 
 Périmètre · demandes utilisateur des 18 et 19 novembre 2026. Distinguer les comptes constructeur du compte FabCore Cloud et de l’authentification Pocket ID.
 
@@ -230,19 +230,19 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 - [ ] MVP-10b.1 Écran « Comptes constructeur » : associer, nommer, reconnecter, révoquer et supprimer plusieurs comptes **du même constructeur**, avec sessions, régions et statuts indépendants. Aucun identifiant ou jeton global unique par marque. Protéger ces actions selon le périmètre organisation/site et le rôle du gestionnaire.
 - [ ] MVP-10b.2 Étude puis intégration cloud Bambu Lab, Elegoo et Creality en priorité ; autres marques seulement après vérification de leurs API, conditions d’accès et compatibilités réelles. Références : [OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI) et [elegoo-link](https://github.com/elegooofficial/elegoo-link). Ne pas promettre d’OAuth public ou de toutes les fonctions du logiciel constructeur.
 - [ ] MVP-10b.3 Association par un parcours autorisé par le fournisseur, avec code de vérification/2FA si nécessaire ; jetons et secrets chiffrés côté serveur, jamais dans les logs, réponses publiques ou stockage navigateur. Préférer les jetons révocables, ne pas conserver le mot de passe après échange lorsqu’il n’est plus nécessaire. Gérer expiration, renouvellement, révocation et limites de débit.
-- [ ] MVP-10b.4 Importer les machines de chaque compte avec sélection explicite du site et de la ferme. Détecter les doublons au sein d’une organisation à partir d’une identité constructeur fiable : une machine déjà configurée en LAN ne doit pas être ajoutée une deuxième fois en cloud, et inversement. Signaler le mode actuel et proposer un changement explicite, sans fusion sur le nom ou l’IP. Ne pas associer automatiquement des machines entre organisations.
+- [ ] MVP-10b.4 Importer les machines de chaque compte. Détecter les doublons à partir d’une identité constructeur fiable : une machine déjà configurée en LAN ne doit pas être ajoutée une deuxième fois en cloud, et inversement. Signaler le mode actuel et proposer un changement explicite, sans fusion sur le nom ou l’IP.
 - [ ] MVP-10b.5 Matrice par modèle, firmware et transport : état, températures, AMS/CANVAS, fichiers, lancement, pause/reprise, arrêt et caméras. Valider chaque fonction séparément ; un accès à la télémétrie ne prouve pas un accès au flux vidéo ou au pilotage.
 - [ ] MVP-10b.6 Atelier entièrement en cloud direct, sans agent, lorsque toutes les fonctions demandées sont disponibles et testées via les clouds constructeur. Le serveur FabCore utilise les interfaces cloud authentifiées ; il ne tente pas de scanner un LAN distant.
-- [ ] MVP-10b.7 Parc mixte multisite : certaines machines en cloud, d’autres en LAN direct depuis le serveur local ou via un agent par réseau/site concerné. Afficher le mode choisi, le compte constructeur le cas échéant, le site, la ferme et la dernière synchronisation ; une machine n’a jamais deux connecteurs actifs LAN/cloud.
+- [ ] MVP-10b.7 Parc mixte : certaines machines en cloud, d’autres en LAN direct depuis le serveur local ou via un agent sur le réseau de l’atelier. Afficher le mode choisi, le compte constructeur le cas échéant et la dernière synchronisation ; une machine n’a jamais deux connecteurs actifs LAN/cloud.
 - [ ] MVP-10b.8 Changement volontaire de mode : vérifier l’autorisation et l’absence de commande en cours, fermer l’ancienne session puis établir la nouvelle après confirmation. Préserver l’identité et l’historique. Aucun envoi parallèle, basculement implicite ni rejeu automatique d’une commande dont le résultat est inconnu.
-- [ ] MVP-10b.9 Recette : parcours complet navigateur fermé et sans agent, expiration du jeton, panne cloud, perte agent, plusieurs comptes simultanés du même constructeur, plusieurs sites/fermes/gestionnaires et parc mixte. Tester la révocation d’un compte sans perturber les autres, les permissions intersites, les identités de machines similaires et l’absence de double connexion ou de basculement automatique. Indiquer explicitement la perte de fonctionnement hors ligne d’un parcours entièrement cloud.
+- [ ] MVP-10b.9 Recette : parcours complet navigateur fermé et sans agent, expiration du jeton, panne cloud, perte agent, plusieurs comptes simultanés du même constructeur, plusieurs gestionnaires et parc mixte. Tester la révocation d’un compte sans perturber les autres, les permissions par compte, les identités de machines similaires et l’absence de double connexion ou de basculement automatique. Indiquer explicitement la perte de fonctionnement hors ligne d’un parcours entièrement cloud.
 
 ## MVP-11 · Offre professionnelle et tarification
 
 À faire. Dépend de MVP-00.5, MVP-00.7 et MVP-10.
 
 - [ ] MVP-11.1 Limite de 10 machines en auto-hébergement : comptage côté serveur, message clair à l’ajout de la 11e machine, aucune machine existante désactivée.
-- [ ] MVP-11.2 Comptes FabCore Cloud : inscription et adhésions aux organisations, sites et fermes/ateliers définis en MVP-04.7 ; une seule interface selon les droits, sans partager les identifiants constructeur entre gestionnaires.
+- [ ] MVP-11.2 Comptes FabCore Cloud : inscription et accès à l’atelier (une organisation, un site, un atelier par instance ; MVP-04.7 retiré) ; une seule interface selon les droits, sans partager les identifiants constructeur entre gestionnaires.
 - [ ] MVP-11.3 Passage de l’auto-hébergement à l’offre professionnelle : association des comptes constructeur et/ou appairage de l’agent selon le besoin, reprise des machines et des réglages.
 - [ ] MVP-11.0 Positionnement face à la concurrence :
   - [ ] Étude des offres existantes ([benchmark](../design/README.md#benchmark)) : SimplyPrint (cloud, relevé initial), print-farm-manager (auto-hébergé, relevé initial), Printago (production 3D, cloud et auto-hébergement annoncés ; relevé du 19 novembre 2026), OctoEverywhere, Obico et autres acteurs pertinents. Fonctions, matériel pris en charge, auto-hébergement, prix.
@@ -280,8 +280,8 @@ Préparer le modèle de données dès MVP-01 et les droits en MVP-04 ; l’accè
 
 À faire.
 
-- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé, un parcours cloud direct sans agent et un parc multisite mixte (machines LAN via agent et autres machines cloud). Deux comptes du même constructeur doivent fonctionner simultanément, sans mélange de machines ni de droits.
+- [ ] MVP-14.1 Bêta sur un atelier auto-hébergé, un parcours cloud direct sans agent et un parc mixte (machines LAN via agent et autres machines cloud). Deux comptes du même constructeur doivent fonctionner simultanément, sans mélange de machines ni de droits.
 - [ ] MVP-14.2 Critères de sortie : parcours du [résultat recherché](../MASTER_PROMPT_ORIGIN.md#21-résultat-recherché) réalisable de bout en bout.
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).
 
-Pilote de compte constructeur Bambu : [gestion et journaux](CLOUD-ACCOUNTS.md), proposé sur `feat/cloud-accounts`. Les comptes du POC restent globaux à l’administrateur ; organisations/sites et permissions déléguées restent à implémenter au MVP.
+Pilote de compte constructeur Bambu : [gestion et journaux](CLOUD-ACCOUNTS.md), proposé sur `feat/cloud-accounts`. Les comptes du POC restent globaux à l’administrateur ; les permissions déléguées restent à implémenter au MVP (MVP-04.8) ; pas d’organisations ni de sites multiples.
