@@ -194,3 +194,111 @@ test('fabcore doctor : FabCore derrière un reverse proxy (origine HTTPS) répon
   assert.equal(busy.status, 1);
   assert.match(busy.stderr, /répond encore/, 'instance hors systemd détectée malgré l’hôte public');
 });
+
+// Copie de dépôt : origine « GitHub » avec deux versions, installation clonée sur la première.
+function updateSandbox(t) {
+  const box = sandbox(t);
+  const origin = join(box.root, 'origin');
+  const install = join(box.root, 'install');
+  const git = (cwd, ...args) => {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: box.root, GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.test', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.test' } });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  mkdirSync(join(origin, 'scripts'), { recursive: true });
+  for (const name of ['fabcore.sh', 'update.sh']) writeFileSync(join(origin, 'scripts', name), readFileSync(new URL(`./${name}`, import.meta.url)));
+  writeFileSync(join(origin, 'package.json'), JSON.stringify({ name: 'fabcore-test', version: '1.0.0', private: true }));
+  writeFileSync(join(origin, 'package-lock.json'), JSON.stringify({ name: 'fabcore-test', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'fabcore-test', version: '1.0.0' } } }));
+  writeFileSync(join(origin, 'VERSION'), '1\n');
+  git(box.root, 'init', '-q', '-b', 'main', origin);
+  git(origin, 'add', '.');
+  git(origin, 'commit', '-qm', 'v1');
+  const first = git(origin, 'rev-parse', 'HEAD');
+  git(box.root, 'clone', '-q', origin, install);
+  writeFileSync(join(origin, 'VERSION'), '2\n');
+  git(origin, 'commit', '-qam', 'v2');
+  const second = git(origin, 'rev-parse', 'HEAD');
+  const cli = join(install, 'scripts', 'fabcore.sh');
+  const run = args => spawnSync('bash', [cli, ...args], { env: { ...box.env, npm_config_cache: join(box.root, 'npm') }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return { ...box, install, first, second, run, head: () => git(install, 'rev-parse', 'HEAD') };
+}
+
+test('fabcore update puis rollback (MVP-03.4) : sauvegarde liée à la mise à jour, retour au code et aux données d’avant', t => {
+  const { data, install, first, second, run, head, archives } = updateSandbox(t);
+  assert.equal(run(['rollback']).status, 1, 'aucune mise à jour encore enregistrée');
+  const updated = run(['update']);
+  assert.equal(updated.status, 0, updated.stderr);
+  assert.equal(head(), second);
+  assert.match(updated.stdout, /fabcore rollback/);
+  const [archive] = archives().filter(name => name.includes('avant-mise-a-jour'));
+  assert.ok(archive, 'sauvegarde prise avant la mise à jour');
+  assert.match(run(['update']).stdout, /déjà à jour/);
+  writeFileSync(join(data, 'files', 'piece.gcode'), 'écrit par la nouvelle version');
+  const check = run(['rollback', '--check']);
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stdout, new RegExp(`Version précédente : ${first}`));
+  assert.match(check.stdout, new RegExp(archive.replace(/\./g, '\\.')));
+  assert.equal(head(), second, '--check ne modifie rien');
+  const unconfirmed = run(['rollback']);
+  assert.equal(unconfirmed.status, 1);
+  assert.match(unconfirmed.stderr, /--yes/);
+  const back = run(['rollback', '--yes']);
+  assert.equal(back.status, 0, back.stderr);
+  assert.equal(head(), first);
+  assert.equal(readFileSync(join(install, 'VERSION'), 'utf8'), '1\n');
+  assert.equal(readFileSync(join(data, 'files', 'piece.gcode'), 'utf8'), 'G28\n', 'données d’avant la mise à jour');
+  assert.ok(archives().some(name => name.includes('avant-restauration')), 'état abandonné gardé en sauvegarde');
+  const again = run(['rollback', '--yes']);
+  assert.equal(again.status, 1, 'un seul retour arrière par mise à jour');
+  assert.match(again.stderr, /aucune mise à jour enregistrée/);
+  const forward = run(['update', '--no-backup']);
+  assert.equal(forward.status, 0, forward.stderr);
+  assert.equal(head(), second, 'la mise à jour suivante repart normalement');
+  writeFileSync(join(install, 'VERSION'), 'modifié localement\n');
+  const dirty = run(['rollback', '--yes']);
+  assert.equal(dirty.status, 1);
+  assert.match(dirty.stderr, /sans modifications locales/);
+  assert.equal(head(), second);
+});
+
+test('fabcore update (MVP-03.4) : nouvelle version sans réponse HTTP → code et données d’avant, service relancé', async t => {
+  const { root, data, install, first, second, run: _run, head, env } = updateSandbox(t);
+  // systemctl simulé : service de cette installation, état dans un fichier, journal des actions.
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  const state = join(root, 'service-state');
+  writeFileSync(state, 'active');
+  writeFileSync(join(bin, 'systemctl'), `#!/usr/bin/env bash
+case $1 in
+  show) [[ "$*" == *WorkingDirectory* ]] && echo '${install}' ;;
+  is-active) s=$(cat '${state}'); [[ $2 == --quiet ]] || echo "$s"; [[ $s == active ]] ;;
+  start|restart) echo active > '${state}'; echo "$1" >> '${state}.log' ;;
+  stop) echo inactive > '${state}'; echo stop >> '${state}.log' ;;
+esac
+`, { mode: 0o755 });
+  const run = (args, extra) => spawnSync('bash', [join(install, 'scripts', 'fabcore.sh'), ...args],
+    { env: { ...env, PATH: `${bin}:${process.env.PATH}`, FABCORE_SERVICE: 'fabcore-test', FABCORE_UPDATE_WAIT: '2', npm_config_cache: join(root, 'npm'), ...extra }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const failed = run(['update'], { FABCORE_PORT: '1' });
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /retour aux données d’avant la mise à jour/);
+  assert.match(failed.stderr, /version précédente rétablie/);
+  assert.equal(head(), first);
+  assert.equal(readFileSync(join(data, 'files', 'piece.gcode'), 'utf8'), 'G28\n');
+  assert.equal(readFileSync(state, 'utf8').trim(), 'active', 'service relancé sur l’ancienne version');
+  assert.deepEqual(readFileSync(state + '.log', 'utf8').trim().split('\n'), ['restart', 'stop', 'restart']);
+  assert.equal(_run(['rollback', '--check']).status, 1, 'mise à jour échouée : rien à annuler');
+
+  const { createServer } = await import('node:http');
+  const server = createServer((request, response) => response.end(request.headers.host === 'fabcore.example.test' ? '{}' : (response.statusCode = 421, ''))).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const extra = { FABCORE_PORT: String(server.address().port), FABCORE_ORIGIN: 'https://fabcore.example.test' };
+  const ok = await new Promise(resolve => {
+    const child = spawn('bash', [join(install, 'scripts', 'fabcore.sh'), 'update'], { env: { ...env, PATH: `${bin}:${process.env.PATH}`, FABCORE_SERVICE: 'fabcore-test', FABCORE_UPDATE_WAIT: '5', npm_config_cache: join(root, 'npm'), ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.on('exit', status => resolve({ status, stderr }));
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(head(), second, 'réponse avec l’hôte public : mise à jour conservée');
+});

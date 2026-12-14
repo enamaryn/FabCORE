@@ -68,6 +68,7 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Action : dans la copie, `fabcore update`. Si FabCore tourne dans un terminal, l’arrêter avant, puis relancer `bash scripts/install.sh` après.
   - Attendu : une sauvegarde `avant-mise-a-jour` est créée, puis le code passe au dernier `main`. `fabcore status` affiche le nouveau commit, à reporter en R0.1.
   - Si échec : le script rétablit la version précédente. Relever le message, puis `fabcore update --check` pour comparer les commits.
+  - Depuis MVP-03.4 : la nouvelle version doit répondre en HTTP après redémarrage ; sinon le code et l’archive `avant-mise-a-jour` sont remis automatiquement. `fabcore rollback --check` affiche alors la version précédente et l’archive associée.
 
 - [x] **R2.2 · Contrôler la santé sans action machine**
   - Action : dans la copie, exécuter les trois contrôles suivants.
@@ -351,6 +352,7 @@ La preuve est le redémarrage de la version précédente avec les données resta
   - Action : dans la copie, `systemctl stop fabcore`. Si R3 a été fait, retirer `/etc/systemd/system/fabcore.service.d/database.conf` puis `systemctl daemon-reload`. Revenir au commit de départ : `git switch --detach <commit R0.1>` puis `npm ci --include=dev --no-audit --no-fund`. Restaurer l’archive `avant-mise-a-jour` : `fabcore restore <archive> --yes`. Démarrer `systemctl start fabcore`.
   - Attendu : `fabcore status` affiche le commit de départ et le stockage d’origine. Mêmes comptes, machines, observateurs et accès qu’en R3.1. Connexion administrateur et observateur possibles.
   - Si échec : noter la commande et son message. La production n’est pas concernée. Un JSON restauré alors que PostgreSQL est encore configuré est refusé : vérifier que le complément `database.conf` est retiré.
+  - Sans R3 (stockage inchangé depuis la mise à jour), `fabcore rollback` fait ces étapes en une commande : à essayer une fois sur la copie, puis comparer comme ci-dessus.
 
 - [ ] **R14.2 · Arrêter la copie**
   - Action : arrêter le LXC de copie dans Proxmox. Le garder jusqu’à la fin de R15.

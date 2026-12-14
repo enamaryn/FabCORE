@@ -271,6 +271,14 @@ Sauvegarde : `fabcore backup` archive `FABCORE_DATA` (dont `cloud-secret.key`, i
 
 `state.json` n’est plus modifié une fois PostgreSQL actif : un retour au JSON perdrait les changements ultérieurs. L’URL ne doit pas être passée en argument (liste des processus) ni journalisée. Base indisponible pendant une écriture : réponse 503 `storage-unavailable`, état précédent conservé.
 
+### Mise à jour et retour arrière
+
+`fabcore update` sauvegarde d’abord les données et la base (archive `avant-mise-a-jour`), prépare les dépendances de la nouvelle version à part, puis change le code. Avec le service systemd de l’installation, FabCore est redémarré et doit répondre sur `/api/session` (avec l’hôte de `FABCORE_ORIGIN`) dans les 90 secondes (`FABCORE_UPDATE_WAIT`). Sans réponse, la mise à jour est annulée : service arrêté, code et dépendances d’avant remis, puis données et base remises depuis l’archive `avant-mise-a-jour` (l’état abandonné est gardé dans une archive `avant-restauration`), et service relancé. Les migrations de la base s’appliquent au démarrage de la nouvelle version ; elles ne vont que vers l’avant, d’où la restauration de la sauvegarde pour revenir en arrière.
+
+Après une mise à jour réussie, `fabcore rollback --check` montre la version précédente et l’archive associée ; `fabcore rollback` (confirmation `REVENIR`, ou `--yes`) arrête le service, remet le code, les dépendances et cette archive, puis redémarre et vérifie la réponse HTTP. Les changements faits depuis la mise à jour sont remplacés, mais gardés dans l’archive `avant-restauration`. Un seul retour arrière par mise à jour ; refusé si le code a changé depuis, si l’archive a été supprimée (rotation `FABCORE_BACKUP_KEEP`) ou si le stockage a changé entre-temps (sauvegarde JSON alors que PostgreSQL est configuré : suivre la [recette R14](../docs/MVP-RECETTE.md#r14--retour-arrière-sur-la-copie)). Après `fabcore update --no-backup`, seul le code revient.
+
+Un ancien code face à une base déjà migrée par une version plus récente refuse de démarrer avec `database-newer-than-code` : revenir à la version récente (`fabcore update`) ou restaurer la sauvegarde d’avant la mise à jour.
+
 ### Limite des envois derrière un reverse proxy
 
 FabCore accepte jusqu’à 512 Mo par fichier ; tous les proxys traversés doivent accepter au moins cette taille. Pour Nginx, ajouter `client_max_body_size 512m;` dans le bloc `server` FabCore existant, vérifier avec `nginx -t`, puis recharger Nginx. Conserver les restrictions d’accès, certificats et en-têtes existants. Ne pas recréer le bloc du site à l’aveugle. Une erreur HTTP 413 signifie que le serveur/proxy a refusé la taille ; vérifier aussi le proxy public s’il y en a plusieurs.

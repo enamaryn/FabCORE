@@ -61,7 +61,8 @@ L’installation fournit la commande d’administration `fabcore` (`fabcore help
 
 | Commande | Rôle |
 | --- | --- |
-| `fabcore update` | Sauvegarde automatique, puis mise à jour depuis `main` (`--check` : comparer sans déployer) |
+| `fabcore update` | Sauvegarde automatique, puis mise à jour depuis `main` ; retour automatique si la nouvelle version ne répond pas (`--check` : comparer sans déployer) |
+| `fabcore rollback` | Revient à la version d’avant la dernière mise à jour, avec ses données (`--check` : voir sans rien modifier) |
 | `fabcore backup` | Archive horodatée des données, des clés et de la base PostgreSQL éventuelle, avec empreinte SHA-256 |
 | `fabcore backups` | Liste des sauvegardes (les 10 dernières sont conservées) |
 | `fabcore restore <archive>` | Remet une sauvegarde en place après confirmation et sauvegarde de l’état actuel (`--check` : vérifier sans rien modifier) |
