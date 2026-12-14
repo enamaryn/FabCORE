@@ -50,6 +50,9 @@
     "actions": {
       "alerts-preferences": "Alert preferences saved",
       "alerts-routing": "Alert delivery settings saved",
+      "push-subscribe": "Device subscribed to push notifications",
+      "push-unsubscribe": "Device removed from push notifications",
+      "push-test": "Test push notification",
       "alerts-read": "Alerts marked as read",
       "login": "Password sign-in",
       "logout": "Sign-out",

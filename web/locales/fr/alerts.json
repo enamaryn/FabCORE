@@ -16,16 +16,17 @@
   },
   "delivery": {
     "sent": "envoyée par {channels}",
-    "failed": "envoi refusé par ntfy et l’e-mail",
+    "failed": "envoi refusé par tous les canaux",
     "unrouted": "non envoyée : aucun canal configuré",
     "muted": "non envoyée : exclue des réglages d’envoi"
   },
   "channel": {
-    "smtp": "e-mail"
+    "smtp": "e-mail",
+    "push": "notification push"
   },
   "preferences": {
     "title": "Choisir mes alertes",
-    "help": "Ces choix ne valent que pour votre compte et pour cet écran. Les envois par ntfy et e-mail se règlent dans Notifications.",
+    "help": "Ces choix valent pour votre compte : cet écran et vos notifications push. Les envois par ntfy et e-mail se règlent dans Notifications.",
     "legend": "Alertes affichées",
     "kinds": "Types",
     "machines": "Machines",
@@ -51,5 +52,27 @@
     "saved": "Réglages d’envoi enregistrés.",
     "failed": "Impossible d’enregistrer les réglages d’envoi. Réessayez.",
     "loadFailed": "Réglages d’envoi des alertes indisponibles."
+  },
+  "push": {
+    "title": "Notifications sur cet appareil",
+    "help": "Recevez les alertes sur ce téléphone ou cet ordinateur, même FabCore fermé. Elles suivent vos droits et vos choix ci-dessous. FabCore doit être ouvert en HTTPS ; le serveur contacte le service de notification du navigateur (Google, Apple, Mozilla ou Microsoft).",
+    "enable": "Activer sur cet appareil",
+    "disable": "Désactiver sur cet appareil",
+    "test": "Envoyer un essai",
+    "on": "Activées sur cet appareil",
+    "off": "Désactivées sur cet appareil",
+    "tested": "{sent, plural, one {# appareil joint} other {# appareils joints}}, {failed, plural, =0 {aucun refus} one {# refus} other {# refus}}",
+    "denied": "Autorisation refusée par le navigateur. Autorisez les notifications pour FabCore dans les réglages du navigateur, puis réessayez.",
+    "failed": "L’opération a échoué. Réessayez.",
+    "loadFailed": "Impossible de lire les appareils abonnés.",
+    "device": "{service}, depuis le {date}",
+    "thisDevice": "cet appareil",
+    "remove": "Retirer",
+    "support": {
+      "ok": "",
+      "insecure": "Les notifications push exigent FabCore en HTTPS (voir le guide du reverse proxy).",
+      "install": "Sur iPhone et iPad : ajoutez FabCore à l’écran d’accueil (Partager → Sur l’écran d’accueil), puis ouvrez-le depuis l’icône pour activer les notifications.",
+      "unsupported": "Ce navigateur ne prend pas en charge les notifications push."
+    }
   }
 }

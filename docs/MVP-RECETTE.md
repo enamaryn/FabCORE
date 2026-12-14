@@ -293,6 +293,10 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : en administrateur, **Notifications → Envoi des alertes** : décocher une machine pour ntfy, enregistrer, puis terminer une fabrication sur cette machine. Avec l’opérateur, **Alertes → Choisir mes alertes** : décocher « De nouveau en ligne », enregistrer.
   - Attendu : aucune notification ntfy pour cette machine ; l’alerte figure dans **Alertes** avec « non envoyée : exclue des réglages d’envoi » et `alert-muted` dans **Diagnostics**. L’opérateur ne voit plus les retours en ligne ; l’administrateur les voit toujours. L’opérateur ne peut cocher que ses machines.
 
+- [ ] **R9.7 · Notifications push sur le téléphone**
+  - Action : depuis `https://` sur le téléphone (iPhone : ajouter d’abord FabCore à l’écran d’accueil et l’ouvrir depuis l’icône), **Alertes → Notifications sur cet appareil → Activer**, accepter l’autorisation, puis **Envoyer un essai**. Fermer FabCore et terminer une fabrication. Refaire avec l’opérateur limité à une autre machine.
+  - Attendu : l’essai arrive (« 1 appareil joint ») ; la fin arrive application fermée et ouvre la fiche machine au toucher ; l’alerte indique « envoyée par notification push » dans **Alertes** ; l’opérateur ne reçoit rien pour une machine qu’il ne voit pas. **Retirer** l’appareil arrête les envois.
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**

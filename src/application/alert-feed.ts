@@ -22,7 +22,7 @@ export interface AlertEntry {
   issue: string | null;
   delivery: AlertDeliveryOutcome;
   /** Canaux ayant accepté l'alerte. */
-  channels: Array<'ntfy' | 'smtp'>;
+  channels: Array<'ntfy' | 'smtp' | 'push'>;
 }
 
 const maxBytes = 1024 * 1024, memory = 500, kinds = new Set<AlertKind>(alertKinds);
@@ -83,7 +83,7 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
     } catch { /* L'historique en mémoire reste servi ; l'envoi de l'alerte ne dépend pas du disque. */ }
   }
   return {
-    record(alert: Alert, delivery: AlertDeliveryOutcome, channels: Array<'ntfy' | 'smtp'> = []): AlertEntry {
+    record(alert: Alert, delivery: AlertDeliveryOutcome, channels: Array<'ntfy' | 'smtp' | 'push'> = []): AlertEntry {
       const entry: AlertEntry = { id: randomUUID(), at: alert.at || now().toISOString(), kind: alert.kind, machineId: alert.machineId, name: alert.name.slice(0, 120),
         file: alert.file, issue: alert.issue, delivery, channels };
       recent.unshift(entry);
@@ -115,6 +115,8 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
     },
     /** Le canal doit-il recevoir cette alerte (type retenu, machine non coupée) ? */
     routes: (channel: 'ntfy' | 'smtp', alert: { kind: AlertKind; machineId: string }) => wants(routing[channel], alert),
+    /** MVP-08.4 : alerte retenue par les préférences de ce compte (notifications push personnelles). */
+    shows: (account: string, alert: { kind: AlertKind; machineId: string }) => wants(preferences[account] ?? everything(), alert),
     /** Tout marquer comme lu jusqu'à maintenant (ou jusqu'à `upTo`), pour ce compte seulement. */
     markRead(account: string, upTo?: string) {
       const at = upTo && !Number.isNaN(Date.parse(upTo)) ? new Date(upTo).toISOString() : now().toISOString();

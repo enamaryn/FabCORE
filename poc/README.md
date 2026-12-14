@@ -197,6 +197,8 @@ Dès qu’un canal ntfy ou SMTP est configuré, FabCore envoie aussi des **alert
 
 L’écran **Alertes** (menu latéral et barre mobile) rassemble ces alertes pour chaque compte, avec un badge des non lues : seulement les machines que le compte voit, l’issue réelle de l’envoi (ntfy, e-mail, refusé, aucun canal) et un lien vers la machine. Les alertes sont enregistrées même sans canal configuré. **Tout marquer comme lu** ne concerne que son propre compte. L’historique est conservé dans `alerts/` du dossier de données (inclus dans les sauvegardes, environ 1 Mio par fichier, deux fichiers).
 
+**Notifications push (PWA).** Dans **Alertes → Notifications sur cet appareil**, chaque compte active les notifications sur son téléphone ou son ordinateur, envoie un essai et retire ses anciens appareils. Une alerte arrive alors même FabCore fermé, pour les machines que le compte voit et selon ses choix de **Choisir mes alertes** ; un clic ouvre la fiche de la machine. Conditions : FabCore ouvert en HTTPS (voir [reverse proxy](../docs/REVERSE-PROXY.md)) et, sur iPhone ou iPad (iOS 16.4 ou plus), FabCore ajouté à l’écran d’accueil (**Partager → Sur l’écran d’accueil**) puis ouvert depuis l’icône. Le serveur FabCore doit pouvoir joindre en HTTPS le service de notification du navigateur (Google, Apple, Mozilla ou Microsoft) ; le contenu est chiffré pour l’appareil. Les clés VAPID et les abonnements sont dans `push/` du dossier de données, inclus dans les sauvegardes : les supprimer oblige chaque appareil à se réabonner. Un appareil refusé par son service (abonnement expiré) est retiré automatiquement.
+
 [Dépôt APT ntfy](https://docs.ntfy.sh/install/) · [Accès aux sujets ntfy](https://docs.ntfy.sh/config/#access-control)
 
 ## Caméra Bambu Lab P2S

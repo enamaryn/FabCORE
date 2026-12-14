@@ -5,7 +5,7 @@ import type { MachineRecord } from './state-store.ts';
 
 export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
 export type Alert = { kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; at: string };
-export type AlertDelivery = { ntfy: boolean; smtp: boolean };
+export type AlertDelivery = { ntfy: boolean; smtp: boolean; push?: boolean };
 
 export type AlertMonitorOptions = {
   machines: () => MachineRecord[];
@@ -55,7 +55,7 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
     let delivery: AlertDelivery | null | 'muted' = { ntfy: false, smtp: false };
     try { delivery = await deliver(alert, alertMessage(alert)); } catch { /* Réponse du fournisseur jamais journalisée. */ }
     if (delivery === 'muted') { record('alert-muted', alert, null); return null; }
-    record(!delivery ? 'alert-unrouted' : delivery.ntfy || delivery.smtp ? 'alert-sent' : 'alert-failed', alert, delivery);
+    record(!delivery ? 'alert-unrouted' : delivery.ntfy || delivery.smtp || delivery.push ? 'alert-sent' : 'alert-failed', alert, delivery);
     return delivery;
   }
 

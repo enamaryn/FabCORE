@@ -12,7 +12,7 @@ export const AlertEntry = Type.Object({
   file: Type.Union([Type.String(), Type.Null()]),
   issue: Type.Union([Type.String(), Type.Null()], { description: 'Code natif sûr, sinon `null`.' }),
   delivery: Type.Union([Type.Literal('sent'), Type.Literal('failed'), Type.Literal('unrouted'), Type.Literal('muted')], { description: '`sent` : accepté par au moins un canal ; `failed` : refusé ; `unrouted` : aucun canal configuré ; `muted` : exclu par les réglages d’envoi.' }),
-  channels: Type.Array(Type.Union([Type.Literal('ntfy'), Type.Literal('smtp')])),
+  channels: Type.Array(Type.Union([Type.Literal('ntfy'), Type.Literal('smtp'), Type.Literal('push')]), { description: 'Canaux ayant accepté l’alerte ; `push` : au moins un appareil (MVP-08.4).' }),
   read: Type.Boolean(),
 }, { additionalProperties: false });
 export const AlertFilter = Type.Object({
@@ -21,6 +21,16 @@ export const AlertFilter = Type.Object({
 }, { additionalProperties: false });
 export const AlertRouting = Type.Object({ ntfy: AlertFilter, smtp: AlertFilter }, { additionalProperties: false });
 export const AlertList = Type.Object({ alerts: Type.Array(AlertEntry), unread: Type.Number(), preferences: AlertFilter }, { additionalProperties: false });
+export const PushStatus = Type.Object({
+  publicKey: Type.String({ description: 'Clé publique VAPID (base64url) à passer au navigateur.' }),
+  devices: Type.Array(Type.Object({ id: Type.String(), service: Type.String({ description: 'Service de notification du navigateur.' }), createdAt: Type.String() }, { additionalProperties: false })),
+}, { additionalProperties: false });
+const PushSubscription = Type.Object({
+  endpoint: Type.String({ maxLength: 1024 }),
+  keys: Type.Object({ p256dh: Type.String({ maxLength: 200 }), auth: Type.String({ maxLength: 100 }) }),
+  expirationTime: Type.Optional(Type.Union([Type.Number(), Type.Null()])),
+});
+const PushRemoval = Type.Object({ endpoint: Type.Optional(Type.String({ maxLength: 1024 })), id: Type.Optional(Type.String({ maxLength: 64 })) }, { additionalProperties: false });
 
 export interface AlertDependencies {
   /** Alertes des machines visibles par la session (opérateur : machines attribuées). */
@@ -32,6 +42,13 @@ export interface AlertDependencies {
   /** MVP-08.3 : ce que chaque canal envoie, réglé par l'administrateur. */
   routing(): Type.Static<typeof AlertRouting>;
   setRouting(routing: Type.Static<typeof AlertRouting>): Type.Static<typeof AlertRouting>;
+  /** MVP-08.4 : appareils du compte abonnés aux notifications Web Push. */
+  push: {
+    status(viewer: Viewer): Type.Static<typeof PushStatus>;
+    subscribe(viewer: Viewer, subscription: Type.Static<typeof PushSubscription>): Type.Static<typeof PushStatus>;
+    unsubscribe(viewer: Viewer, removal: Type.Static<typeof PushRemoval>): Type.Static<typeof PushStatus>;
+    test(viewer: Viewer): Promise<{ sent: number; failed: number }>;
+  };
 }
 
 /** Centre de notifications (MVP-08.2) : alertes automatiques et marque « lu » par compte. */
@@ -63,4 +80,23 @@ export const alertRoutes = (dependencies: AlertDependencies): RouteModule => (ap
     schema: { summary: 'Régler les alertes envoyées par ntfy et par e-mail', tags: ['notifications'], security: [{ session: [] }], body: AlertRouting,
       response: { 200: AlertRouting, ...errorResponses(400, 401, 403, 415, 421, 503) } },
   }, async request => dependencies.setRouting(request.body));
+  app.get('/api/push', {
+    schema: { summary: 'Clé VAPID et appareils de ce compte abonnés aux notifications push', tags: ['notifications'], security: [{ session: [] }],
+      response: { 200: PushStatus, ...errorResponses(401, 421) } },
+  }, async request => dependencies.push.status(guards.signedIn(request)));
+  app.post<{ Body: Type.Static<typeof PushSubscription> }>('/api/push/subscribe', {
+    onRequest: async request => { guards.signedIn(request); guards.json(request); },
+    schema: { summary: 'Abonner cet appareil aux notifications push (service de notification d’un navigateur seulement)', tags: ['notifications'], security: [{ session: [] }], body: PushSubscription,
+      response: { 200: PushStatus, ...errorResponses(400, 401, 403, 415, 421, 503) } },
+  }, async request => dependencies.push.subscribe(guards.signedIn(request), request.body));
+  app.post<{ Body: Type.Static<typeof PushRemoval> }>('/api/push/unsubscribe', {
+    onRequest: async request => { guards.signedIn(request); guards.json(request); },
+    schema: { summary: 'Retirer un appareil de ce compte', tags: ['notifications'], security: [{ session: [] }], body: PushRemoval,
+      response: { 200: PushStatus, ...errorResponses(400, 401, 403, 415, 421, 503) } },
+  }, async request => dependencies.push.unsubscribe(guards.signedIn(request), request.body));
+  app.post('/api/push/test', {
+    onRequest: async request => { guards.signedIn(request); guards.json(request); },
+    schema: { summary: 'Envoyer une notification d’essai aux appareils de ce compte', tags: ['notifications'], security: [{ session: [] }], body: JsonBody,
+      response: { 200: Type.Object({ sent: Type.Number(), failed: Type.Number() }, { additionalProperties: false }), ...errorResponses(401, 403, 415, 421) } },
+  }, async request => dependencies.push.test(guards.signedIn(request)));
 };

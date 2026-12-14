@@ -9,6 +9,9 @@
 !poc/
 !design/prototype.html
 !design/brand/favicon.svg
+!design/brand/pwa-192.png
+!design/brand/pwa-512.png
+!design/brand/pwa-maskable.png
 !scripts/build-web.mjs
 !scripts/admin.mjs
 !web/

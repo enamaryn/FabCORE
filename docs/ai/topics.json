@@ -1004,7 +1004,7 @@
   },
   {
     "id": "alerts",
-    "title": "Alertes automatiques, centre de notifications et préférences (MVP-08.1 à 08.3)",
+    "title": "Alertes automatiques, centre de notifications, préférences et Web Push (MVP-08.1 à 08.4)",
     "files": [
       "src/application/alerts.ts",
       "poc/server.mjs",
@@ -1014,6 +1014,10 @@
       "src/http/routes/alerts.ts",
       "web/src/components/alerts/AlertsPage.tsx",
       "web/src/components/alerts/AlertFilterFields.tsx",
+      "src/application/web-push.ts",
+      "web/src/components/alerts/PushPanel.tsx",
+      "web/src/push.ts",
+      "web/pwa/sw.js",
       "web/src/components/admin/NotificationsPage.tsx",
       "web/src/events.ts"
     ],
@@ -1026,13 +1030,18 @@
       "AlertsPage",
       "AlertFilterFields",
       "alertFilter",
+      "createWebPush",
+      "encryptPush",
+      "PushPanel",
+      "subscribeDevice",
       "subscribeFleet"
     ],
     "tests": [
       "src/application/alerts.test.ts",
       "poc/alerts-http.test.mjs",
       "src/application/alert-feed.test.ts",
-      "web/test/alerts.test.ts"
+      "web/test/alerts.test.ts",
+      "src/application/web-push.test.ts"
     ],
     "docs": [
       "poc/README.md",

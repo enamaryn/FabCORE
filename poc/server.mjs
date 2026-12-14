@@ -47,6 +47,7 @@ import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
 import { createAlertMonitor } from '../src/application/alerts.ts';
 import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
+import { createWebPush, pushSubscription } from '../src/application/web-push.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
@@ -61,8 +62,12 @@ const minute = 60_000;
 const fileLimit = 512 * 1024 * 1024;
 let reactAssets;
 // L'interface est servie par /app (React) ; seule l'icône reste à la racine.
+// PWA (MVP-08.4) : manifeste, service worker (portée /app/) et icônes, fichiers fixes hors compilation Vite.
 const assets = new Map([
-  ['/favicon.svg', ['image/svg+xml', readFileSync(new URL('../design/brand/favicon.svg', import.meta.url))]]
+  ['/favicon.svg', ['image/svg+xml', readFileSync(new URL('../design/brand/favicon.svg', import.meta.url))]],
+  ['/app/manifest.webmanifest', ['application/manifest+json; charset=utf-8', readFileSync(new URL('../web/pwa/manifest.webmanifest', import.meta.url))]],
+  ['/app/sw.js', ['text/javascript; charset=utf-8', readFileSync(new URL('../web/pwa/sw.js', import.meta.url))]],
+  ...['pwa-192', 'pwa-512', 'pwa-maskable'].map(name => ['/app/icons/' + name + '.png', ['image/png', readFileSync(new URL('../design/brand/' + name + '.png', import.meta.url))]]),
 ]);
 
 // Commandes de lecture seule autorisées sans confirmation pendant une impression.
@@ -127,7 +132,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000 } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -1183,6 +1188,18 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const visibleAlert = (entry, machineId) => roleOf(entry) === 'admin' || (roleOf(entry) !== null && store.state.machines.some(machine => machine.id === machineId) && canSee(actorOf(entry), store.state, machineId));
   // Réglages d'alertes (MVP-08.3) : fichiers du dossier de données ; une écriture impossible n'est jamais annoncée réussie.
   const saveAlertSetting = (write) => { try { write(); } catch { throw new HttpError(503, 'storage-unavailable'); } };
+  // Notifications push (MVP-08.4) : appareils abonnés par compte ; l'alerte suit les droits et les préférences du compte.
+  const webPush = createWebPush({ directory, subject: publicUrl.protocol === 'https:' ? publicUrl.origin : 'mailto:fabcore@localhost', ...(pushFetch ? { fetch: pushFetch } : {}) });
+  const pushOwner = (viewer) => {
+    const entry = sessions.get(viewer.session);
+    return entry?.federated ? { username: viewer.username, federated: true, role: viewer.role } : { username: viewer.username };
+  };
+  const pushRole = (owner) => owner.federated ? (accountService.disabled(owner.username) ? null : owner.role ?? null) : accountService.localRole(owner.username);
+  const pushReaches = (owner, alert) => {
+    const role = pushRole(owner);
+    if (!role || !alertFeed.shows(owner.username, alert)) return false;
+    return role === 'admin' || (store.state.machines.some(machine => machine.id === alert.machineId) && canSee({ username: owner.username, role }, store.state, alert.machineId));
+  };
   const alerts = createAlertMonitor({
     machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
     read: telemetryOf,
@@ -1190,20 +1207,28 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     async deliver(alert, { title, text }) {
       const settings = store.state.notifications ?? {};
       const configuredNtfy = (settings.ntfy?.mode ?? 'off') !== 'off', configuredSmtp = settings.smtp?.enabled === true;
-      if (!configuredNtfy && !configuredSmtp) return null;
-      // Réglages d'envoi (MVP-08.3) : type et machine retenus par canal.
+      const owners = webPush.owners();
+      if (!configuredNtfy && !configuredSmtp && !owners.length) return null;
+      // Réglages d'envoi (MVP-08.3) : type et machine retenus par canal ; push : droits et préférences de chaque compte.
       const useNtfy = configuredNtfy && alertFeed.routes('ntfy', alert), useSmtp = configuredSmtp && alertFeed.routes('smtp', alert);
-      if (!useNtfy && !useSmtp) return 'muted';
+      const pushTargets = owners.filter(owner => pushReaches(owner, alert));
+      if (!useNtfy && !useSmtp && !pushTargets.length) return 'muted';
+      const urgency = alert.kind === 'job-error' || alert.kind === 'machine-offline' ? 'high' : 'normal';
+      const push = async () => {
+        if (!pushTargets.length) return false;
+        const results = await Promise.all(pushTargets.map(owner => webPush.send(owner.username, { title, body: text, url: '/app#machine/' + alert.machineId, tag: alert.kind + ':' + alert.machineId }, urgency)));
+        return results.some(result => result.sent > 0);
+      };
       const channel = async (name, enabled) => {
         if (!enabled) return false;
         try { return await notify(name, settings, internalNtfy(directory), { title, message: text }) === true; } catch { return false; }
       };
-      const [ntfy, smtp] = await Promise.all([channel('ntfy', useNtfy), channel('smtp', useSmtp)]);
-      return { ntfy, smtp };
+      const [ntfy, smtp, pushed] = await Promise.all([channel('ntfy', useNtfy), channel('smtp', useSmtp), push().catch(() => false)]);
+      return { ntfy, smtp, push: pushed };
     },
     record: (code, alert, delivery) => {
       diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind });
-      const channels = delivery ? ['ntfy', 'smtp'].filter(channel => delivery[channel]) : [];
+      const channels = delivery ? ['ntfy', 'smtp', 'push'].filter(channel => delivery[channel]) : [];
       alertFeed.record(alert, code === 'alert-sent' ? 'sent' : code === 'alert-failed' ? 'failed' : code === 'alert-muted' ? 'muted' : 'unrouted', channels);
       events.publish('alert.created', { machineId: alert.machineId });
     },
@@ -1341,6 +1366,23 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         return alertsFor(viewer);
       },
       routing: () => alertFeed.routing(),
+      push: {
+        status: (viewer) => { try { webPush.refresh(pushOwner(viewer)); } catch { /* relu à la prochaine visite */ } return { publicKey: webPush.publicKey(), devices: webPush.devices(viewer.username) }; },
+        subscribe: (viewer, input) => {
+          const subscription = pushSubscription(input);
+          if (!subscription) throw new HttpError(400, 'invalid');
+          let devices;
+          saveAlertSetting(() => { devices = webPush.subscribe(pushOwner(viewer), subscription); });
+          return { publicKey: webPush.publicKey(), devices };
+        },
+        unsubscribe: (viewer, removal) => {
+          if (!removal.endpoint && !removal.id) throw new HttpError(400, 'invalid');
+          let devices;
+          saveAlertSetting(() => { devices = webPush.unsubscribe(viewer.username, removal); });
+          return { publicKey: webPush.publicKey(), devices };
+        },
+        test: (viewer) => webPush.send(viewer.username, { title: 'FabCore', body: 'Notification d’essai : cet appareil recevra les alertes.', url: '/app#alerts', tag: 'test' }),
+      },
       setRouting: (routing) => {
         const clean = channel => ({ kinds: alertKinds.filter(kind => routing[channel].kinds.includes(kind)), muted: [...new Set(routing[channel].muted)] });
         if (![...routing.ntfy.muted, ...routing.smtp.muted].every(id => store.state.machines.some(machine => machine.id === id))) throw new HttpError(400, 'invalid');
