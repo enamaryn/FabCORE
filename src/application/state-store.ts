@@ -28,6 +28,8 @@ export interface StateStore {
   /** Remplace l'état ; rejette `storage-unavailable` si l'écriture échoue, l'état précédent restant en vigueur. */
   save(next: FabCoreState): void | Promise<void>;
   close?(): Promise<void>;
+  /** Santé (MVP-03.5) : rejette si le stockage ne répond pas. */
+  check?(): Promise<void>;
 }
 
 /** Écrit l'état ; base indisponible : 503 `storage-unavailable`, état précédent conservé par le magasin. */

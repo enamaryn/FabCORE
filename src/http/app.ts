@@ -104,7 +104,8 @@ export function createHttpApp(dependencies: HttpDependencies, routes: RouteModul
   };
   app.addHook('onRequest', async (request, reply) => {
     void reply.headers(securityHeaders);
-    if (request.headers.host !== dependencies.allowedHost) throw new HttpError(421, 'host');
+    // Santé (MVP-03.5) : aucune donnée, lisible en local par la supervision et `fabcore update` quel que soit l'hôte.
+    if (request.headers.host !== dependencies.allowedHost && request.url !== '/api/health') throw new HttpError(421, 'host');
     // Sans route : repli avant lecture du corps (un corps invalide ne change pas le 404/405 historique).
     if (request.is404) {
       if (dependencies.fallback) await runRaw(dependencies.fallback, request, reply);

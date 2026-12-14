@@ -4,6 +4,7 @@
 // dernier état durable et rejette toutes les sauvegardes du lot (aucun faux succès).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { sql } from 'kysely';
 import type pg from 'pg';
 import type { FabCoreState, StateStore } from '../application/state-store.ts';
 import type { DatabaseConfig } from '../config/database.ts';
@@ -12,7 +13,7 @@ import { rowsToState, stateToRows, type StateRows } from './mapping.ts';
 import { migrate } from './migrate.ts';
 import { createInstallation, readInstallation, readRows, writeRows } from './repository.ts';
 
-export type PostgresStore = Omit<StateStore, 'save' | 'close'> & { save(next: FabCoreState): Promise<void>; close(): Promise<void> };
+export type PostgresStore = Omit<StateStore, 'save' | 'close' | 'check'> & { save(next: FabCoreState): Promise<void>; close(): Promise<void>; check(): Promise<void> };
 
 function assertState(next: FabCoreState) {
   if (next?.version !== 1 || !Array.isArray(next.machines) || !Object.hasOwn(next, 'admin')) throw new Error('Format de stockage FabCore inconnu.');
@@ -73,6 +74,10 @@ export async function openPostgresStore({ config, url, directory }: { config?: D
         const done = new Promise<void>((resolve, reject) => waiting.push({ resolve, reject }));
         writing ??= flush();
         return done;
+      },
+      async check() {
+        if (closed) throw new Error('storage-unavailable');
+        await sql`select 1`.execute(db);
       },
       async close() {
         if (closed) return;

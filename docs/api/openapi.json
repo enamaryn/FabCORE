@@ -981,6 +981,146 @@
         }
       }
     },
+    "/api/health": {
+      "get": {
+        "summary": "Santé du serveur et du stockage",
+        "tags": [
+          "administration"
+        ],
+        "responses": {
+          "200": {
+            "description": "Santé du serveur : aucune donnée, version ni secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "checks",
+                    "uptimeSeconds"
+                  ],
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ok"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "degraded"
+                          ]
+                        }
+                      ]
+                    },
+                    "checks": {
+                      "type": "object",
+                      "required": [
+                        "storage"
+                      ],
+                      "properties": {
+                        "storage": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ok"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "unavailable"
+                              ]
+                            }
+                          ],
+                          "description": "state.json ou PostgreSQL lisible et accessible."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "uptimeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Santé du serveur : aucune donnée, version ni secret."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Santé du serveur : aucune donnée, version ni secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "checks",
+                    "uptimeSeconds"
+                  ],
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ok"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "degraded"
+                          ]
+                        }
+                      ]
+                    },
+                    "checks": {
+                      "type": "object",
+                      "required": [
+                        "storage"
+                      ],
+                      "properties": {
+                        "storage": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "ok"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "unavailable"
+                              ]
+                            }
+                          ],
+                          "description": "state.json ou PostgreSQL lisible et accessible."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "uptimeSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Santé du serveur : aucune donnée, version ni secret."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/machines": {
       "get": {
         "summary": "Parc et dernière télémétrie de chaque machine",

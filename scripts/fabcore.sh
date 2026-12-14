@@ -26,6 +26,8 @@ Usage : fabcore <commande> [options]
   database check                  Vérifie la base configurée : connexion, TLS, version ≥ 16, droits
   database setup [--yes]          Tout-en-un : installe PostgreSQL local, crée la base, importe et bascule le service
   status                          Version, service, stockage et dernière sauvegarde
+  logs [-f] [-n <lignes>] [--errors] [--machine <id>]
+                                  Journal du service (journalctl), ou d'une machine (identifiant ou début, voir l'URL de sa fiche)
   doctor                          Diagnostic en lecture seule : Node, service, réponse HTTP, droits, stockage, sauvegardes
   setup-token rotate              Nouveau jeton d'installation (15 min, usage unique) ; l'ancien n'est plus accepté
   account reset-password <id> [--yes]
@@ -257,7 +259,7 @@ cmd_status() {
 
 # Adresse et hôte que la nouvelle version doit servir après redémarrage (contrôle de update.sh).
 export_health() {
-  FABCORE_HEALTH_URL="http://$(listen_address)/api/session"
+  FABCORE_HEALTH_URL="http://$(listen_address)/api/health"
   FABCORE_HEALTH_HOST=$(public_host)
   FABCORE_SERVICE=$service
   export FABCORE_HEALTH_URL FABCORE_HEALTH_HOST FABCORE_SERVICE
@@ -473,6 +475,42 @@ cmd_account() (
   return "$status"
 )
 
+# MVP-03.5 · journaux sans interface : service systemd (journalctl) ou fichier JSON d'une machine (FABCORE_DATA/machine-logs).
+cmd_logs() {
+  local follow=false lines=100 errors=false machine='' file matches=()
+  while (( $# )); do
+    case $1 in
+      -f|--follow) follow=true ;;
+      -n) [[ ${2:-} =~ ^[0-9]{1,6}$ ]] || fail 'Usage : -n <lignes>'; lines=$2; shift ;;
+      --errors) errors=true ;;
+      --machine) [[ ${2:-} =~ ^[A-Za-z0-9-]{4,64}$ ]] || fail 'Usage : --machine <identifiant>'; machine=$2; shift ;;
+      *) fail "option inconnue : $1" ;;
+    esac
+    shift
+  done
+  if [[ -n $machine ]]; then
+    for file in "$data"/machine-logs/"$machine"*.log; do if [[ -f $file ]]; then matches+=("$file"); fi; done
+    if (( ${#matches[@]} != 1 )); then
+      (( ${#matches[@]} == 0 )) && echo "Aucun journal pour « $machine ». Journaux disponibles :" >&2 || echo "« $machine » désigne plusieurs machines :" >&2
+      for file in "$data"/machine-logs/*.log; do if [[ -f $file ]]; then printf '  %s\n' "$(basename -- "$file" .log)" >&2; fi; done
+      exit 1
+    fi
+    file=${matches[0]}
+    if "$errors"; then
+      if "$follow"; then tail -n +1 -F -- "$file" | grep --line-buffered -E '"level":"(warn|error)"'
+      else cat -- "$file.1" "$file" 2>/dev/null | grep -E '"level":"(warn|error)"' | tail -n "$lines" || true; fi
+    elif "$follow"; then exec tail -n "$lines" -F -- "$file"
+    else cat -- "$file.1" "$file" 2>/dev/null | tail -n "$lines"; fi
+    return 0
+  fi
+  own_service || fail "aucun service systemd $service pour ce dossier : lancé dans un terminal, FabCore y écrit son journal."
+  command -v journalctl >/dev/null || fail 'journalctl introuvable.'
+  local options=(-u "$service" -n "$lines" --no-pager -o short-iso)
+  "$errors" && options+=(-p warning)
+  "$follow" && options+=(-f)
+  exec journalctl "${options[@]}"
+}
+
 # MVP-03.2 · diagnostic en lecture seule ; aucun secret affiché. Code 1 si un contrôle échoue.
 cmd_doctor() {
   local failed=false node_major port answer last age file mode free
@@ -485,7 +523,14 @@ cmd_doctor() {
   else ko 'Node.js introuvable'; fi
   info "Version : $(git describe --always --dirty 2>/dev/null || echo inconnue)"
   if own_service; then
-    if service_running; then ok "Service $service actif"; else ko "Service $service : $(systemctl is-active "$service" 2>/dev/null || true) (journalctl -u $service -n 100)"; fi
+    if service_running; then ok "Service $service actif"; else ko "Service $service : $(systemctl is-active "$service" 2>/dev/null || true) (fabcore logs --errors)"; fi
+    answer=$(systemctl show "$service" -p NRestarts --value 2>/dev/null || true)
+    if [[ $answer =~ ^[1-9][0-9]*$ ]]; then info "Service relancé $answer fois après un arrêt inattendu (fabcore logs --errors)"; fi
+    # Journal lisible seulement par root ou le groupe systemd-journal : sinon, rien à conclure.
+    if command -v journalctl >/dev/null && [[ -n $(journalctl -u "$service" -n 1 -q --no-pager 2>/dev/null) ]]; then
+      answer=$(journalctl -u "$service" -p err --since -24h -q --no-pager 2>/dev/null | wc -l || true)
+      if (( answer > 0 )); then info "$answer ligne(s) d’erreur dans le journal sur 24 h : fabcore logs --errors"; else ok 'Aucune erreur dans le journal sur 24 h'; fi
+    fi
   else info 'Aucun service systemd pour ce dossier'; fi
   port=$(listen_address)
   if command -v curl >/dev/null; then
@@ -493,6 +538,13 @@ cmd_doctor() {
       if [[ $answer == *'"installed":true'* ]]; then ok "HTTP $port : installation terminée"
       else info "HTTP $port : installation en attente (fabcore setup-token rotate pour un nouveau jeton)"; fi
       if [[ $answer == *'"secondFactor":"recovery"'* ]]; then ko 'Accès de secours actif : retirer FABCORE_RECOVERY_CODE puis redémarrer'; fi
+      # MVP-03.5 · santé publique (stockage), celle que lisent la supervision et fabcore update.
+      case $(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "http://$(listen_address)/api/health" 2>/dev/null || true) in
+        200) ok 'Santé /api/health : stockage accessible' ;;
+        503) ko 'Santé /api/health : stockage indisponible (fabcore logs --errors)' ;;
+        404) info 'Santé /api/health absente : version antérieure à MVP-03.5' ;;
+        *) ko 'Santé /api/health : aucune réponse' ;;
+      esac
     elif service_running || ! own_service; then ko "HTTP $port : aucune réponse de /api/session (service en cours de démarrage ? relancer dans quelques secondes)"
     fi
   else info 'curl absent : réponse HTTP non vérifiée'; fi
@@ -551,6 +603,7 @@ case $command in
   database) cmd_database "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
+  logs) cmd_logs "$@" ;;
   setup-token) cmd_setup_token "$@" ;;
   account) cmd_account "$@" ;;
   help|-h|--help) usage ;;

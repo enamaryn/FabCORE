@@ -3,7 +3,7 @@
 #   (sans option)  avance vers GitHub main ; FABCORE_UPDATE_BACKUP = sauvegarde prise juste avant.
 #   --check        compare la version installée à GitHub main, sans rien modifier.
 #   --rollback     revient à la version d'avant la dernière mise à jour et remet sa sauvegarde.
-# Après redémarrage, la nouvelle version doit répondre en HTTP (FABCORE_HEALTH_URL, hôte FABCORE_HEALTH_HOST)
+# Après redémarrage, la nouvelle version doit répondre 200 sur /api/health (FABCORE_HEALTH_URL, hôte FABCORE_HEALTH_HOST)
 # dans FABCORE_UPDATE_WAIT secondes ; sinon retour automatique au code et aux données d'avant.
 set -euo pipefail
 
@@ -87,10 +87,15 @@ healthy() {
     systemctl is-active --quiet "$service"
     return
   fi
+  local code
   while (( SECONDS < deadline )); do
-    if systemctl is-active --quiet "$service" &&
-        curl -fsS --max-time 5 -H "Host: ${FABCORE_HEALTH_HOST:-127.0.0.1}" "$FABCORE_HEALTH_URL" >/dev/null 2>&1; then
-      return 0
+    if systemctl is-active --quiet "$service"; then
+      code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: ${FABCORE_HEALTH_HOST:-127.0.0.1}" "$FABCORE_HEALTH_URL" 2>/dev/null || true)
+      [[ $code == 200 ]] && return 0
+      # Version sans /api/health (avant MVP-03.5, ex. retour arrière) : l'état de session suffit.
+      if [[ $code == 404 ]] && curl -fsS --max-time 5 -H "Host: ${FABCORE_HEALTH_HOST:-127.0.0.1}" "${FABCORE_HEALTH_URL%/api/health}/api/session" >/dev/null 2>&1; then
+        return 0
+      fi
     fi
     sleep 2
   done

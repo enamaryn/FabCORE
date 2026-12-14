@@ -12,12 +12,14 @@ const viewers: Record<string, Viewer> = {
 };
 const viewer = (request: IncomingMessage) => viewers[String(request.headers.cookie ?? '')] ?? null;
 let failures = 0;
+let storage: () => Promise<void> = async () => undefined;
 function build(view: () => Record<string, unknown> = () => ({ events: [] })) {
   return createHttpApp({ allowedHost: host, origin: 'http://fabcore.test', limit: () => true, viewer, onFailure: () => { failures += 1; } }, migratedRoutes({
     projects: { list: () => ({ version: 1, projects: [], work: [] }), create: async () => { throw new Error('unused'); }, update: async () => { throw new Error('unused'); }, beginExecution: async () => { throw new Error('unused'); }, finishExecution: async () => { throw new Error('unused'); }, observeExecution: async () => { throw new Error('unused'); }, previewReplan: async () => { throw new Error('unused'); }, applyReplan: async () => { throw new Error('unused'); }, saveWork: async () => { throw new Error('unused'); } },
     accounts: { enrollment: async () => ({ active: false }), checkSetup: async () => ({ oidc: 'disabled' as const }), installed: () => true, setup: async () => { throw new Error('unused'); }, login: async () => { throw new Error('unused'); }, logout: () => ({ body: { authenticated: false as const }, cookie: '' }), addObserver: async () => ({ username: 'x' }) },
     session: { installed: () => true, oidcEnabled: () => false, viewer },
     diagnostics: { view, fleet: () => [{ id: 'm1', name: 'P2S' }] },
+    health: { storage: () => storage(), uptimeSeconds: () => 42.7 },
     fleet: { list: async () => [] },
     machines: { write: async () => null, spool: () => ({ manualSpool: null }), networks: () => ({ networks: [] }), catalog: () => ({ connectors: [] }), discover: async () => null },
     notifications: { view: () => ({ ntfy: { mode: 'off' }, smtp: { enabled: false }, internal: null }), save: () => { throw new Error('unused'); }, test: async () => ({ accepted: true as const }) },
@@ -120,4 +122,21 @@ test('OpenAPI : servi aux sessions valides et identique au document versionné',
   const document = await openApiDocument() as { openapi: string; components: { schemas: Record<string, unknown> } };
   assert.equal(document.openapi, '3.1.0');
   assert.ok(document.components.schemas.ErrorBody);
+});
+
+test('santé (MVP-03.5) : publique, sans donnée, lisible quel que soit l’hôte, 503 si le stockage ne répond pas', async t => {
+  const http = build();
+  await http.ready;
+  t.after(() => { storage = async () => undefined; });
+  const ok = await get(http, '/api/health', undefined, '127.0.0.1:3000');
+  assert.equal(ok.statusCode, 200, 'exception au 421 : supervision locale');
+  assert.equal(ok.headers['cache-control'], 'no-store');
+  assert.deepEqual(ok.json(), { status: 'ok', checks: { storage: 'ok' }, uptimeSeconds: 42 });
+  assert.equal((await http.app.inject({ method: 'HEAD', url: '/api/health', headers: { host } })).statusCode, 200);
+  assert.equal((await get(http, '/api/health?x=1', undefined, 'evil.test')).statusCode, 421, 'seule l’adresse exacte échappe au contrôle d’hôte');
+  assert.equal((await get(http, '/api/session', undefined, '127.0.0.1:3000')).statusCode, 421);
+  storage = async () => { throw new Error('storage-unavailable'); };
+  const down = await get(http, '/api/health');
+  assert.equal(down.statusCode, 503);
+  assert.deepEqual(down.json(), { status: 'degraded', checks: { storage: 'unavailable' }, uptimeSeconds: 42 });
 });

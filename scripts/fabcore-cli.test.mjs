@@ -190,6 +190,7 @@ test('fabcore doctor : FabCore derrière un reverse proxy (origine HTTPS) répon
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.match(report.stdout, new RegExp(`✓ HTTP 127\\.0\\.0\\.1:${port} : installation terminée`));
+  assert.match(report.stdout, /✓ Santé \/api\/health : stockage accessible/, 'santé lue sans l’hôte public (MVP-03.5)');
   const busy = run(['account', 'reset-password', 'atelier', '--yes'], proxied, 'nouveau-mot-de-passe\n');
   assert.equal(busy.status, 1);
   assert.match(busy.stderr, /répond encore/, 'instance hors systemd détectée malgré l’hôte public');
@@ -301,4 +302,29 @@ esac
   });
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(head(), second, 'réponse avec l’hôte public : mise à jour conservée');
+});
+
+test('fabcore logs (MVP-03.5) : journal d’une machine par identifiant ou début, erreurs seules, refus sans service', t => {
+  const { data, run } = sandbox(t);
+  mkdirSync(join(data, 'machine-logs'));
+  const line = (level, event) => JSON.stringify({ at: '2026-12-14T12:00:00.000Z', level, area: 'status', event, details: {} });
+  writeFileSync(join(data, 'machine-logs', '0a1b2c3d-0000-4000-8000-000000000001.log.1'), line('info', 'ancien') + '\n');
+  writeFileSync(join(data, 'machine-logs', '0a1b2c3d-0000-4000-8000-000000000001.log'), [line('info', 'ready'), line('error', 'offline'), line('debug', 'trace')].join('\n') + '\n');
+  writeFileSync(join(data, 'machine-logs', '0a1b2c3d-0000-4000-8000-000000000002.log'), line('info', 'autre') + '\n');
+  const all = run(['logs', '--machine', '0a1b2c3d-0000-4000-8000-000000000001']);
+  assert.equal(all.status, 0, all.stderr);
+  assert.deepEqual(all.stdout.trim().split('\n').map(entry => JSON.parse(entry).event), ['ancien', 'ready', 'offline', 'trace'], 'fichier tourné relu avant le courant');
+  assert.equal(run(['logs', '--machine', '0a1b2c3d-0000-4000-8000-000000000001', '-n', '1']).stdout.trim(), line('debug', 'trace'));
+  assert.equal(run(['logs', '--machine', '0a1b2c3d-0000-4000-8000-000000000001', '--errors']).stdout.trim(), line('error', 'offline'));
+  const ambiguous = run(['logs', '--machine', '0a1b2c3d']);
+  assert.equal(ambiguous.status, 1);
+  assert.match(ambiguous.stderr, /plusieurs machines[\s\S]*000000000002/);
+  const unknown = run(['logs', '--machine', 'ffff']);
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /Aucun journal pour « ffff »/);
+  assert.equal(run(['logs', '--machine', '../secret']).status, 1, 'identifiant hors motif refusé');
+  const server = run(['logs']);
+  assert.equal(server.status, 1);
+  assert.match(server.stderr, /aucun service systemd/);
+  assert.match(run(['help']).stdout, /logs \[-f\]/);
 });
