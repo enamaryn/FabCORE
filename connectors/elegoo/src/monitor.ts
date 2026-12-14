@@ -340,6 +340,11 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
       });
     }
     return {
+      queryCanvas(machine: CC2Machine) {
+        const entry = sessions.get(machine.id);
+        if (!entry?.rpc) throw new Error('elegoo-connection');
+        return entry.rpc(2005, {}, true) as Promise<CC2Result>;
+      },
       queryFiles(machine: CC2Machine) {
         const entry = sessions.get(machine.id);
         if (!entry?.rpc) throw new Error('elegoo-connection');
@@ -356,7 +361,7 @@ export function createCC2Services({ reportedControls, canvasFilaments, readRespo
         return entry.rpc(method, params);
       },
       command(machine: CC2Machine, action: string) {
-        const method = ({ pause: 1021, stop: 1022 } as Record<string, number>)[action];
+        const method = action === 'pause' ? 1021 : action === 'stop' ? 1022 : null;
         if (!method) return false;
         const entry = sessions.get(machine.id);
         if (!entry?.rpc) throw new Error('elegoo-connection');

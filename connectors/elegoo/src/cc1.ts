@@ -46,7 +46,7 @@ export function requestElegooCC1(machine: CC1Connection, command: number, params
 }
 
 export function commandElegooCC1(machine: CC1Connection, action: string, options?: CC1Options) {
-  const command = ({ pause: 129, stop: 130, resume: 131 } as Record<string, number>)[action];
+  const command = action === 'pause' ? 129 : action === 'stop' ? 130 : action === 'resume' ? 131 : null;
   return command ? requestElegooCC1(machine, command, {}, options) : false;
 }
 

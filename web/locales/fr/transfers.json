@@ -10,7 +10,7 @@
   "allAvailable": "Toutes les machines disponibles",
   "confirm": "Les plateaux sont libres et les fichiers préparés pour ces machines et matériaux.",
   "laserConfirm": "Je suis présent auprès des lasers, avec protections laser, extraction et zones dégagées. Profil machine, matériau, origine et puissance vérifiés.",
-  "externalConfirm": "Bobine externe uniquement sur Bambu/Elegoo, sans sélection AMS/CANVAS. Les fichiers sont préparés pour cette machine et ce filament.",
+  "externalConfirm": "Sans sélection AMS/CANVAS, je vérifie les sources de filament sur chaque machine. Sur CC2, la machine choisit la source.",
   "noLaunch": "Aucune destination disponible pour lancer maintenant. Les copies réussies sont conservées.",
   "availability": "Les machines occupées ou indisponibles sont exclues. Disponibilité et droits sont revérifiés avant chaque demande et par le serveur.",
   "select": "Choisissez au moins une machine disponible.",

@@ -160,3 +160,24 @@ test('CC2 : enregistrement refusé juste après une autre session, accepté à l
   const refused = await api.readElegoo(m, { ...options(clients, m), connectPrinter });
   assert.equal('issue' in refused && refused.issue, 'elegoo-register');
 });
+
+test('CC2 · lecture CANVAS corrélée sur la session existante, reprise non déclarée', async ctx => {
+  const clients: Printer[] = [], m = machine('C');
+  const monitor = services().createElegooMonitor(options(clients, m));
+  ctx.after(() => monitor.close());
+  await monitor.read(m);
+  await setImmediate();
+  const printer = clients[0]!;
+  const pending = monitor.queryCanvas(m);
+  const { data } = printer.sent.at(-1)!;
+  assert.equal(data.method, 2005);
+  assert.notEqual(data.id, 2);
+  printer.deliver(printer.response, { id: data.id!, method: 1044, result: { error_code: 1 } });
+  const result = { error_code: 0, canvas_info: { canvas_list: [] } };
+  printer.deliver(printer.response, { id: data.id!, method: 2005, result });
+  assert.deepEqual(await pending, result);
+  const before = printer.sent.length;
+  for (const action of ['resume', 'constructor', 'toString']) assert.equal(monitor.command(m, action), false);
+  assert.equal(printer.sent.length, before);
+  assert.equal(clients.length, 1);
+});

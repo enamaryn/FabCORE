@@ -9862,7 +9862,7 @@
     },
     "/api/machines/{id}/file": {
       "get": {
-        "summary": "Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`)",
+        "summary": "Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`) ou CANVAS CC2 (`canvas=1`)",
         "tags": [
           "fichiers"
         ],
@@ -10152,7 +10152,7 @@
     },
     "/api/machines/{id}/print": {
       "post": {
-        "summary": "Lancer avec confirmation. AMS P2S sur 3MF avec filamentMode=ams, revision et slots par filament utilisé.",
+        "summary": "Lancer avec confirmation. AMS P2S sur 3MF ou CANVAS CC2 sur G-code avec filamentMode=ams ou canvas, revision et slots par filament utilisé.",
         "tags": [
           "fichiers"
         ],

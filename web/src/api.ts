@@ -1,3 +1,4 @@
+import type { canvasPlan } from '../../connectors/elegoo/src/canvas.ts';
 import type { p2sPlan } from '../../connectors/bambu/src/ams.ts';
 import { commandKinds, type CommandKind } from './roles.ts';
 import type { ReplanPreview } from './production-actuals.ts';
@@ -44,6 +45,7 @@ export type TrammingGeometry = { available: boolean; reason?: string; offset?: {
 export type ConnectorKind = { kind: string; model: string; form: string; port: number | null; required: boolean };
 export type DiscoveredDevice = { kind: string; host: string; origin?: string; serial?: string; name?: string; transport?: string; httpPort?: number; wsPort?: number; registered?: boolean; candidate?: boolean; detected?: boolean };
 export type MachineWrite = 'add' | 'edit' | 'test' | 'pair' | 'delete';
+export type CanvasPlan = ReturnType<typeof canvasPlan>;
 export type AmsPlan = ReturnType<typeof p2sPlan>;
 export interface KlipperConfigFile { path: string; content: string; revision: string | null }
 export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void = () => {}, makeXhr: () => XMLHttpRequest = () => new XMLHttpRequest()) {
@@ -132,10 +134,13 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('path' in value) || !safeFilePath(value.path) || !('destination' in value) || value.destination !== destination) throw new ApiError('upload-unknown', 504);
       return { path: value.path, destination };
     },
+    async canvasPlan(id: string, path: string, signal?: AbortSignal): Promise<CanvasPlan> {
+      return await request('machines/' + encodeURIComponent(id) + '/file?canvas=1&path=' + encodeURIComponent(path), undefined, signal, 20000) as CanvasPlan;
+    },
     async amsPlan(id: string, path: string, signal?: AbortSignal): Promise<AmsPlan> {
       return await request('machines/' + encodeURIComponent(id) + '/file?ams=1&path=' + encodeURIComponent(path), undefined, signal, 180000) as AmsPlan;
     },
-    async print(id: string, path: string, options: { operatorPresent?: boolean; filamentMode?: 'external' } | { filamentMode: 'ams'; revision: string; slots: number[] }, signal?: AbortSignal): Promise<{ status: 'printing' }> {
+    async print(id: string, path: string, options: { operatorPresent?: boolean; filamentMode?: 'external' } | { filamentMode: 'ams' | 'canvas'; revision: string; slots: number[] }, signal?: AbortSignal): Promise<{ status: 'printing' }> {
       const value = await request('machines/' + encodeURIComponent(id) + '/print', { path, confirm: true, ...options }, signal, /\.3mf$/i.test(path) ? 180000 : 30000);
       if (!value || typeof value !== 'object' || !('status' in value) || value.status !== 'printing') throw new ApiError('command-unconfirmed', 504);
       return { status: 'printing' };

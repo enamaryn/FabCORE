@@ -76,10 +76,10 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
   // Fichiers : session ; écritures réservées aux administrateurs et aux opérateurs de la machine (MVP-04.1).
   const files: [ 'GET' | 'POST', string, string ][] = [
     ['GET', 'files', 'Fichiers de la machine (300 au plus)'],
-    ['GET', 'file', 'Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`)'],
+    ['GET', 'file', 'Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`) ou CANVAS CC2 (`canvas=1`)'],
     ['POST', 'files', 'Envoyer un fichier (`name`, corps `application/octet-stream`), sans lancement'],
     ['POST', 'transfer', 'Copier un fichier vers une autre machine compatible'],
-    ['POST', 'print', 'Lancer avec confirmation. AMS P2S sur 3MF avec filamentMode=ams, revision et slots par filament utilisé.'],
+    ['POST', 'print', 'Lancer avec confirmation. AMS P2S sur 3MF ou CANVAS CC2 sur G-code avec filamentMode=ams ou canvas, revision et slots par filament utilisé.'],
   ];
   for (const [method, route, summary] of files) {
     app.route({ method, url: `/api/machines/${id}/${route}`, config: { query: true },
