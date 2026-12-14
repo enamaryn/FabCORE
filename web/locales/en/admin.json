@@ -43,11 +43,15 @@
       "network": "FabCore server unreachable.",
       "invalid": "Invalid username or role.",
       "machine-unknown": "A ticked machine no longer exists: reload the page.",
-      "admin-access": "The administrator already has full access."
+      "admin-access": "The administrator already has full access.",
+      "group-unknown": "A ticked group no longer exists: reload the page.",
+      "group-duplicate": "A group already has this name.",
+      "group-limit": "Limit of 100 groups reached.",
+      "missing": "Item not found: reload the page."
     },
-    "operatorHelp": "An operator only sees and controls the ticked machines: pause, resume, stop, emergency stop, heating, moves, uploading, transferring and starting files. The G-code console, Klipper configuration, levelling and administration stay administrator-only.",
+    "operatorHelp": "An operator only sees the machines assigned to them, one by one or by group, and only runs the ticked command types there. The G-code console, Klipper configuration, levelling and administration stay administrator-only.",
     "role": "Role",
-    "machines": "Assigned machines",
+    "machines": "Machines assigned one by one",
     "noMachines": "No machine in the fleet.",
     "createdOperator": "Operator account “{username}” created. Share the password through a secure channel.",
     "users": "Existing accounts",
@@ -57,10 +61,26 @@
     "save": "Save",
     "saved": "Access saved.",
     "federated": "Pocket ID (role from group)",
-    "federatedTitle": "Machines for a Pocket ID operator",
-    "federatedHelp": "A Pocket ID account gets its role from its group (FABCORE_OIDC_OPERATOR_GROUP). Enter its username as shown in FabCore and tick its machines.",
+    "federatedTitle": "Rights for a Pocket ID operator",
+    "federatedHelp": "A Pocket ID account gets its role from its group (FABCORE_OIDC_OPERATOR_GROUP). Enter its username as shown in FabCore and choose its machines and command types.",
     "federatedUsername": "Pocket ID username",
-    "assign": "Assign"
+    "assign": "Assign",
+    "groups": "Assigned machine groups",
+    "noGroups": "No group: create one below.",
+    "commands": "Allowed command types",
+    "command": {
+      "job": "Current job: pause, resume, stop",
+      "start": "Starting files and jobs",
+      "controls": "Controls: heating, fans, lights, moves, laser",
+      "files": "Files: upload, delete, transfer"
+    },
+    "emergencyAlways": "Emergency stop always stays allowed on assigned machines.",
+    "groupsTitle": "Machine groups",
+    "groupsHelp": "A group (for example “Lasers” or “Wood shop”) is assigned to an operator in one go. A machine added to the group becomes visible to its operators.",
+    "groupName": "Group name",
+    "groupMachines": "Machines in the group",
+    "createGroup": "Create group",
+    "deleteGroup": "Delete group"
   },
   "logs": {
     "title": "Machine logs",

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canOperate, canSee, machineList, machineScope, withoutMachine } from './access.ts';
+import { canOperate, canSee, commandList, commandsOf, groupList, machineList, machineScope, withoutGroup, withoutMachine, type AccessState } from './access.ts';
 
-const access = { julie: ['m1', 'm3'] };
+const access: AccessState = { machineAccess: { julie: ['m1', 'm3'] } };
 
 test('accès (MVP-04.1) : administrateur partout, opérateur limité à ses machines, observateur en lecture', () => {
   const admin = { username: 'atelier', role: 'admin' as const };
@@ -16,10 +16,35 @@ test('accès (MVP-04.1) : administrateur partout, opérateur limité à ses mach
   assert.equal(canSee(operator, access, 'm2'), false);
   assert.equal(canSee(unassigned, access, 'm1'), false, 'opérateur sans attribution : rien');
   assert.equal(canSee(observer, access, 'm2'), true);
-  assert.equal(canOperate(admin, undefined, 'm2'), true);
-  assert.equal(canOperate(operator, access, 'm3'), true);
-  assert.equal(canOperate(operator, access, 'm2'), false);
-  assert.equal(canOperate(observer, access, 'm1'), false);
+  assert.equal(canOperate(admin, {}, 'm2', 'job'), true);
+  assert.equal(canOperate(operator, access, 'm3', 'job'), true);
+  assert.equal(canOperate(operator, access, 'm2', 'job'), false);
+  assert.equal(canOperate(observer, access, 'm1', 'emergency'), false);
+});
+
+test('accès (MVP-04.2) : groupes de machines et types de commande, arrêt d’urgence toujours permis', () => {
+  const state: AccessState = {
+    machineAccess: { julie: ['m1'] }, groupAccess: { julie: ['lasers'] },
+    machineGroups: [{ id: 'lasers', name: 'Lasers', machines: ['m4', 'm5'] }, { id: 'fdm', name: 'FDM', machines: ['m2'] }],
+    commandAccess: { julie: ['job', 'files'] },
+  };
+  const julie = { username: 'julie', role: 'operator' as const };
+  assert.deepEqual([...machineScope(julie, state)!].sort(), ['m1', 'm4', 'm5']);
+  assert.equal(canSee(julie, state, 'm2'), false, 'groupe non attribué');
+  assert.equal(canOperate(julie, state, 'm4', 'job'), true);
+  assert.equal(canOperate(julie, state, 'm4', 'files'), true);
+  assert.equal(canOperate(julie, state, 'm4', 'controls'), false);
+  assert.equal(canOperate(julie, state, 'm1', 'start'), false);
+  assert.equal(canOperate(julie, state, 'm1', 'emergency'), true, 'urgence toujours permise');
+  assert.equal(canOperate(julie, state, 'm2', 'emergency'), false, 'mais pas hors de ses machines');
+  assert.deepEqual(commandsOf(state, 'paul'), ['job', 'start', 'controls', 'files'], 'rien d’enregistré : tous les types (comptes MVP-04.1)');
+  assert.deepEqual(commandList(['files', 'job', 'job']), ['job', 'files']);
+  assert.deepEqual(commandList(undefined), ['job', 'start', 'controls', 'files']);
+  assert.throws(() => commandList(['emergency']), /invalid/);
+  assert.deepEqual(groupList(['fdm', 'lasers'], state.machineGroups!), ['lasers', 'fdm']);
+  assert.throws(() => groupList(['x'], state.machineGroups!), /group-unknown/);
+  assert.deepEqual(withoutGroup(state.groupAccess, 'lasers'), { julie: [] });
+  assert.deepEqual(withoutMachine(state, 'm4').machineGroups?.[0]?.machines, ['m5']);
 });
 
 test('accès (MVP-04.1) : liste reçue validée et rangée dans l’ordre du parc, machine supprimée retirée', () => {
@@ -28,6 +53,6 @@ test('accès (MVP-04.1) : liste reçue validée et rangée dans l’ordre du par
   assert.throws(() => machineList(['m9'], ['m1']), /machine-unknown/);
   assert.throws(() => machineList('m1', ['m1']), /invalid/);
   assert.throws(() => machineList([1], ['m1']), /invalid/);
-  assert.deepEqual(withoutMachine(access, 'm1'), { julie: ['m3'] });
-  assert.equal(withoutMachine(undefined, 'm1'), undefined);
+  assert.deepEqual(withoutMachine(access, 'm1'), { machineAccess: { julie: ['m3'] } });
+  assert.deepEqual(withoutMachine({}, 'm1'), {});
 });

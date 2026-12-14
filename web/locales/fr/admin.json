@@ -43,11 +43,15 @@
       "network": "Serveur FabCore injoignable.",
       "invalid": "Identifiant ou rôle invalide.",
       "machine-unknown": "Une machine cochée n’existe plus : rechargez la page.",
-      "admin-access": "L’administrateur a déjà accès à tout."
+      "admin-access": "L’administrateur a déjà accès à tout.",
+      "group-unknown": "Un groupe coché n’existe plus : rechargez la page.",
+      "group-duplicate": "Un groupe porte déjà ce nom.",
+      "group-limit": "Limite de 100 groupes atteinte.",
+      "missing": "Élément introuvable : rechargez la page."
     },
-    "operatorHelp": "Un opérateur voit et pilote uniquement les machines cochées : pause, reprise, arrêt, arrêt d’urgence, chauffe, déplacements, envoi, transfert et lancement de fichiers. La console G-code, la configuration Klipper, le nivellement et l’administration restent réservés à l’administrateur.",
+    "operatorHelp": "Un opérateur voit uniquement les machines qui lui sont attribuées, une à une ou par groupe, et n’y exécute que les types de commande cochés. La console G-code, la configuration Klipper, le nivellement et l’administration restent réservés à l’administrateur.",
     "role": "Rôle",
-    "machines": "Machines attribuées",
+    "machines": "Machines attribuées une à une",
     "noMachines": "Aucune machine dans le parc.",
     "createdOperator": "Compte opérateur « {username} » créé. Transmettez-lui son mot de passe par un canal sûr.",
     "users": "Comptes existants",
@@ -57,10 +61,26 @@
     "save": "Enregistrer",
     "saved": "Accès enregistrés.",
     "federated": "Pocket ID (rôle donné par le groupe)",
-    "federatedTitle": "Machines d’un opérateur Pocket ID",
-    "federatedHelp": "Le rôle d’un compte Pocket ID vient de son groupe (FABCORE_OIDC_OPERATOR_GROUP). Indiquez son identifiant tel qu’affiché dans FabCore et cochez ses machines.",
+    "federatedTitle": "Droits d’un opérateur Pocket ID",
+    "federatedHelp": "Le rôle d’un compte Pocket ID vient de son groupe (FABCORE_OIDC_OPERATOR_GROUP). Indiquez son identifiant tel qu’affiché dans FabCore et choisissez ses machines et ses types de commande.",
     "federatedUsername": "Identifiant Pocket ID",
-    "assign": "Attribuer"
+    "assign": "Attribuer",
+    "groups": "Groupes de machines attribués",
+    "noGroups": "Aucun groupe : créez-en ci-dessous.",
+    "commands": "Types de commande permis",
+    "command": {
+      "job": "Tâche en cours : pause, reprise, arrêt",
+      "start": "Lancement de fichiers et de tâches",
+      "controls": "Réglages : chauffe, ventilateurs, éclairage, déplacements, laser",
+      "files": "Fichiers : envoi, suppression, transfert"
+    },
+    "emergencyAlways": "L’arrêt d’urgence reste toujours permis sur les machines attribuées.",
+    "groupsTitle": "Groupes de machines",
+    "groupsHelp": "Un groupe (par exemple « Lasers » ou « Atelier bois ») s’attribue d’un coup à un opérateur. Une machine ajoutée au groupe devient visible pour ses opérateurs.",
+    "groupName": "Nom du groupe",
+    "groupMachines": "Machines du groupe",
+    "createGroup": "Créer le groupe",
+    "deleteGroup": "Supprimer le groupe"
   },
   "logs": {
     "title": "Logs de la machine",

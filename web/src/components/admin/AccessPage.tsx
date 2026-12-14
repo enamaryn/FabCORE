@@ -1,83 +1,155 @@
-// Accès (MIG-06.2.3, MVP-04.1) : création d'un compte observateur ou opérateur, puis rôle et machines attribuées
-// à chaque compte. Le mot de passe n'est jamais réaffiché. Un compte Pocket ID reçoit son rôle de son groupe :
-// on ne règle ici que ses machines.
+// Accès (MIG-06.2.3, MVP-04.1, MVP-04.2) : création d'un compte observateur ou opérateur ; pour chaque opérateur,
+// machines (une à une ou par groupe) et types de commande. Groupes de machines gérés ici. Le mot de passe n'est
+// jamais réaffiché. Un compte Pocket ID reçoit son rôle de son groupe : on ne règle ici que ses attributions.
+// L'arrêt d'urgence reste toujours permis sur une machine attribuée ; le serveur vérifie chaque droit.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ApiError, type createApi, type UserAccess } from '../../api.ts';
+import { ApiError, type createApi, type Grants, type MachineGroup, type UserAccess } from '../../api.ts';
+import { commandKinds, type CommandKind } from '../../roles.ts';
 import type { MachineData } from '../../types.ts';
 
 type Api = ReturnType<typeof createApi>;
-const known = ['credentials', 'observer-duplicate', 'observer-limit', 'storage-unavailable', 'forbidden', 'sign-in', 'invalid', 'machine-unknown', 'admin-access'];
+const known = ['credentials', 'observer-duplicate', 'observer-limit', 'storage-unavailable', 'forbidden', 'sign-in', 'invalid', 'machine-unknown', 'admin-access', 'group-unknown', 'group-duplicate', 'group-limit', 'missing'];
+const all = (): Grants => ({ machines: [], groups: [], commands: [...commandKinds] });
 
-function MachinePicker({ machines, selected, change, legend, disabled }: { machines: MachineData[]; selected: string[]; change(value: string[]): void; legend: string; disabled?: boolean }) {
+function useProblem() {
   const { t } = useTranslation('admin');
+  return (error: unknown) => {
+    const code = error instanceof ApiError ? error.code : 'network';
+    return t(known.includes(code) ? 'access.error.' + code : 'access.error.network');
+  };
+}
+
+function Checks<T extends string>({ items, selected, change, legend, empty, disabled }: {
+  items: { id: T; label: string }[]; selected: readonly T[]; change(value: T[]): void; legend: string; empty?: string; disabled?: boolean | undefined;
+}) {
   return <fieldset className="stack" disabled={disabled}><legend>{legend}</legend>
-    {machines.length ? machines.map(machine => <label key={machine.id} className="row"><input type="checkbox" checked={selected.includes(machine.id)}
-      onChange={event => change(event.target.checked ? [...selected, machine.id] : selected.filter(id => id !== machine.id))} />{machine.name}</label>)
-      : <small>{t('access.noMachines')}</small>}
+    {items.length ? items.map(item => <label key={item.id} className="row"><input type="checkbox" checked={selected.includes(item.id)}
+      onChange={event => change(event.target.checked ? items.map(entry => entry.id).filter(id => id === item.id || selected.includes(id)) : selected.filter(id => id !== item.id))} />{item.label}</label>)
+      : empty && <small>{empty}</small>}
   </fieldset>;
 }
 
-function UserRow({ user, machines, api }: { user: UserAccess; machines: MachineData[]; api: Api }) {
+/** Machines, groupes et types de commande d'un opérateur. */
+function GrantFields({ grants, change, machines, groups, disabled }: { grants: Grants; change(value: Grants): void; machines: MachineData[]; groups: MachineGroup[]; disabled?: boolean | undefined }) {
+  const { t } = useTranslation('admin');
+  return <>
+    <Checks items={groups.map(group => ({ id: group.id, label: group.name + ' (' + group.machines.length + ')' }))} selected={grants.groups} change={value => change({ ...grants, groups: value })}
+      legend={t('access.groups')} empty={t('access.noGroups')} disabled={disabled} />
+    <Checks items={machines.map(machine => ({ id: machine.id, label: machine.name }))} selected={grants.machines} change={value => change({ ...grants, machines: value })}
+      legend={t('access.machines')} empty={t('access.noMachines')} disabled={disabled} />
+    <Checks<CommandKind> items={commandKinds.map(kind => ({ id: kind, label: t('access.command.' + kind) }))} selected={grants.commands} change={value => change({ ...grants, commands: value })}
+      legend={t('access.commands')} disabled={disabled} />
+    <small>{t('access.emergencyAlways')}</small>
+  </>;
+}
+
+function UserRow({ user, machines, groups, api }: { user: UserAccess; machines: MachineData[]; groups: MachineGroup[]; api: Api }) {
   const { t } = useTranslation('admin');
   const { t: common } = useTranslation();
-  const client = useQueryClient();
-  const [role, setRole] = useState<'observer' | 'operator'>(user.role ?? 'operator'), [selected, setSelected] = useState(user.machines);
+  const client = useQueryClient(), problem = useProblem();
+  const [role, setRole] = useState<'observer' | 'operator'>(user.role ?? 'operator');
+  const [grants, setGrants] = useState<Grants>({ machines: user.machines, groups: user.groups, commands: user.commands });
   const [busy, setBusy] = useState(false), [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   async function save() {
     if (busy) return;
     setBusy(true); setResult(null);
     try {
-      await api.setAccess(user.username, user.local ? role : 'operator', role === 'operator' || !user.local ? selected : []);
+      const operator = !user.local || role === 'operator';
+      await api.setAccess(user.username, user.local ? role : 'operator', operator ? grants : all());
       setResult({ ok: true, text: t('access.saved') });
       await client.invalidateQueries({ queryKey: ['users'] });
-    } catch (error) {
-      const code = error instanceof ApiError ? error.code : 'network';
-      setResult({ ok: false, text: t(known.includes(code) ? 'access.error.' + code : 'access.error.network') });
-    } finally { setBusy(false); }
+    } catch (error) { setResult({ ok: false, text: problem(error) }); } finally { setBusy(false); }
   }
   const operator = !user.local || role === 'operator';
   return <li className="panel stack" data-user={user.username}>
     <div className="row between wrap"><strong>{user.username}</strong><span>{user.local ? common('role.' + role) : t('access.federated')}</span></div>
     {user.local && <label className="stack">{t('access.role')}<select value={role} disabled={busy} onChange={event => setRole(event.target.value === 'operator' ? 'operator' : 'observer')}>
       <option value="observer">{common('role.observer')}</option><option value="operator">{common('role.operator')}</option></select></label>}
-    {operator && <MachinePicker machines={machines} selected={selected} change={setSelected} legend={t('access.machines')} disabled={busy} />}
+    {operator && <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups} disabled={busy} />}
     <div className="row wrap"><button type="button" disabled={busy} onClick={() => { void save(); }}>{t('access.save')}</button></div>
     {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
   </li>;
 }
 
-function UserList({ api, machines }: { api: Api; machines: MachineData[] }) {
+function GroupRow({ group, machines, api }: { group: MachineGroup; machines: MachineData[]; api: Api }) {
   const { t } = useTranslation('admin');
-  const client = useQueryClient();
+  const client = useQueryClient(), problem = useProblem();
+  const [name, setName] = useState(group.name), [selected, setSelected] = useState(group.machines);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function run(action: () => Promise<unknown>) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try { await action(); await Promise.all([client.invalidateQueries({ queryKey: ['machine-groups'] }), client.invalidateQueries({ queryKey: ['users'] })]); }
+    catch (failure) { setError(problem(failure)); } finally { setBusy(false); }
+  }
+  return <li className="panel stack" data-group={group.id}>
+    <label className="stack">{t('access.groupName')}<input value={name} maxLength={60} disabled={busy} onChange={event => setName(event.target.value)} /></label>
+    <Checks items={machines.map(machine => ({ id: machine.id, label: machine.name }))} selected={selected} change={setSelected} legend={t('access.groupMachines')} empty={t('access.noMachines')} disabled={busy} />
+    <div className="row wrap">
+      <button type="button" disabled={busy} onClick={() => { void run(() => api.saveMachineGroup({ id: group.id, name: name.trim(), machines: selected })); }}>{t('access.save')}</button>
+      <button type="button" className="danger" disabled={busy} onClick={() => { void run(() => api.deleteMachineGroup(group.id)); }}>{t('access.deleteGroup')}</button>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+  </li>;
+}
+
+function GroupList({ api, machines, groups }: { api: Api; machines: MachineData[]; groups: MachineGroup[] | undefined }) {
+  const { t } = useTranslation('admin');
+  const client = useQueryClient(), problem = useProblem();
+  const [name, setName] = useState(''), [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function create() {
+    if (busy) return;
+    if (!name.trim()) { setError(t('access.error.invalid')); return; }
+    setBusy(true); setError('');
+    try {
+      await api.saveMachineGroup({ name: name.trim(), machines: selected });
+      setName(''); setSelected([]);
+      await client.invalidateQueries({ queryKey: ['machine-groups'] });
+    } catch (failure) { setError(problem(failure)); } finally { setBusy(false); }
+  }
+  return <section className="stack" aria-labelledby="access-groups">
+    <h2 id="access-groups">{t('access.groupsTitle')}</h2>
+    <p>{t('access.groupsHelp')}</p>
+    {groups?.length ? <ul className="stack plain">{groups.map(group => <GroupRow key={group.id + ':' + group.name + ':' + group.machines.join(',')} group={group} machines={machines} api={api} />)}</ul> : null}
+    <form className="panel stack" onSubmit={event => { event.preventDefault(); void create(); }}>
+      <label className="stack">{t('access.groupName')}<input value={name} maxLength={60} autoComplete="off" onChange={event => setName(event.target.value)} /></label>
+      <Checks items={machines.map(machine => ({ id: machine.id, label: machine.name }))} selected={selected} change={setSelected} legend={t('access.groupMachines')} empty={t('access.noMachines')} disabled={busy} />
+      <div className="row wrap"><button type="submit" disabled={busy}>{t('access.createGroup')}</button></div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  </section>;
+}
+
+function UserList({ api, machines, groups }: { api: Api; machines: MachineData[]; groups: MachineGroup[] }) {
+  const { t } = useTranslation('admin');
+  const client = useQueryClient(), problem = useProblem();
   const users = useQuery({ queryKey: ['users'], queryFn: ({ signal }) => api.users(signal) });
-  const [federated, setFederated] = useState(''), [selected, setSelected] = useState<string[]>([]);
+  const [federated, setFederated] = useState(''), [grants, setGrants] = useState<Grants>(all);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   async function assign() {
     if (busy) return;
     if (federated.trim().length < 3) { setError(t('access.error.invalid')); return; }
     setBusy(true); setError('');
     try {
-      await api.setAccess(federated.trim(), 'operator', selected);
-      setFederated(''); setSelected([]);
+      await api.setAccess(federated.trim(), 'operator', grants);
+      setFederated(''); setGrants(all());
       await client.invalidateQueries({ queryKey: ['users'] });
-    } catch (failure) {
-      const code = failure instanceof ApiError ? failure.code : 'network';
-      setError(t(known.includes(code) ? 'access.error.' + code : 'access.error.network'));
-    } finally { setBusy(false); }
+    } catch (failure) { setError(problem(failure)); } finally { setBusy(false); }
   }
   return <section className="stack" aria-labelledby="access-users">
     <h2 id="access-users">{t('access.users')}</h2>
     <p>{t('access.usersHelp')}</p>
     {users.isPending ? <p role="status">{t('access.loading')}</p> : users.isError ? <p className="error" role="alert">{t('access.error.network')}</p>
-      : users.data.length ? <ul className="stack plain">{users.data.map(user => <UserRow key={user.username + ':' + (user.role ?? '') + ':' + user.machines.join(',')} user={user} machines={machines} api={api} />)}</ul>
+      : users.data.length ? <ul className="stack plain">{users.data.map(user => <UserRow key={JSON.stringify(user)} user={user} machines={machines} groups={groups} api={api} />)}</ul>
       : <p>{t('access.noUsers')}</p>}
     <form className="panel stack" onSubmit={event => { event.preventDefault(); void assign(); }}>
       <h3>{t('access.federatedTitle')}</h3>
       <p>{t('access.federatedHelp')}</p>
-      <label className="stack">{t('access.federatedUsername')}<input value={federated} maxLength={128} autoComplete="off" onChange={event => setFederated(event.target.value)} /></label>
-      <MachinePicker machines={machines} selected={selected} change={setSelected} legend={t('access.machines')} disabled={busy} />
+      <label className="stack">{t('access.federatedUsername')}<input value={federated} maxLength={40} autoComplete="off" onChange={event => setFederated(event.target.value)} /></label>
+      <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups} disabled={busy} />
       <div className="row wrap"><button type="submit" disabled={busy}>{t('access.assign')}</button></div>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
@@ -87,9 +159,10 @@ function UserList({ api, machines }: { api: Api; machines: MachineData[] }) {
 export function AccessPage({ api, machines }: { api: Api; machines: MachineData[] }) {
   const { t } = useTranslation('admin');
   const { t: common } = useTranslation();
-  const client = useQueryClient();
+  const client = useQueryClient(), problem = useProblem();
+  const groups = useQuery({ queryKey: ['machine-groups'], queryFn: ({ signal }) => api.machineGroups(signal) });
   const [username, setUsername] = useState(''), [password, setPassword] = useState(''), [confirm, setConfirm] = useState('');
-  const [role, setRole] = useState<'observer' | 'operator'>('observer'), [selected, setSelected] = useState<string[]>([]);
+  const [role, setRole] = useState<'observer' | 'operator'>('observer'), [grants, setGrants] = useState<Grants>(all);
   const [busy, setBusy] = useState(false), [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   async function submit() {
     if (busy) return;
@@ -97,14 +170,11 @@ export function AccessPage({ api, machines }: { api: Api; machines: MachineData[
     if (password !== confirm) { setResult({ ok: false, text: t('access.mismatch') }); return; }
     setBusy(true); setResult(null);
     try {
-      const created = await api.addObserver(username.trim(), password, role, role === 'operator' ? selected : []);
-      setUsername(''); setPassword(''); setConfirm(''); setSelected([]);
+      const created = await api.addObserver(username.trim(), password, role, role === 'operator' ? grants : all());
+      setUsername(''); setPassword(''); setConfirm(''); setGrants(all());
       setResult({ ok: true, text: t(role === 'operator' ? 'access.createdOperator' : 'access.created', { username: created.username }) });
       await client.invalidateQueries({ queryKey: ['users'] });
-    } catch (error) {
-      const code = error instanceof ApiError ? error.code : 'network';
-      setResult({ ok: false, text: t(known.includes(code) ? 'access.error.' + code : 'access.error.network') });
-    } finally { setBusy(false); setPassword(''); setConfirm(''); }
+    } catch (error) { setResult({ ok: false, text: problem(error) }); } finally { setBusy(false); setPassword(''); setConfirm(''); }
   }
   return <div className="stack">
     <form className="panel stack" onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -116,10 +186,11 @@ export function AccessPage({ api, machines }: { api: Api; machines: MachineData[
       <label className="stack">{t('access.username')}<input value={username} minLength={3} maxLength={40} autoComplete="off" required onChange={event => setUsername(event.target.value)} /></label>
       <label className="stack">{t('access.password')}<input type="password" value={password} minLength={12} maxLength={128} autoComplete="new-password" required aria-describedby="access-password-help" onChange={event => setPassword(event.target.value)} /></label><small id="access-password-help">{t('access.passwordHelp')}</small>
       <label className="stack">{t('access.confirm')}<input type="password" value={confirm} maxLength={128} autoComplete="new-password" required onChange={event => setConfirm(event.target.value)} /></label>
-      {role === 'operator' && <MachinePicker machines={machines} selected={selected} change={setSelected} legend={t('access.machines')} disabled={busy} />}
+      {role === 'operator' && <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups.data ?? []} disabled={busy} />}
       <div className="row wrap"><button type="submit" className="primary" disabled={busy}>{t('access.create')}</button></div>
       {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
     </form>
-    <UserList api={api} machines={machines} />
+    <GroupList api={api} machines={machines} groups={groups.data} />
+    <UserList api={api} machines={machines} groups={groups.data ?? []} />
   </div>;
 }

@@ -1,3 +1,4 @@
+import { commandKinds, type CommandKind } from './roles.ts';
 import type { ReplanPreview } from './production-actuals.ts';
 import type { ProjectBoard, Project, ProductionWork } from '../../src/domain/projects.ts';
 import { bambuCameraConfig } from '../../src/domain/camera.ts';
@@ -221,8 +222,8 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('lines' in value) || !Array.isArray(value.lines)) throw new ApiError('logs-unavailable', 503);
       return value as MachineLog;
     },
-    async addObserver(username: string, password: string, role: 'observer' | 'operator' = 'observer', machines: string[] = []): Promise<{ username: string }> {
-      const value = await request('observers', role === 'operator' ? { username, password, role, machines } : { username, password });
+    async addObserver(username: string, password: string, role: 'observer' | 'operator' = 'observer', grants: Grants = { machines: [], groups: [], commands: [...commandKinds] }): Promise<{ username: string }> {
+      const value = await request('observers', role === 'operator' ? { username, password, role, ...grants } : { username, password });
       if (!value || typeof value !== 'object' || !('username' in value) || typeof value.username !== 'string') throw new ApiError('response', 502);
       return { username: value.username };
     },
@@ -231,11 +232,22 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!value || typeof value !== 'object' || !('users' in value) || !Array.isArray(value.users) || !value.users.every(userAccess)) throw new ApiError('response', 502);
       return value.users as UserAccess[];
     },
-    async setAccess(username: string, role: 'observer' | 'operator', machines: string[]): Promise<UserAccess> {
-      const value = await request('users/access', { username, role, machines });
+    async setAccess(username: string, role: 'observer' | 'operator', grants: Grants): Promise<UserAccess> {
+      const value = await request('users/access', { username, role, ...grants });
       if (!userAccess(value)) throw new ApiError('response', 502);
       return value;
     },
+    async machineGroups(signal?: AbortSignal): Promise<MachineGroup[]> {
+      const value = await request('machine-groups', undefined, signal);
+      if (!value || typeof value !== 'object' || !('groups' in value) || !Array.isArray(value.groups) || !value.groups.every(machineGroup)) throw new ApiError('response', 502);
+      return value.groups as MachineGroup[];
+    },
+    async saveMachineGroup(group: { id?: string; name: string; machines: string[] }): Promise<MachineGroup> {
+      const value = await request('machine-groups', group);
+      if (!machineGroup(value)) throw new ApiError('response', 502);
+      return value;
+    },
+    async deleteMachineGroup(id: string): Promise<void> { await request('machine-groups/delete', { id }); },
     async enrollment(action: 'status' | 'begin' | 'confirm' | 'cancel' | 'replace' | 'disable' | 'codes', fields: { password?: string; code?: string } = {}) {
       const result = await request('account/totp', { action, ...fields });
       if (result && typeof result === 'object') {
@@ -276,11 +288,20 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
 
 /** MVP-04.1 · pilotage, transfert et lancement : administrateur ou opérateur (le serveur limite l'opérateur à ses machines). */
 
-/** MVP-04.1 : compte local (rôle modifiable) ou identifiant Pocket ID (rôle donné par son groupe, `role: null`). */
-export interface UserAccess { username: string; role: 'observer' | 'operator' | null; local: boolean; machines: string[] }
+/** MVP-04.1 : compte local (rôle modifiable) ou identifiant Pocket ID (rôle donné par son groupe, `role: null`).
+ * MVP-04.2 : groupes de machines et types de commande attribués. */
+export interface Grants { machines: string[]; groups: string[]; commands: CommandKind[] }
+export interface UserAccess extends Grants { username: string; role: 'observer' | 'operator' | null; local: boolean }
+export interface MachineGroup { id: string; name: string; machines: string[] }
+const strings = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string');
+function machineGroup(value: unknown): value is MachineGroup {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === 'string' && typeof item.name === 'string' && strings(item.machines);
+}
 function userAccess(value: unknown): value is UserAccess {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
   return typeof item.username === 'string' && (item.role === null || item.role === 'observer' || item.role === 'operator') && typeof item.local === 'boolean' &&
-    Array.isArray(item.machines) && item.machines.every(machine => typeof machine === 'string');
+    strings(item.machines) && strings(item.groups) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
 }

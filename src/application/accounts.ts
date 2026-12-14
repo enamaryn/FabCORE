@@ -1,9 +1,9 @@
 // Comptes locaux (MIG-04) : activation de l'administrateur, vérification des identifiants, observateurs et
-// opérateurs (MVP-04.1) avec leurs machines attribuées.
+// opérateurs (MVP-04.1) avec leurs machines attribuées, groupes de machines et types de commande (MVP-04.2).
 // Hachage scrypt (sel 16 octets, clé 64 octets), comparaison à temps constant. Les sessions restent côté HTTP.
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { machineList, type MachineAccess, type Role } from './access.ts';
+import { commandKinds, commandList, commandsOf, groupList, machineList, withoutGroup, type MachineAccess, type MachineGroup, type Role } from './access.ts';
 import { ServiceError } from './errors.ts';
 import type { FabCoreState, StateStore } from './state-store.ts';
 
@@ -28,6 +28,29 @@ export function createAccountService({ store, persist, activation, now = () => D
   /** Jeton courant ; une fonction est relue à chaque contrôle (rotation par `fabcore setup-token rotate`). */
   activation: Activation | (() => Activation); now?: () => number;
 }) {
+  // MVP-04.2 · attributions d'un compte : machines une à une, groupes de machines, types de commande.
+  const grants = (username: string) => ({
+    machines: store.state.machineAccess?.[username] ?? [], groups: store.state.groupAccess?.[username] ?? [], commands: [...commandsOf(store.state, username)],
+  });
+  const request = (data: Input) => ({
+    machines: data.machines === undefined ? [] : machineList(data.machines, store.state.machines.map(machine => machine.id)),
+    groups: groupList(data.groups, store.state.machineGroups ?? []), commands: commandList(data.commands),
+  });
+  /** Nouvelles attributions d'un compte ; `null` (observateur) les efface. Tous les types cochés : rien n'est stocké. */
+  function withGrants(username: string, granted: ReturnType<typeof request> | null) {
+    const put = (map: MachineAccess | undefined, value: string[] | undefined) => {
+      const next = { ...map };
+      if (value?.length) next[username] = value; else delete next[username];
+      return next;
+    };
+    const commands = { ...store.state.commandAccess };
+    if (granted && granted.commands.length < commandKinds.length) commands[username] = granted.commands; else delete commands[username];
+    return {
+      ...(store.state.machineAccess || granted?.machines.length ? { machineAccess: put(store.state.machineAccess, granted?.machines) } : {}),
+      ...(store.state.groupAccess || granted?.groups.length ? { groupAccess: put(store.state.groupAccess, granted?.groups) } : {}),
+      ...(store.state.commandAccess || commands[username] ? { commandAccess: commands } : {}),
+    };
+  }
   const current = () => typeof activation === 'function' ? activation() : activation;
   let pendingSetup: Promise<void> | undefined;
   const requireUninstalled = () => {
@@ -84,13 +107,15 @@ export function createAccountService({ store, persist, activation, now = () => D
     },
     /** Comptes locaux (hors administrateur) et identifiants Pocket ID ayant des machines attribuées. */
     users() {
-      const access = store.state.machineAccess ?? {};
-      const local = (store.state.observers ?? []).map(entry => ({ username: entry.username, role: entry.role ?? 'observer' as const, local: true, machines: access[entry.username] ?? [] }));
-      const federated = Object.entries(access).filter(([username]) => !local.some(entry => entry.username === username) && username !== store.state.admin?.username)
-        .map(([username, machines]) => ({ username, role: null, local: false, machines }));
-      return { users: [...local, ...federated] };
+      const state = store.state, local = state.observers ?? [];
+      const names = [...new Set([...Object.keys(state.machineAccess ?? {}), ...Object.keys(state.groupAccess ?? {}), ...Object.keys(state.commandAccess ?? {})])]
+        .filter(username => !local.some(entry => entry.username === username) && username !== state.admin?.username);
+      return { users: [
+        ...local.map(entry => ({ username: entry.username, role: entry.role ?? 'observer' as const, local: true, ...grants(entry.username) })),
+        ...names.map(username => ({ username, role: null, local: false, ...grants(username) })),
+      ] };
     },
-    /** Rôle d'un compte local et machines d'un opérateur (local ou Pocket ID, dont le rôle vient du groupe). */
+    /** Rôle d'un compte local, et machines, groupes et types de commande d'un opérateur (local ou Pocket ID). */
     async setAccess(data: Input) {
       const username = field(data, 'username', 40).trim();
       if (username.length < 3 || /\s/.test(username)) throw new ServiceError(400, 'invalid');
@@ -100,31 +125,49 @@ export function createAccountService({ store, persist, activation, now = () => D
       const role = data.role === undefined ? local?.role ?? (local ? 'observer' : undefined) : data.role;
       if (local && role !== 'observer' && role !== 'operator') throw new ServiceError(400, 'invalid');
       if (!local && data.role !== undefined && data.role !== 'operator') throw new ServiceError(400, 'invalid');
-      const machines = machineList(data.machines, store.state.machines.map(machine => machine.id));
-      const access: MachineAccess = { ...store.state.machineAccess };
-      if (machines.length && role !== 'observer') access[username] = machines; else delete access[username];
+      const granted = role === 'observer' ? null : request(data);
       await persist({
-        ...store.state, machineAccess: access,
+        ...store.state, ...withGrants(username, granted),
         ...(local ? { observers: observers.map(entry => entry.username !== username ? entry
           : role === 'operator' ? { ...entry, role: 'operator' as const } : { username: entry.username, salt: entry.salt, hash: entry.hash }) } : {}),
       });
-      return { username, role: local ? role as Role : null, local: Boolean(local), machines: access[username] ?? [] };
+      return { username, role: local ? role as Role : null, local: Boolean(local), ...grants(username) };
     },
     async addObserver(data: Input): Promise<{ username: string }> {
       const { username, password } = credentials(data);
       if (username.length < 3 || password.length < 12) throw new ServiceError(400, 'credentials');
       if (data.role !== undefined && data.role !== 'observer' && data.role !== 'operator') throw new ServiceError(400, 'invalid');
       const operator = data.role === 'operator';
-      const machines = operator && data.machines !== undefined ? machineList(data.machines, store.state.machines.map(machine => machine.id)) : [];
+      const granted = operator ? request(data) : null;
       const created = await account(password);
       const latest = store.state.observers ?? [];
       if (store.state.admin?.username === username || latest.some(entry => entry.username === username)) throw new ServiceError(409, 'observer-duplicate');
       if (latest.length >= 16) throw new ServiceError(409, 'observer-limit');
-      const access: MachineAccess = { ...store.state.machineAccess };
-      if (machines.length) access[username] = machines; else delete access[username];
-      await persist({ ...store.state, observers: [...latest, { username, ...created, ...(operator ? { role: 'operator' as const } : {}) }],
-        ...(store.state.machineAccess || machines.length ? { machineAccess: access } : {}) });
+      await persist({ ...store.state, observers: [...latest, { username, ...created, ...(operator ? { role: 'operator' as const } : {}) }], ...withGrants(username, granted) });
       return { username };
+    },
+    /** MVP-04.2 · groupes de machines (administrateur). */
+    groups(): { groups: MachineGroup[] } {
+      return { groups: store.state.machineGroups ?? [] };
+    },
+    async saveGroup(data: Input): Promise<MachineGroup> {
+      const name = field(data, 'name', 60).trim();
+      if (!name) throw new ServiceError(400, 'invalid');
+      const groups = store.state.machineGroups ?? [];
+      const id = data.id === undefined ? randomUUID() : field(data, 'id', 36);
+      const existing = groups.find(group => group.id === id);
+      if (data.id !== undefined && !existing) throw new ServiceError(404, 'missing');
+      if (groups.some(group => group.id !== id && group.name.toLowerCase() === name.toLowerCase())) throw new ServiceError(409, 'group-duplicate');
+      if (!existing && groups.length >= 100) throw new ServiceError(409, 'group-limit');
+      const group = { id, name, machines: machineList(data.machines ?? [], store.state.machines.map(machine => machine.id)) };
+      await persist({ ...store.state, machineGroups: existing ? groups.map(entry => entry.id === id ? group : entry) : [...groups, group] });
+      return group;
+    },
+    async deleteGroup(id: string): Promise<void> {
+      const groups = store.state.machineGroups ?? [];
+      if (!groups.some(group => group.id === id)) throw new ServiceError(404, 'missing');
+      const groupAccess = withoutGroup(store.state.groupAccess, id);
+      await persist({ ...store.state, machineGroups: groups.filter(group => group.id !== id), ...(groupAccess ? { groupAccess } : {}) });
     },
   };
 }

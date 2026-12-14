@@ -133,10 +133,10 @@ Reste à faire pour clore le jalon :
 
 ## MVP-04 · Comptes, rôles et permissions
 
-En cours. MVP-04.1 ajoute le rôle Opérateur limité aux machines que l’administrateur coche pour chaque compte (local ou Pocket ID).
+En cours. MVP-04.1 a ajouté le rôle Opérateur limité aux machines que l’administrateur coche pour chaque compte (local ou Pocket ID) ; MVP-04.2 ajoute les groupes de machines et les types de commande par compte.
 
-- [ ] MVP-04.1 Rôle Opérateur : pilotage, transfert et lancement sur les machines autorisées. L’opérateur ne voit que les machines cochées pour son compte (parc, fiches, fichiers, caméras, temps réel) ; il met en pause, reprend, arrête, déclenche l’arrêt d’urgence, chauffe, déplace, envoie, transfère et lance. Console G-code, configuration Klipper, nivellement, journaux machine et administration restent à l’administrateur. Compte local (rôle stocké, migration PostgreSQL 0002) ou groupe Pocket ID `FABCORE_OIDC_OPERATOR_GROUP` ; écran **Comptes et accès**. Rôle et machines relus à chaque requête. Ouvert.
-- [ ] MVP-04.2 Permissions par machine, groupe de machines, type de commande et utilisateur.
+- [x] MVP-04.1 Rôle Opérateur : pilotage, transfert et lancement sur les machines autorisées. L’opérateur ne voit que les machines cochées pour son compte (parc, fiches, fichiers, caméras, temps réel) ; il met en pause, reprend, arrête, déclenche l’arrêt d’urgence, chauffe, déplace, envoie, transfère et lance. Console G-code, configuration Klipper, nivellement, journaux machine et administration restent à l’administrateur. Compte local (rôle stocké, migration PostgreSQL 0002) ou groupe Pocket ID `FABCORE_OIDC_OPERATOR_GROUP` ; écran **Comptes et accès**. Rôle et machines relus à chaque requête. Fusionné (#184).
+- [ ] MVP-04.2 Permissions par machine, groupe de machines, type de commande et utilisateur. Groupes de machines nommés (écran **Comptes et accès**), attribuables à un opérateur en plus de machines une à une ; types de commande cochés par compte : tâche (pause, reprise, arrêt), lancement, réglages (chauffe, ventilateurs, éclairage, déplacements, laser), fichiers (envoi, suppression, transfert). Arrêt d’urgence toujours permis sur une machine attribuée. Comptes MVP-04.1 sans types enregistrés : tous permis. Vérifié côté serveur, boutons masqués selon `commands` de la session. Ouvert.
 - [ ] MVP-04.3 Correspondance des groupes OIDC, assistant Pocket ID (découverte, test, association de l’administrateur).
 - [ ] MVP-04.4 Gestion des utilisateurs : invitation par e-mail, désactivation, réinitialisation.
 - [ ] MVP-04.5 Journal d’audit des opérations sensibles.

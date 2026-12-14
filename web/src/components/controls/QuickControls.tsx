@@ -12,7 +12,7 @@ export function QuickControls(props: ControlProps) {
   const [operatorPresent, setOperatorPresent] = useState(false);
   const data = props.controls;
   const laser = data?.laser;
-  const admin = canPilot(props.role);
+  const admin = canPilot(props.role, 'controls');
   const modes = ['silent', 'balanced', 'sport', 'ludicrous'];
   const draftKey = (id: string) => `${props.machine.id}:${id}`;
   const pulse = { action: 'laser-pulse', value: power.trim() ? Number(power) : NaN, duration, operatorPresent };

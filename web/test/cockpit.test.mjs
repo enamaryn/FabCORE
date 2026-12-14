@@ -97,3 +97,16 @@ test('Cockpit (MVP-04.1) : l’opérateur pilote la tâche et l’urgence, sans 
   const klipper = render(stopped, 'operator');
   assert.doesNotMatch(klipper, />Redémarrer le firmware<\/button>/); assert.match(klipper, /Arrêt d’urgence logiciel/);
 });
+
+test('Cockpit (MVP-04.2) : types de commande de l’opérateur, arrêt d’urgence toujours affiché', async () => {
+  const { setCommands } = await server.ssrLoadModule('/src/roles.ts');
+  const capable = { ...machine, kind: 'klipper', model: 'Klipper', capabilities: { ...machine.capabilities, commands: true, commandActions: ['start', 'pause', 'resume', 'stop', 'emergencyStop'] } };
+  try {
+    setCommands(['controls']);
+    const limited = render(capable, 'operator');
+    assert.doesNotMatch(limited, />Pause<\/button>|>Stop<\/button>/); assert.match(limited, /Arrêt d’urgence logiciel/);
+    assert.match(render(capable, 'admin'), />Pause<\/button>/, 'administrateur non concerné');
+    setCommands(['job']);
+    assert.match(render(capable, 'operator'), />Pause<\/button>/);
+  } finally { setCommands(undefined); }
+});

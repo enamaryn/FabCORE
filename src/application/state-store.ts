@@ -1,5 +1,5 @@
 import type { ProjectBoard } from '../domain/projects.ts';
-import type { MachineAccess } from './access.ts';
+import type { CommandKind, MachineAccess, MachineGroup } from './access.ts';
 import { ServiceError } from './errors.ts';
 
 // Port de persistance de l'état d'installation (ADR 0003) : implémenté par `poc/store.mjs` (JSON) et
@@ -22,6 +22,10 @@ export type FabCoreState = {
   observers?: Account[];
   /** MVP-04.1 · machines attribuées par identifiant de compte (opérateurs locaux ou Pocket ID). */
   machineAccess?: MachineAccess;
+  /** MVP-04.2 : groupes de machines, groupes attribués et types de commande par compte (absent : tous). */
+  machineGroups?: MachineGroup[];
+  groupAccess?: MachineAccess;
+  commandAccess?: Record<string, CommandKind[]>;
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];
   notifications?: Record<string, unknown>;
