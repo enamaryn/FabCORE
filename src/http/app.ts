@@ -23,6 +23,32 @@ export interface HttpDependencies {
   onFailure?(): void;
   /** Requête sans route : réponse de repli (404 ou 405 historiques), avant toute lecture du corps. */
   fallback?: RawHandler;
+  /** Journal d'audit (MVP-04.5) : appelé à la fin de chaque écriture `/api/*` routée, réponse envoyée ou abandonnée. */
+  audit?(entry: AuditRecord): void;
+}
+
+/** Écriture vue par le journal d'audit : champs choisis, jamais le corps entier ni un secret. */
+export interface AuditRecord {
+  actor: string | null; role: Role | null; action: string; status: number;
+  subject?: string; machine?: string; detail?: string; requestId?: string;
+}
+
+// Vérifications sans effet : non journalisées.
+const unaudited = new Set(['/api/setup/check', '/api/invitations/check']);
+// Seuls ces champs du corps (ou de la requête pour un envoi brut) peuvent être recopiés dans le journal.
+const auditedFields = ['id', 'action', 'mode', 'role', 'disabled', 'kind', 'axis', 'distance', 'value', 'point', 'name', 'path', 'destination', 'command'];
+/** Corps JSON lu par un gestionnaire brut du POC, exposé au journal d'audit. */
+export const auditBody = Symbol.for('fabcore.auditBody');
+
+function auditDetail(body: unknown, query: unknown) {
+  const source = { ...(query && typeof query === 'object' ? query : {}), ...(body && typeof body === 'object' && !Array.isArray(body) ? body : {}) } as Record<string, unknown>;
+  const parts: string[] = [];
+  for (const key of auditedFields) {
+    const value = source[key];
+    if (typeof value === 'number' || typeof value === 'boolean') parts.push(`${key}=${value}`);
+    else if (typeof value === 'string' && value) parts.push(`${key}=${value.slice(0, key === 'command' ? 80 : 60)}`);
+  }
+  return parts.join(' ');
 }
 
 /** Gestionnaire écrivant directement la réponse Node (flux, fichiers, caméras), corps de requête non lu. */
@@ -115,6 +141,36 @@ export function createHttpApp(dependencies: HttpDependencies, routes: RouteModul
       return;
     }
     if (request.url.includes('?') && !request.routeOptions.config.query) throw new HttpError(404, 'missing');
+    const route = request.routeOptions.url ?? '';
+    if (dependencies.audit && request.method !== 'GET' && request.method !== 'HEAD' && route.startsWith('/api/') && !unaudited.has(route)) {
+      // Session lue avant le gestionnaire : une déconnexion reste attribuée à son auteur.
+      const viewer = dependencies.viewer(request.raw);
+      const audit = dependencies.audit;
+      let recorded = false;
+      const record = () => {
+        if (recorded) return;
+        recorded = true;
+        try {
+          const raw = request.raw as IncomingMessage & { [auditBody]?: unknown };
+          const body = request.body ?? raw[auditBody];
+          const params = request.params as Record<string, unknown> | undefined;
+          const subject = body && typeof body === 'object' && typeof (body as Record<string, unknown>).username === 'string' ? (body as Record<string, string>).username : undefined;
+          const detail = auditDetail(body, request.query);
+          const requestId = reply.raw.getHeader('X-Request-Id');
+          audit({
+            actor: viewer?.username ?? null, role: viewer?.role ?? null,
+            action: `${request.method} ${route.replace(/\([^)]*\)/g, '')}`,
+            // Réponse jamais commencée (client parti) : 499, comme les mandataires.
+            status: reply.raw.headersSent ? reply.raw.statusCode : 499,
+            ...(subject ? { subject } : {}), ...(route.startsWith('/api/machines/') && typeof params?.id === 'string' ? { machine: params.id } : {}),
+            ...(detail ? { detail } : {}), ...(typeof requestId === 'string' ? { requestId } : {}),
+          });
+        } catch { /* le journal ne doit jamais casser une réponse */ }
+      };
+      // `finish` : réponse remise avant que le client ne la lise ; `close` : client parti avant la fin.
+      reply.raw.once('finish', record);
+      reply.raw.once('close', record);
+    }
   });
   // Corps JSON comme le POC : 4 Kio au plus ; corps vide toléré (déconnexion), validé ensuite par le schéma de la route.
   app.removeContentTypeParser('application/json');

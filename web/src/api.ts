@@ -19,6 +19,9 @@ export type Diagnostics = {
   events: { at: string; area: string; code: string; id: string | null }[];
   machines?: Record<string, { reportAt?: string | null; frameAt?: string | null }>;
 };
+export type AuditOutcome = 'ok' | 'refused' | 'failed';
+export type AuditEntry = { at: string; actor: string | null; role: string | null; action: string; status: number; outcome: AuditOutcome; subject?: string; machine?: string; detail?: string; requestId?: string };
+export type AuditFilter = { actor?: string; machine?: string; outcome?: AuditOutcome; text?: string };
 export type MachineLog = { machine: { id: string; name: string; kind?: string; mode?: string }; lines: { at?: string; event?: string; level?: string; requestId?: string; details?: Record<string, unknown> }[] };
 export type VersionStatus = { current: string | null; latest: string | null; updateAvailable: boolean; checkedAt: string | null };
 export class ApiError extends Error {
@@ -216,6 +219,14 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('diagnostics', undefined, signal);
       if (!value || typeof value !== 'object' || !('fleet' in value) || !Array.isArray(value.fleet) || !('events' in value) || !Array.isArray(value.events)) throw new ApiError('response', 502);
       return value as Diagnostics;
+    },
+    /** Journal d'audit (MVP-04.5), administrateur ; 300 entrées au plus, plus récentes d'abord. */
+    async audit(filter: AuditFilter = {}, signal?: AbortSignal): Promise<{ entries: AuditEntry[]; storage: 'file' | 'memory' | 'unavailable' }> {
+      const query = new URLSearchParams({ limit: '300' });
+      for (const key of ['actor', 'machine', 'outcome', 'text'] as const) { const value = filter[key]?.trim(); if (value) query.set(key, value); }
+      const value = await request('audit?' + query.toString(), undefined, signal);
+      if (!value || typeof value !== 'object' || !('entries' in value) || !Array.isArray(value.entries)) throw new ApiError('response', 502);
+      return value as { entries: AuditEntry[]; storage: 'file' | 'memory' | 'unavailable' };
     },
     async machineLog(id: string, signal?: AbortSignal): Promise<MachineLog> {
       const value = await request('machines/' + encodeURIComponent(id) + '/logs', undefined, signal, 15000);

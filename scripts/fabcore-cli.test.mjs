@@ -327,6 +327,13 @@ test('fabcore logs (MVP-03.5) : journal d’une machine par identifiant ou débu
   assert.equal(server.status, 1);
   assert.match(server.stderr, /aucun service systemd/);
   assert.match(run(['help']).stdout, /logs \[-f\]/);
+  assert.match(run(['logs', '--audit']).stderr, /aucun journal d'audit/);
+  mkdirSync(join(data, 'audit'));
+  const audit = (outcome, action) => JSON.stringify({ at: '2026-12-14T12:00:00.000Z', actor: 'atelier', role: 'admin', action, status: 200, outcome });
+  writeFileSync(join(data, 'audit', 'audit.log.1'), audit('ok', 'POST /api/login') + '\n');
+  writeFileSync(join(data, 'audit', 'audit.log'), [audit('refused', 'POST /api/machines/:id/command'), audit('ok', 'POST /api/logout')].join('\n') + '\n');
+  assert.deepEqual(run(['logs', '--audit']).stdout.trim().split('\n').map(entry => JSON.parse(entry).action), ['POST /api/login', 'POST /api/machines/:id/command', 'POST /api/logout'], 'audit (MVP-04.5) : fichiers tournés d’abord');
+  assert.equal(run(['logs', '--audit', '--errors']).stdout.trim(), audit('refused', 'POST /api/machines/:id/command'));
 });
 
 test('fabcore doctor (MVP-03.6) : accès public de bout en bout, Host remplacé par le reverse proxy détecté', async t => {

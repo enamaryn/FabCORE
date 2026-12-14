@@ -1,6 +1,7 @@
 import { projectRoutes, type ProjectDependencies } from './projects.ts';
 import type { RouteModule } from '../app.ts';
 import { accountRoutes, type AccountDependencies } from './accounts.ts';
+import { auditRoutes, type AuditDependencies } from './audit.ts';
 import { diagnosticsRoutes, type DiagnosticsDependencies } from './diagnostics.ts';
 import { eventRoutes, type EventHandlers } from './events.ts';
 import { fleetRoutes, type FleetDependencies } from './fleet.ts';
@@ -19,6 +20,7 @@ export interface RouteDependencies {
   accounts: AccountDependencies;
   session: SessionDependencies;
   diagnostics: DiagnosticsDependencies;
+  audit: AuditDependencies;
   health: HealthDependencies;
   fleet: FleetDependencies;
   machines: MachineDependencies;
@@ -37,6 +39,7 @@ export const migratedRoutes = (dependencies: RouteDependencies): RouteModule[] =
   projectRoutes(dependencies.projects),
   accountRoutes(dependencies.accounts),
   diagnosticsRoutes(dependencies.diagnostics),
+  auditRoutes(dependencies.audit),
   healthRoutes(dependencies.health),
   fleetRoutes(dependencies.fleet),
   machineRoutes(dependencies.machines),

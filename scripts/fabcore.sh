@@ -26,8 +26,8 @@ Usage : fabcore <commande> [options]
   database check                  Vérifie la base configurée : connexion, TLS, version ≥ 16, droits
   database setup [--yes]          Tout-en-un : installe PostgreSQL local, crée la base, importe et bascule le service
   status                          Version, service, stockage et dernière sauvegarde
-  logs [-f] [-n <lignes>] [--errors] [--machine <id>]
-                                  Journal du service (journalctl), ou d'une machine (identifiant ou début, voir l'URL de sa fiche)
+  logs [-f] [-n <lignes>] [--errors] [--machine <id> | --audit]
+                                  Journal du service (journalctl), d'une machine (identifiant ou début) ou d'audit
   doctor                          Diagnostic en lecture seule : Node, service, réponse HTTP, droits, stockage, sauvegardes
   setup-token rotate              Nouveau jeton d'installation (15 min, usage unique) ; l'ancien n'est plus accepté
   account reset-password <id> [--yes]
@@ -475,19 +475,31 @@ cmd_account() (
   return "$status"
 )
 
-# MVP-03.5 · journaux sans interface : service systemd (journalctl) ou fichier JSON d'une machine (FABCORE_DATA/machine-logs).
+# MVP-03.5 · journaux sans interface : service systemd (journalctl), fichier JSON d'une machine (FABCORE_DATA/machine-logs)
+# ou journal d'audit (MVP-04.5, FABCORE_DATA/audit ; --errors : refus et échecs).
 cmd_logs() {
-  local follow=false lines=100 errors=false machine='' file matches=()
+  local follow=false lines=100 errors=false audit=false machine='' file matches=()
   while (( $# )); do
     case $1 in
       -f|--follow) follow=true ;;
       -n) [[ ${2:-} =~ ^[0-9]{1,6}$ ]] || fail 'Usage : -n <lignes>'; lines=$2; shift ;;
       --errors) errors=true ;;
+      --audit) audit=true ;;
       --machine) [[ ${2:-} =~ ^[A-Za-z0-9-]{4,64}$ ]] || fail 'Usage : --machine <identifiant>'; machine=$2; shift ;;
       *) fail "option inconnue : $1" ;;
     esac
     shift
   done
+  if "$audit"; then
+    file=$data/audit/audit.log
+    [[ -f $file ]] || fail "aucun journal d'audit dans $data/audit."
+    if "$errors"; then
+      if "$follow"; then tail -n +1 -F -- "$file" | grep --line-buffered -E '"outcome":"(refused|failed)"'
+      else cat -- "$file.3" "$file.2" "$file.1" "$file" 2>/dev/null | grep -E '"outcome":"(refused|failed)"' | tail -n "$lines" || true; fi
+    elif "$follow"; then exec tail -n "$lines" -F -- "$file"
+    else cat -- "$file.3" "$file.2" "$file.1" "$file" 2>/dev/null | tail -n "$lines"; fi
+    return 0
+  fi
   if [[ -n $machine ]]; then
     for file in "$data"/machine-logs/"$machine"*.log; do if [[ -f $file ]]; then matches+=("$file"); fi; done
     if (( ${#matches[@]} != 1 )); then

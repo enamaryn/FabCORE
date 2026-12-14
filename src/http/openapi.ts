@@ -9,6 +9,7 @@ export async function openApiDocument(): Promise<unknown> {
     accounts: { enrollment: async () => ({ active: false }), checkSetup: async () => ({ oidc: 'disabled' as const }), installed: unused, setup: unused, login: unused, logout: unused, addObserver: unused, users: unused, invite: unused, resetLink: unused, cancelInvitation: unused, inspectInvitation: unused, acceptInvitation: unused, setDisabled: unused, removeTotp: unused, setAccess: unused, groups: unused, saveGroup: unused, deleteGroup: unused },
     session: { installed: unused, oidcEnabled: unused, viewer: () => null },
     diagnostics: { view: unused, fleet: unused },
+    audit: { read: unused },
     health: { storage: unused, uptimeSeconds: unused },
     fleet: { list: unused },
     machines: { write: unused, spool: unused, networks: unused, catalog: unused, discover: unused },

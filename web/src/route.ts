@@ -2,11 +2,11 @@ import { safeFilePath } from './files.ts';
 
 /** Visualiseur : fichier de la machine (`path`, suivi éventuel du fichier en cours) ou fichier local du navigateur. */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' };
-export type Route = { kind: 'home' | 'machines' | 'history' | 'notifications' | 'diagnostics' | 'access' | 'security' | 'projects' | 'production' | 'cloud' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource };
+export type Route = { kind: 'home' | 'machines' | 'history' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'cloud' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource };
 /** Le lien d’accès au contenu (#content) ne change pas d’écran. Chemins validés, jamais utilisés comme HTML. */
 export function parseRoute(hash: string): Route | null {
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };
-  if (['#notifications', '#diagnostics', '#access', '#security', '#projects', '#production', '#cloud', '#setup'].includes(hash)) return { kind: hash.slice(1) as 'security' | 'notifications' | 'diagnostics' | 'access' | 'projects' | 'production' | 'cloud' | 'setup' };
+  if (['#notifications', '#diagnostics', '#audit', '#access', '#security', '#projects', '#production', '#cloud', '#setup'].includes(hash)) return { kind: hash.slice(1) as 'security' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'projects' | 'production' | 'cloud' | 'setup' };
   // Retour de la connexion d’essai Pocket ID (MVP-04.3) : écran Comptes et accès.
   if (hash === '#access-oidc') return { kind: 'access' };
   if (hash === '#machines/add') return { kind: 'machine-add' };
