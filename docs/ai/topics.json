@@ -572,14 +572,15 @@
   },
   {
     "id": "admin-cli",
-    "title": "Commande fabcore : mise à jour, retour arrière, sauvegarde, restauration, jeton d'installation, récupération locale, diagnostic",
+    "title": "Commande fabcore et santé /api/health : mise à jour, retour arrière, journaux, sauvegarde, restauration, jeton d'installation, récupération locale, diagnostic",
     "files": [
       "scripts/fabcore.sh",
       "scripts/update.sh",
       "scripts/install.sh",
       "scripts/database.mjs",
       "scripts/admin.mjs",
-      "src/application/setup-token.ts"
+      "src/application/setup-token.ts",
+      "src/http/routes/health.ts"
     ],
     "symbols": [],
     "tests": [

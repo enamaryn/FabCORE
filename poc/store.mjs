@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -17,6 +17,8 @@ export function openStore(directory) {
   }
   return {
     get state() { return state; },
+    // Santé (MVP-03.5) : dossier accessible en écriture, comme pour la prochaine sauvegarde.
+    async check() { accessSync(directory, constants.W_OK | constants.X_OK); },
     save(next) {
       const temp = join(directory, `.state-${randomUUID()}.tmp`);
       try {

@@ -1131,6 +1131,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
       secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
+    health: { storage: async () => { await store.check?.(); }, uptimeSeconds: () => process.uptime() },
     fleet: { list: viewer => listFleet(viewer.session) },
     machines: {
       write: (action, data, { viewer, signal, stillSignedIn }) => machineAdmin.write(action, data, { viewer: sessions.get(viewer.session), signal, stillSignedIn }),

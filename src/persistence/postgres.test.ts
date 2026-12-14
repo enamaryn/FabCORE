@@ -38,7 +38,9 @@ test('nouvelle installation : schéma migré, état vide, sauvegardes durables e
   await store.save(state);
   await store.save({ ...state, machines: state.machines.slice(1) });
   await assert.rejects(openPostgresStore({ url, directory }), /database-in-use/, 'une seule instance par base');
+  await store.check();
   await store.close();
+  await assert.rejects(store.check(), /storage-unavailable/, 'santé : magasin fermé signalé (MVP-03.5)');
   const reopened = await openPostgresStore({ url, directory });
   t.after(() => reopened.close());
   assert.deepEqual(reopened.state, { ...state, machines: state.machines.slice(1) });
