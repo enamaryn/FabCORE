@@ -191,6 +191,10 @@ Revenir dans **Notifications**, choisir **Serveur interne** puis enregistrer et 
 
 Pour un **serveur existant**, indiquer l’URL HTTPS, le sujet et le mode d’authentification. En mode SMTP, indiquer l’hôte, le port, STARTTLS ou TLS, l’expéditeur, le destinataire et les identifiants si le relais les exige. Enregistrer puis cliquer sur **Envoyer un test**. L’interface confirme l’acceptation par le serveur. Vérifier la réception sur l’appareil ou dans la boîte mail.
 
+### Alertes automatiques
+
+Dès qu’un canal ntfy ou SMTP est configuré, FabCore envoie aussi des **alertes automatiques**, même navigateur fermé : fabrication terminée (la machine annonce une fin, pas un simple retour à disponible), erreur, machine hors ligne depuis environ 45 secondes, puis de nouveau en ligne. Le serveur relit le parc toutes les 15 secondes ; le premier relevé après un démarrage sert de référence et n’alerte pas. Une alerte refusée par le fournisseur n’est pas renvoyée. Chaque alerte laisse une trace dans **Diagnostics** (envoyée, refusée, aucun canal configuré), sans destinataire ni secret. Pour ne plus recevoir d’alertes, désactiver le canal dans **Notifications** ; le choix par machine et par canal arrive avec MVP-08.3.
+
 [Dépôt APT ntfy](https://docs.ntfy.sh/install/) · [Accès aux sujets ntfy](https://docs.ntfy.sh/config/#access-control)
 
 ## Caméra Bambu Lab P2S

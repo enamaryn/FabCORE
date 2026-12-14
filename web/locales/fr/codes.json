@@ -74,7 +74,10 @@
     "rejected": "Commande refusée par la machine.",
     "unconfirmed": "Commande G-code non confirmée.",
     "cloud-removed": "Comptes cloud constructeur, jetons, certificats Bambu et journaux cloud effacés (FabCore en LAN uniquement).",
-    "cloud-cleanup-failed": "Effacement des données cloud impossible ; nouvel essai au prochain démarrage."
+    "cloud-cleanup-failed": "Effacement des données cloud impossible ; nouvel essai au prochain démarrage.",
+    "alert-sent": "Alerte automatique envoyée.",
+    "alert-failed": "Alerte automatique refusée par ntfy et SMTP.",
+    "alert-unrouted": "Alerte automatique non envoyée : aucun canal ntfy ou SMTP configuré."
   },
   "event": {
     "operation-start": "Opération demandée",

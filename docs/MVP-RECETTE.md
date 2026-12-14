@@ -276,6 +276,15 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Attendu : le message arrive, hors courrier indésirable de préférence.
   - Si échec : noter le code renvoyé (authentification, TLS, refus du destinataire). Aucun mot de passe ne doit apparaître dans l’interface après enregistrement.
 
+- [ ] **R9.3 · Alerte automatique de fin**
+  - Action : ntfy ou SMTP configuré, lancer une courte impression (ou un G-code sans extrusion) et fermer le navigateur.
+  - Attendu : à la fin annoncée par la machine, une alerte « fabrication terminée » arrive sur le téléphone ou dans la boîte mail, une seule fois. **Diagnostics** montre « Alerte automatique envoyée ». À distinguer du test d’envoi R9.1/R9.2.
+  - Si échec : noter l’état affiché par la fiche à la fin (terminé ou disponible) et la trace des diagnostics.
+
+- [ ] **R9.4 · Alerte hors ligne puis retour**
+  - Action : couper une machine au repos (ou son câble réseau) une minute, puis la rallumer.
+  - Attendu : une alerte « hors ligne » après environ 45 s, puis « de nouveau en ligne » au retour. Aucune commande n’est envoyée à la machine.
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**
