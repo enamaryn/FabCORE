@@ -19,7 +19,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
 | MVP-06 | Supervision et pilotage | En cours |
 | MVP-07 | Caméras | En cours |
-| MVP-08 | Notifications et alertes | À faire |
+| MVP-08 | Notifications et alertes | En cours |
 | MVP-09 | Historique et fichiers | En cours |
 | MVP-10 | Agent local et FabCore Cloud | Piste Pro à cadrer |
 | MVP-10b | Cloud constructeur | Retiré de Community · Pro sous condition de partenariat |
@@ -184,9 +184,9 @@ En cours. Diagnostics CC2 fusionnés dans [#166](https://github.com/enamaryn/Fab
 
 ## MVP-08 · Notifications et alertes
 
-À faire.
+En cours. MVP-08.1 envoie les premières alertes automatiques par ntfy et SMTP (ouvert).
 
-- [ ] MVP-08.1 Alertes automatiques : fabrication terminée ou en erreur, machine déconnectée ou reconnectée, température anormale, intervention requise.
+- [ ] MVP-08.1 Alertes automatiques : fabrication terminée ou en erreur, machine déconnectée ou reconnectée, température anormale, intervention requise. **Ouvert** : boucle serveur permanente (navigateur fermé compris, relevé toutes les 15 s), envoi sur les canaux ntfy et SMTP configurés pour fin de fabrication (état `done` après impression ou pause, jamais un simple retour à disponible), erreur (une fois par épisode, code natif sûr), hors ligne (après 3 relevés, jamais pour une machine jamais vue en ligne) et retour en ligne ; premier relevé sans alerte ; aucun renvoi d’une alerte refusée ; traces `alert-sent`, `alert-failed`, `alert-unrouted` dans les diagnostics. Reste : température anormale et intervention requise (seuils et codes par connecteur à définir), choix par canal et par machine en MVP-08.3.
 - [ ] MVP-08.2 Centre de notifications dans l’interface.
 - [ ] MVP-08.3 Préférences par utilisateur et par machine.
 - [ ] MVP-08.4 PWA et Web Push (service worker, VAPID, gestion des abonnements, test).

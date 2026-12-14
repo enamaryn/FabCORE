@@ -1,0 +1,62 @@
+// MVP-08.1 · alertes automatiques contre le vrai serveur : la boucle tourne sans navigateur ouvert, envoie sur
+// les canaux configurés et se trace dans les diagnostics sans secret.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { request } from 'node:http';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createFabCore } from './server.mjs';
+
+test('alertes (MVP-08.1) : fin de fabrication envoyée par SMTP sans navigateur ouvert, tracée sans secret', async ctx => {
+  const directory = await mkdtemp(join(tmpdir(), 'fabcore-alerts-'));
+  ctx.after(() => rm(directory, { recursive: true, force: true }));
+  const origin = 'http://fabcore.test';
+  const sent = [];
+  let status = 'printing';
+  const { server, token } = createFabCore({ directory, origin, activationToken: 'alerts-activation-token', alertIntervalMs: 20,
+    readPrinter: async () => ({ status, issue: null, nozzle: 210, bed: 60, progress: status === 'done' ? 100 : 40, file: 'cube.gcode' }),
+    notify: async (channel, settings, _internal, options) => { sent.push({ channel, to: settings.smtp?.to, ...options }); return true; } });
+  ctx.after(() => new Promise(resolve => server.close(resolve)));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const call = (path, body, cookie) => new Promise((resolve, reject) => {
+    const req = request(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { Host: 'fabcore.test', Origin: origin, ...(cookie ? { Cookie: cookie } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) } }, async res => {
+      const chunks = []; for await (const chunk of res) chunks.push(chunk);
+      let parsed = null; try { parsed = JSON.parse(Buffer.concat(chunks).toString()); } catch { parsed = null; }
+      resolve({ status: res.statusCode, headers: res.headers, body: parsed });
+    }); req.on('error', reject); req.end(body === undefined ? undefined : JSON.stringify(body));
+  });
+  // La télémétrie Klipper est relue au plus chaque seconde : attendre l'effet plutôt qu'un délai fixe.
+  const until = async (check, label) => { for (let i = 0; i < 400 && !(await check()); i++) await delay(10); assert.ok(await check(), label); };
+  const traced = async code => JSON.stringify((await call('/api/diagnostics', undefined, admin)).body).includes(code);
+  const fleetStatus = async () => (await call('/api/machines', undefined, admin)).body.machines?.[0]?.status ?? (await call('/api/machines', undefined, admin)).body[0]?.status;
+  const admin = (await call('/api/setup', { username: 'atelier', password: 'alerts-admin-password', token })).headers['set-cookie'][0].split(';')[0];
+  const machine = (await call('/api/machines', { name: 'Voron', origin: 'http://192.168.1.40:7125' }, admin)).body.id;
+
+  // Sans canal : rien n'est envoyé, l'absence de canal est tracée.
+  await until(async () => await fleetStatus() === 'printing', 'machine vue en impression');
+  await delay(100);
+  status = 'done';
+  await until(() => traced('alert-unrouted'), 'absence de canal tracée');
+  assert.equal(sent.length, 0);
+
+  const smtp = { enabled: true, host: 'mail.example.test', port: 587, tls: 'starttls', from: 'fabcore@example.test', to: 'atelier@example.test', auth: true, username: 'fabcore', secret: 'smtp-secret-value' };
+  assert.equal((await call('/api/notifications', { smtp }, admin)).status, 200);
+  status = 'printing';
+  await until(async () => await fleetStatus() === 'printing', 'nouvelle impression vue');
+  await delay(100);
+  status = 'done';
+  await until(() => sent.length === 1, 'alerte de fin envoyée');
+  assert.deepEqual({ ...sent[0] }, { channel: 'smtp', to: 'atelier@example.test', title: 'FabCore - Voron : fabrication terminée', message: 'Voron signale la fin de sa fabrication (cube.gcode).' });
+  await delay(300);
+  assert.equal(sent.length, 1, 'une seule alerte par fin');
+
+  const diagnostics = await call('/api/diagnostics', undefined, admin);
+  const codes = JSON.stringify(diagnostics.body);
+  assert.match(codes, /alert-unrouted/);
+  assert.match(codes, /alert-sent/);
+  assert.match(codes, new RegExp(machine));
+  assert.doesNotMatch(codes, /smtp-secret-value/);
+});

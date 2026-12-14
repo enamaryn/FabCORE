@@ -973,5 +973,28 @@
       "docs/MVP.md",
       "docs/MVP-RECETTE.md"
     ]
+  },
+  {
+    "id": "alerts",
+    "title": "Alertes automatiques (MVP-08.1) : fin, erreur, hors ligne, retour en ligne",
+    "files": [
+      "src/application/alerts.ts",
+      "poc/server.mjs",
+      "poc/notifications.mjs",
+      "src/application/notifications.ts"
+    ],
+    "symbols": [
+      "createAlertMonitor",
+      "alertMessage",
+      "sendNotification"
+    ],
+    "tests": [
+      "src/application/alerts.test.ts",
+      "poc/alerts-http.test.mjs"
+    ],
+    "docs": [
+      "poc/README.md",
+      "docs/MVP.md"
+    ]
   }
 ]

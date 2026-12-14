@@ -74,7 +74,10 @@
     "rejected": "Command rejected by the machine.",
     "unconfirmed": "G-code command not confirmed.",
     "cloud-removed": "Manufacturer cloud accounts, tokens, Bambu certificates and cloud logs erased (FabCore is LAN only).",
-    "cloud-cleanup-failed": "Could not erase cloud data; will retry at next start."
+    "cloud-cleanup-failed": "Could not erase cloud data; will retry at next start.",
+    "alert-sent": "Automatic alert sent.",
+    "alert-failed": "Automatic alert rejected by ntfy and SMTP.",
+    "alert-unrouted": "Automatic alert not sent: no ntfy or SMTP channel configured."
   },
   "event": {
     "operation-start": "Operation requested",

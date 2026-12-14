@@ -20,7 +20,8 @@
       "controls": "Controls",
       "terminal": "Terminal",
       "command": "Command",
-      "cloud": "Cloud"
+      "cloud": "Cloud",
+      "alerts": "Alerts"
     }
   },
   "audit": {

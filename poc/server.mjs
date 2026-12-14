@@ -41,6 +41,7 @@ import { createPersist } from '../src/application/state-store.ts';
 import { createEventHub } from '../src/application/events.ts';
 import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
+import { createAlertMonitor } from '../src/application/alerts.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
@@ -121,7 +122,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000 } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -1120,6 +1121,24 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Version installée et mise à jour disponible (cache 10 min) ; `versionFetch` remplaçable par les tests.
   const versionService = createVersionService({ root: fileURLToPath(new URL('..', import.meta.url)), ...(versionFetch ? { fetcher: versionFetch } : {}) });
   const fleetWatcher = createFleetWatcher({ hub: events, machines: () => store.state.machines, read: telemetryOf });
+  // Alertes automatiques (MVP-08.1) : boucle permanente, navigateur fermé compris ; canaux ntfy/SMTP configurés.
+  const alerts = createAlertMonitor({
+    machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
+    read: telemetryOf,
+    intervalMs: alertIntervalMs,
+    async deliver(_alert, { title, text }) {
+      const settings = store.state.notifications ?? {};
+      const useNtfy = (settings.ntfy?.mode ?? 'off') !== 'off', useSmtp = settings.smtp?.enabled === true;
+      if (!useNtfy && !useSmtp) return null;
+      const channel = async (name, enabled) => {
+        if (!enabled) return false;
+        try { return await notify(name, settings, internalNtfy(directory), { title, message: text }) === true; } catch { return false; }
+      };
+      const [ntfy, smtp] = await Promise.all([channel('ntfy', useNtfy), channel('smtp', useSmtp)]);
+      return { ntfy, smtp };
+    },
+    record: (code, alert) => diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind }),
+  });
   async function listFleet(activeSession) {
     const entry = sessions.get(activeSession);
     const machines = await Promise.all(store.state.machines.filter(machine => sees(entry, machine)).map(async (machine) => {
@@ -1263,7 +1282,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     pages: { asset: handleAsset, oidc: handleOidc }
   }));
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, (req, res) => http.dispatch(req, res));
-  server.on('close', () => { fleetWatcher.stop(); events.close(() => true); connectors.close(); void http.close(); });
+  server.on('close', () => { fleetWatcher.stop(); alerts.stop(); events.close(() => true); connectors.close(); void http.close(); });
   return { server, token };
 }
 
