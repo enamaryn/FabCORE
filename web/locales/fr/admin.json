@@ -177,5 +177,63 @@
       "security": "Protégez votre compte avec le 2FA et ses codes de récupération :",
       "securityLink": "Sécurité · 2FA"
     }
+  },
+  "oidc": {
+    "title": "Connexion Pocket ID",
+    "help": "Connectez FabCore à Pocket ID en quatre étapes. Les comptes Pocket ID reçoivent leur rôle de leurs groupes ; leurs machines se règlent plus bas.",
+    "httpsRequired": "Pocket ID exige que FabCore soit servi en HTTPS (FABCORE_ORIGIN en https).",
+    "envSource": "Les variables FABCORE_OIDC_* de l’environnement sont utilisées : les réglages ci-dessous sont en lecture seule. Retirez-les pour gérer Pocket ID ici.",
+    "step1": "1. Client Pocket ID et groupes",
+    "redirectHelp": "Dans Pocket ID, créez un client confidentiel avec PKCE et déclarez cette URL de retour :",
+    "field": {
+      "issuer": "URL de Pocket ID",
+      "clientId": "Identifiant du client",
+      "clientSecret": "Secret du client",
+      "adminGroup": "Groupe administrateur",
+      "operatorGroup": "Groupe opérateur",
+      "observerGroup": "Groupe observateur"
+    },
+    "secretKept": "Inchangé si vide",
+    "groupsHelp": "Noms exacts des groupes Pocket ID ; au moins un, tous différents. Un membre de plusieurs groupes reçoit le rôle le plus élevé.",
+    "check": "Vérifier",
+    "save": "Enregistrer",
+    "saved": "Réglages enregistrés. Le secret est chiffré.",
+    "reachable": "Pocket ID répond : la découverte OIDC est valide.",
+    "step2": "2. Connexion d’essai",
+    "testHelp": "Connectez-vous chez Pocket ID avec votre propre compte : FabCore affiche ce qu’il reçoit, sans ouvrir de session ni changer la vôtre.",
+    "test": "Tester avec Pocket ID",
+    "saveFirst": "Enregistrez d’abord des réglages valides.",
+    "testResult": "Compte reçu : {username}",
+    "testGroups": "Groupes reçus : {groups}",
+    "testRole": "Rôle FabCore obtenu : {role}",
+    "testNoRole": "Aucun groupe FabCore reconnu : ce compte ne pourrait pas se connecter, sauf s’il est associé à l’administrateur.",
+    "step3": "3. Association de l’administrateur",
+    "linkHelp": "Associez le compte Pocket ID de l’essai à l’administrateur local : il se connectera en administrateur, même sans le groupe administrateur.",
+    "linked": "Un compte Pocket ID est associé à l’administrateur.",
+    "notLinked": "Aucun compte Pocket ID associé à l’administrateur.",
+    "link": "Associer « {username} » à l’administrateur",
+    "unlink": "Dissocier",
+    "step4": "4. Mode de connexion",
+    "mode": "Mode de connexion",
+    "modes": {
+      "local": "Comptes locaux seulement",
+      "hybrid": "Pocket ID et comptes locaux",
+      "oidc": "Pocket ID seulement"
+    },
+    "modeHelp": "« Pocket ID seulement » exige un essai récent qui donne accès administrateur (groupe ou association), pour ne pas vous enfermer dehors.",
+    "error": {
+      "invalid": "Réglages invalides : URL HTTPS sans identifiants, client et au moins un groupe, noms distincts.",
+      "oidc-secret": "Saisissez le secret du client.",
+      "oidc-env": "Réglages imposés par l’environnement.",
+      "https-required": "FabCore doit être servi en HTTPS.",
+      "oidc-unavailable": "Pocket ID injoignable ou réponse invalide.",
+      "oidc-required": "Des comptes exigent Pocket ID : le mode local est refusé.",
+      "oidc-admin-untested": "Faites d’abord une connexion d’essai qui donne accès administrateur.",
+      "storage-unavailable": "Stockage indisponible : rien n’a changé.",
+      "forbidden": "Réservé à un administrateur.",
+      "sign-in": "Session expirée : reconnectez-vous.",
+      "rate": "Trop d’essais : patientez une minute.",
+      "network": "Serveur FabCore injoignable."
+    }
   }
 }

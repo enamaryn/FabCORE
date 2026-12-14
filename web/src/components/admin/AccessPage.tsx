@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError, type createApi, type Grants, type MachineGroup, type UserAccess } from '../../api.ts';
 import { commandKinds, type CommandKind } from '../../roles.ts';
 import type { MachineData } from '../../types.ts';
+import { OidcPanel } from './OidcPanel.tsx';
 
 type Api = ReturnType<typeof createApi>;
 const known = ['credentials', 'observer-duplicate', 'observer-limit', 'storage-unavailable', 'forbidden', 'sign-in', 'invalid', 'machine-unknown', 'admin-access', 'group-unknown', 'group-duplicate', 'group-limit', 'missing'];
@@ -190,6 +191,7 @@ export function AccessPage({ api, machines }: { api: Api; machines: MachineData[
       <div className="row wrap"><button type="submit" className="primary" disabled={busy}>{t('access.create')}</button></div>
       {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
     </form>
+    <OidcPanel api={api} />
     <GroupList api={api} machines={machines} groups={groups.data} />
     <UserList api={api} machines={machines} groups={groups.data ?? []} />
   </div>;

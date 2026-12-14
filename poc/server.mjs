@@ -26,7 +26,8 @@ import { createDiagnostics } from './diagnostics.mjs';
 import { cameraInterruptedDetails } from './camera.mjs';
 import { cameraRelay } from './camera-viewers.mjs';
 import { cameraPreview } from './camera-preview.mjs';
-import { createOidc } from './oidc.mjs';
+import { createOidc, createOidcClient, oidcRedirect, validOidcSettings } from './oidc.mjs';
+import { createOidcSettings } from '../src/application/oidc-settings.ts';
 import { internalNtfy, sendNotification } from './notifications.mjs';
 import { createAccountService } from '../src/application/accounts.ts';
 import { canOperate, canSee, commandsOf, withoutMachine } from '../src/application/access.ts';
@@ -119,7 +120,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc, accountAuth = loadAccountAuth(), cloudFetch, cloudMqtt, certificateFetch, resolveBambuHost, notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, cloudCameraStream, experimentalCloudCamera = process.env.FABCORE_EXPERIMENTAL_BAMBU_CAMERA !== '0' } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), cloudFetch, cloudMqtt, certificateFetch, resolveBambuHost, notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, cloudCameraStream, experimentalCloudCamera = process.env.FABCORE_EXPERIMENTAL_BAMBU_CAMERA !== '0' } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -144,8 +145,24 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const token = store.state.admin ? null : (activationToken ?? randomBytes(24).toString('base64url'));
   const enrollment = createTotpEnrollment(directory, store, persist);
   const recovery = accountAuth.recovery;
-  const mode = () => store.state.authMode ?? (secure && oidc ? 'hybrid' : 'local');
-  const oidcEnabled = () => Boolean(secure && oidc && store.state.admin && mode() !== 'local');
+  // MVP-04.3 : client OIDC des variables FABCORE_OIDC_* (prioritaires), sinon des réglages de l'assistant,
+  // reconstruit quand ces réglages changent. Récupération locale active : pas d'OIDC.
+  const oidcSettings = createOidcSettings(directory, store, persist);
+  let storedOidc = { key: null, client: null };
+  function currentOidc() {
+    if (envOidc || recovery) return envOidc ?? null;
+    const stored = store.state.oidcSettings;
+    const key = stored ? JSON.stringify(stored) : null;
+    if (key !== storedOidc.key) {
+      let client = null;
+      const settings = key && secure ? oidcSettings.read() : null;
+      try { client = settings && createOidcClient(origin, settings, oidcFetch); } catch { client = null; }
+      storedOidc = { key, client };
+    }
+    return storedOidc.client;
+  }
+  const mode = () => store.state.authMode ?? (secure && currentOidc() ? 'hybrid' : 'local');
+  const oidcEnabled = () => Boolean(secure && currentOidc() && store.state.admin && mode() !== 'local');
   const oidcOnly = () => mode() === 'oidc' && !recovery;
   // Règle par compte : Pocket ID, ou mot de passe + 2FA ; le mot de passe seul uniquement sans OIDC ni 2FA.
   // Un compte local devient « lié » à sa première connexion OIDC réussie sous le même identifiant.
@@ -168,6 +185,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const accountService = createAccountService({ store, persist, activation });
   const metadata = createMachineMetadata({ store, persist });
   const sessions = new Map();
+  // MVP-04.3 : dernier essai Pocket ID de chaque session administrateur (identité, groupes, rôle obtenu).
+  const oidcTests = new Map();
   const attempts = new Map();
   const machineLogs = createMachineLogs({ directory, machines: () => store.state.machines, context: currentRequestId, minLevel: logLevel });
   const diagnostics = createDiagnostics({ journal: machineLogs, context: currentRequestId });
@@ -300,31 +319,45 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const path = req.url;
     const activeSession = session(req);
     const viewer = sessions.get(activeSession);
-    if (!oidcEnabled()) return error(res, 404, 'missing');
+    const oidc = currentOidc();
+    // Connexion d'essai de l'assistant (MVP-04.3) : administrateur, HTTPS et réglages valides, même en mode local.
+    const testing = path === '/api/oidc/test';
+    if (!secure || !oidc || (!oidcEnabled() && !testing && !path.startsWith('/api/oidc/callback'))) return error(res, 404, 'missing');
+    if (testing && roleOf(viewer) !== 'admin') return error(res, 403, 'forbidden');
     const redirect = (destination, cookies) => {
       res.writeHead(303, { Location: destination, 'Set-Cookie': cookies });
       res.end();
     };
     try {
-      if (path === '/api/oidc/start') {
-        if (!withinLimit(path)) return error(res, 429, 'rate');
-        const flow = await oidc.begin();
+      if (path === '/api/oidc/start' || testing) {
+        if (!withinLimit('/api/oidc/start')) return error(res, 429, 'rate');
+        const flow = await oidc.begin({ test: testing });
         return redirect(flow.url, flow.cookie);
       }
       const query = new URLSearchParams(path.split('?').slice(1).join('?'));
       const account = await oidc.complete(query, req.headers.cookie);
+      if (account?.test) {
+        // Résultat montré à l'administrateur qui a lancé l'essai ; aucune session n'est ouverte ni remplacée.
+        if (roleOf(viewer) !== 'admin') return redirect('/app#oidc-failed', oidc.clearCookie);
+        oidcTests.set(activeSession, { username: account.username, role: account.role, groups: account.groups, subject: account.subject, issuer: oidc.issuer, at: Date.now() });
+        return redirect('/app#access-oidc', oidc.clearCookie);
+      }
+      // Compte Pocket ID associé à l'administrateur local (MVP-04.3) : connexion administrateur, quels que soient ses groupes.
+      const link = store.state.oidcAdmin;
+      const resolved = account && store.state.admin && link && link.issuer === oidc.issuer && link.subject === account.subject
+        ? { username: store.state.admin.username, role: 'admin' } : account?.role ? { username: account.username, role: account.role } : null;
       // Le 2FA personnel protège le mot de passe : il ne bloque pas une connexion déjà vérifiée par le fournisseur.
-      if (account && accountAuth.method(account.username) !== 'totp') {
+      if (resolved && oidcEnabled() && accountAuth.method(resolved.username) !== 'totp') {
         const linked = store.state.oidcLinked ?? [];
-        if (localAccount(account.username) && !linked.includes(account.username)) {
-          await persist({ ...store.state, oidcLinked: [...linked, account.username] });
+        if (localAccount(resolved.username) && !linked.includes(resolved.username)) {
+          await persist({ ...store.state, oidcLinked: [...linked, resolved.username] });
         }
         if (activeSession) {
           sessions.delete(activeSession);
           stopCameraStreams(activeSession);
           cloud.forgetOwner(activeSession);
         }
-        return redirect('/', [oidc.clearCookie, newSession(account.username, account.role, true)]);
+        return redirect('/', [oidc.clearCookie, newSession(resolved.username, resolved.role, true)]);
       }
     } catch { /* Never expose provider errors. */ }
     return redirect('/app#oidc-failed', oidc.clearCookie);
@@ -1031,6 +1064,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         ...(accountAuth.totp ? { totp: true } : {}),
         ...(accountAuth.oidc ? { requiresOidc: true } : {}),
       };
+      const oidc = currentOidc();
       if (!secure || !oidc) return { ...options, oidc: 'disabled' };
       try {
         await oidc.check();
@@ -1051,6 +1085,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       }
       const adminName = typeof data.username === 'string' ? data.username.trim() : '';
       const protectedAdmin = accountAuth.method(adminName);
+      const oidc = currentOidc();
       if (accountAuth.oidc && (selected === 'local' || !secure || !oidc)) throw new HttpError(503, 'oidc-unavailable');
       if (protectedAdmin === 'oidc' && !oidc?.adminConfigured) throw new HttpError(503, 'oidc-unavailable');
       if (selected === 'oidc' && accountAuth.totp) throw new HttpError(400, 'invalid');
@@ -1082,6 +1117,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     logout(activeSession) {
       if (activeSession) {
         sessions.delete(activeSession);
+        oidcTests.delete(activeSession);
         stopCameraStreams(activeSession);
         cloud.forgetOwner(activeSession);
       }
@@ -1148,6 +1184,76 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return entry && role ? { session: key, username: entry.username, role } : null;
   };
   const projectService = createProjectService({ store, persist, readMachine: machine => connectors.read(machine.kind ?? 'klipper', machine), changed: () => events.publish('projects.changed', {}) });
+  // MVP-04.3 · assistant Pocket ID : réglages (variables FABCORE_OIDC_* prioritaires), essai, mode, association de l'administrateur.
+  const testAge = 10 * minute;
+  function oidcView(viewer) {
+    const stored = store.state.oidcSettings, current = currentOidc(), link = store.state.oidcAdmin;
+    const test = oidcTests.get(viewer.session);
+    const env = Boolean(envOidc);
+    return {
+      source: env ? 'env' : stored ? 'stored' : 'none', secure, redirectUri: oidcRedirect(origin),
+      issuer: (env ? current?.issuer : stored?.issuer) ?? null, clientId: env ? null : stored?.clientId ?? null, secretSet: env || Boolean(stored),
+      adminGroup: env ? null : stored?.adminGroup ?? null, operatorGroup: env ? null : stored?.operatorGroup ?? null, observerGroup: env ? null : stored?.observerGroup ?? null,
+      active: Boolean(secure && current), mode: mode(), adminLinked: Boolean(link && current && link.issuer === current.issuer),
+      test: test && Date.now() - test.at < testAge ? { username: test.username, role: test.role, groups: test.groups, at: test.at,
+        linkedAdmin: Boolean(link && link.issuer === test.issuer && link.subject === test.subject) } : null,
+    };
+  }
+  function oidcCandidate(data) {
+    if (envOidc) throw new HttpError(409, 'oidc-env');
+    if (!secure) throw new HttpError(409, 'https-required');
+    const candidate = oidcSettings.candidate(data);
+    try { validOidcSettings(origin, candidate); } catch { throw new HttpError(400, 'invalid'); }
+    return candidate;
+  }
+  async function oidcReachable(client) {
+    try { await client.check(); return true; } catch { return false; }
+  }
+  const oidcAssistant = {
+    view: viewer => oidcView(viewer),
+    async check(data) {
+      const client = createOidcClient(origin, oidcCandidate(data), oidcFetch);
+      return { status: await oidcReachable(client) ? 'ready' : 'unavailable' };
+    },
+    async save(data, viewer) {
+      const candidate = oidcCandidate(data);
+      // Connexion Pocket ID déjà active : on n'enregistre que des réglages joignables, pour ne pas couper l'accès.
+      if (mode() !== 'local' && !await oidcReachable(createOidcClient(origin, candidate, oidcFetch))) throw new HttpError(503, 'oidc-unavailable');
+      // Le mode courant est figé avant d'enregistrer : de nouveaux réglages n'activent jamais Pocket ID d'eux-mêmes.
+      if (!store.state.authMode) await persist({ ...store.state, authMode: mode() });
+      await oidcSettings.save(candidate);
+      return oidcView(viewer);
+    },
+    async mode(data, viewer) {
+      const selected = data.mode;
+      if (!['local', 'hybrid', 'oidc'].includes(selected)) throw new HttpError(400, 'invalid');
+      if (selected === 'local' && accountAuth.oidc) throw new HttpError(409, 'oidc-required');
+      if (selected !== 'local') {
+        const current = currentOidc();
+        if (!secure || !current || !await oidcReachable(current)) throw new HttpError(503, 'oidc-unavailable');
+        if (selected === 'oidc' && accountAuth.totp) throw new HttpError(400, 'invalid');
+        // Pocket ID seul : l'administrateur doit avoir prouvé qu'il entre encore (essai récent en administrateur).
+        const test = oidcTests.get(viewer.session), link = store.state.oidcAdmin;
+        const admin = test && Date.now() - test.at < testAge && test.issuer === current.issuer &&
+          (test.role === 'admin' || (link && link.issuer === test.issuer && link.subject === test.subject));
+        if (selected === 'oidc' && !admin) throw new HttpError(409, 'oidc-admin-untested');
+      }
+      await persist({ ...store.state, authMode: selected });
+      return oidcView(viewer);
+    },
+    async linkAdmin(data, viewer) {
+      if (data.link === false) {
+        const { oidcAdmin: _removed, ...rest } = store.state;
+        if (mode() === 'oidc' && !oidcView(viewer).adminGroup && !envOidc) throw new HttpError(409, 'oidc-admin-untested');
+        await persist(rest);
+        return oidcView(viewer);
+      }
+      const test = oidcTests.get(viewer.session), current = currentOidc();
+      if (data.link !== true || !test || Date.now() - test.at >= testAge || !current || test.issuer !== current.issuer) throw new HttpError(409, 'oidc-admin-untested');
+      await persist({ ...store.state, oidcAdmin: { issuer: test.issuer, subject: test.subject } });
+      return oidcView(viewer);
+    },
+  };
   const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback }, migratedRoutes({
     accounts,
     projects: projectService,
@@ -1171,6 +1277,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       discover: (data, signal) => machineAdmin.discover(data, signal)
     },
     notifications: notificationService,
+    oidcSettings: oidcAssistant,
     logs: {
       machine: id => store.state.machines.find(item => item.id === id) ?? null,
       machineLog: id => machineLogs.read(id),

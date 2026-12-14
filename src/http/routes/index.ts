@@ -8,6 +8,7 @@ import { healthRoutes, type HealthDependencies } from './health.ts';
 import { logRoutes, type LogDependencies } from './logs.ts';
 import { machineRoutes, type MachineDependencies } from './machines.ts';
 import { notificationRoutes, type NotificationDependencies } from './notifications.ts';
+import { oidcSettingsRoutes, type OidcSettingsDependencies } from './oidc-settings.ts';
 import { operationRoutes, type OperationHandlers } from './operations.ts';
 import { pageRoutes, type PageHandlers } from './pages.ts';
 import { sessionRoutes, type SessionDependencies } from './session.ts';
@@ -22,6 +23,7 @@ export interface RouteDependencies {
   fleet: FleetDependencies;
   machines: MachineDependencies;
   notifications: NotificationDependencies;
+  oidcSettings: OidcSettingsDependencies;
   logs: LogDependencies;
   events: EventHandlers;
   version: VersionDependencies;
@@ -39,6 +41,7 @@ export const migratedRoutes = (dependencies: RouteDependencies): RouteModule[] =
   fleetRoutes(dependencies.fleet),
   machineRoutes(dependencies.machines),
   notificationRoutes(dependencies.notifications),
+  oidcSettingsRoutes(dependencies.oidcSettings),
   logRoutes(dependencies.logs),
   eventRoutes(dependencies.events),
   versionRoutes(dependencies.version),

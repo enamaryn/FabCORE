@@ -1,3 +1,4 @@
+import type { OidcAdminLink, StoredOidcSettings } from './oidc-settings.ts';
 import type { ProjectBoard } from '../domain/projects.ts';
 import type { CommandKind, MachineAccess, MachineGroup } from './access.ts';
 import { ServiceError } from './errors.ts';
@@ -26,6 +27,9 @@ export type FabCoreState = {
   machineGroups?: MachineGroup[];
   groupAccess?: MachineAccess;
   commandAccess?: Record<string, CommandKind[]>;
+  /** MVP-04.3 : réglages Pocket ID de l'assistant (secret chiffré par oidc.key) et compte associé à l'administrateur. */
+  oidcSettings?: StoredOidcSettings;
+  oidcAdmin?: OidcAdminLink;
   machines: MachineRecord[];
   cloudAccounts?: CloudAccountRecord[];
   notifications?: Record<string, unknown>;

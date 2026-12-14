@@ -3687,6 +3687,1304 @@
         }
       }
     },
+    "/api/oidc/settings": {
+      "get": {
+        "summary": "Réglages Pocket ID, mode de connexion et dernier essai",
+        "tags": [
+          "administration"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "secure",
+                    "redirectUri",
+                    "issuer",
+                    "clientId",
+                    "secretSet",
+                    "adminGroup",
+                    "operatorGroup",
+                    "observerGroup",
+                    "active",
+                    "mode",
+                    "adminLinked",
+                    "test"
+                  ],
+                  "properties": {
+                    "source": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "env"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stored"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      ],
+                      "description": "`env` : variables FABCORE_OIDC_* prioritaires, assistant en lecture seule."
+                    },
+                    "secure": {
+                      "type": "boolean",
+                      "description": "FabCore servi en HTTPS : condition de Pocket ID."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "description": "URL de retour à déclarer dans le client Pocket ID."
+                    },
+                    "issuer": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "URL HTTPS de Pocket ID"
+                    },
+                    "clientId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Identifiant du client"
+                    },
+                    "secretSet": {
+                      "type": "boolean"
+                    },
+                    "adminGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe administrateur"
+                    },
+                    "operatorGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe opérateur"
+                    },
+                    "observerGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe observateur"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Client OIDC valide et prêt."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "local"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "hybrid"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "oidc"
+                          ]
+                        }
+                      ]
+                    },
+                    "adminLinked": {
+                      "type": "boolean",
+                      "description": "Un compte Pocket ID est associé à l’administrateur."
+                    },
+                    "test": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "username",
+                            "role",
+                            "groups",
+                            "at",
+                            "linkedAdmin"
+                          ],
+                          "properties": {
+                            "username": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "admin"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "operator"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "observer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Rôle donné par les groupes ; `null` : aucun groupe FabCore."
+                            },
+                            "groups": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "at": {
+                              "type": "number"
+                            },
+                            "linkedAdmin": {
+                              "type": "boolean",
+                              "description": "Ce compte Pocket ID est celui associé à l’administrateur."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Enregistrer les réglages Pocket ID (secret chiffré)",
+        "tags": [
+          "administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "secure",
+                    "redirectUri",
+                    "issuer",
+                    "clientId",
+                    "secretSet",
+                    "adminGroup",
+                    "operatorGroup",
+                    "observerGroup",
+                    "active",
+                    "mode",
+                    "adminLinked",
+                    "test"
+                  ],
+                  "properties": {
+                    "source": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "env"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stored"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      ],
+                      "description": "`env` : variables FABCORE_OIDC_* prioritaires, assistant en lecture seule."
+                    },
+                    "secure": {
+                      "type": "boolean",
+                      "description": "FabCore servi en HTTPS : condition de Pocket ID."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "description": "URL de retour à déclarer dans le client Pocket ID."
+                    },
+                    "issuer": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "URL HTTPS de Pocket ID"
+                    },
+                    "clientId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Identifiant du client"
+                    },
+                    "secretSet": {
+                      "type": "boolean"
+                    },
+                    "adminGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe administrateur"
+                    },
+                    "operatorGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe opérateur"
+                    },
+                    "observerGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe observateur"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Client OIDC valide et prêt."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "local"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "hybrid"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "oidc"
+                          ]
+                        }
+                      ]
+                    },
+                    "adminLinked": {
+                      "type": "boolean",
+                      "description": "Un compte Pocket ID est associé à l’administrateur."
+                    },
+                    "test": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "username",
+                            "role",
+                            "groups",
+                            "at",
+                            "linkedAdmin"
+                          ],
+                          "properties": {
+                            "username": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "admin"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "operator"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "observer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Rôle donné par les groupes ; `null` : aucun groupe FabCore."
+                            },
+                            "groups": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "at": {
+                              "type": "number"
+                            },
+                            "linkedAdmin": {
+                              "type": "boolean",
+                              "description": "Ce compte Pocket ID est celui associé à l’administrateur."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/oidc/settings/check": {
+      "post": {
+        "summary": "Découverte OIDC des réglages saisis, sans les enregistrer",
+        "tags": [
+          "administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "ready"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/oidc/mode": {
+      "post": {
+        "summary": "Mode de connexion : local, hybride ou Pocket ID seul",
+        "tags": [
+          "administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "secure",
+                    "redirectUri",
+                    "issuer",
+                    "clientId",
+                    "secretSet",
+                    "adminGroup",
+                    "operatorGroup",
+                    "observerGroup",
+                    "active",
+                    "mode",
+                    "adminLinked",
+                    "test"
+                  ],
+                  "properties": {
+                    "source": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "env"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stored"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      ],
+                      "description": "`env` : variables FABCORE_OIDC_* prioritaires, assistant en lecture seule."
+                    },
+                    "secure": {
+                      "type": "boolean",
+                      "description": "FabCore servi en HTTPS : condition de Pocket ID."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "description": "URL de retour à déclarer dans le client Pocket ID."
+                    },
+                    "issuer": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "URL HTTPS de Pocket ID"
+                    },
+                    "clientId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Identifiant du client"
+                    },
+                    "secretSet": {
+                      "type": "boolean"
+                    },
+                    "adminGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe administrateur"
+                    },
+                    "operatorGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe opérateur"
+                    },
+                    "observerGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe observateur"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Client OIDC valide et prêt."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "local"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "hybrid"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "oidc"
+                          ]
+                        }
+                      ]
+                    },
+                    "adminLinked": {
+                      "type": "boolean",
+                      "description": "Un compte Pocket ID est associé à l’administrateur."
+                    },
+                    "test": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "username",
+                            "role",
+                            "groups",
+                            "at",
+                            "linkedAdmin"
+                          ],
+                          "properties": {
+                            "username": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "admin"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "operator"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "observer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Rôle donné par les groupes ; `null` : aucun groupe FabCore."
+                            },
+                            "groups": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "at": {
+                              "type": "number"
+                            },
+                            "linkedAdmin": {
+                              "type": "boolean",
+                              "description": "Ce compte Pocket ID est celui associé à l’administrateur."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/oidc/admin-link": {
+      "post": {
+        "summary": "Associer (ou dissocier) le compte Pocket ID du dernier essai à l’administrateur",
+        "tags": [
+          "administration"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "secure",
+                    "redirectUri",
+                    "issuer",
+                    "clientId",
+                    "secretSet",
+                    "adminGroup",
+                    "operatorGroup",
+                    "observerGroup",
+                    "active",
+                    "mode",
+                    "adminLinked",
+                    "test"
+                  ],
+                  "properties": {
+                    "source": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "env"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "stored"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none"
+                          ]
+                        }
+                      ],
+                      "description": "`env` : variables FABCORE_OIDC_* prioritaires, assistant en lecture seule."
+                    },
+                    "secure": {
+                      "type": "boolean",
+                      "description": "FabCore servi en HTTPS : condition de Pocket ID."
+                    },
+                    "redirectUri": {
+                      "type": "string",
+                      "description": "URL de retour à déclarer dans le client Pocket ID."
+                    },
+                    "issuer": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "URL HTTPS de Pocket ID"
+                    },
+                    "clientId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Identifiant du client"
+                    },
+                    "secretSet": {
+                      "type": "boolean"
+                    },
+                    "adminGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe administrateur"
+                    },
+                    "operatorGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe opérateur"
+                    },
+                    "observerGroup": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Groupe observateur"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "Client OIDC valide et prêt."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "local"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "hybrid"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "oidc"
+                          ]
+                        }
+                      ]
+                    },
+                    "adminLinked": {
+                      "type": "boolean",
+                      "description": "Un compte Pocket ID est associé à l’administrateur."
+                    },
+                    "test": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "username",
+                            "role",
+                            "groups",
+                            "at",
+                            "linkedAdmin"
+                          ],
+                          "properties": {
+                            "username": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "admin"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "operator"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "observer"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Rôle donné par les groupes ; `null` : aucun groupe FabCore."
+                            },
+                            "groups": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "at": {
+                              "type": "number"
+                            },
+                            "linkedAdmin": {
+                              "type": "boolean",
+                              "description": "Ce compte Pocket ID est celui associé à l’administrateur."
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/machines/{id}/logs": {
       "get": {
         "summary": "Journal récent d’une machine (500 entrées)",
@@ -7330,6 +8628,71 @@
               "application/json": {
                 "schema": {
                   "description": "Redirection vers le fournisseur."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/oidc/test": {
+      "get": {
+        "summary": "Connexion d’essai Pocket ID de l’assistant (administrateur, MVP-04.3) ; n’ouvre aucune session",
+        "tags": [
+          "administration"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirection vers le fournisseur.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Redirection vers le fournisseur."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }

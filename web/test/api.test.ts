@@ -66,3 +66,12 @@ test('2FA API : codes de récupération et compteur transmis, codes malformés i
   assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 10, recoveryCodes: ['abcd-efgh-jkmn'], oidc: false });
   assert.deepEqual(await api.enrollment('codes', { password: 'dummy-password', code: '123456' }), { active: true, remaining: 3, recoveryCodes: undefined, oidc: true });
 });
+
+test('Assistant Pocket ID (MVP-04.3) : retour d’essai vers Comptes et accès, réponse malformée refusée', async () => {
+  const { parseRoute } = await import('../src/route.ts');
+  assert.deepEqual(parseRoute('#access-oidc'), { kind: 'access' });
+  const view = { source: 'stored', secure: true, redirectUri: 'https://fab.test/api/oidc/callback', issuer: 'https://id.test', clientId: 'fab', secretSet: true,
+    adminGroup: 'a', operatorGroup: null, observerGroup: null, active: true, mode: 'hybrid', adminLinked: false, test: null };
+  assert.equal((await createApi(async () => Response.json(view)).oidcSettings()).mode, 'hybrid');
+  await assert.rejects(createApi(async () => Response.json({ ...view, mode: 'tout' })).oidcSettings(), error => error instanceof ApiError && error.code === 'response');
+});

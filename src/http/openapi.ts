@@ -12,6 +12,7 @@ export async function openApiDocument(): Promise<unknown> {
     health: { storage: unused, uptimeSeconds: unused },
     fleet: { list: unused },
     machines: { write: unused, spool: unused, networks: unused, catalog: unused, discover: unused },
+    oidcSettings: { view: unused, check: unused, save: unused, mode: unused, linkAdmin: unused },
     notifications: { view: unused, save: unused, test: unused },
     logs: { machine: unused, machineLog: unused, cloudAccounts: unused, cloudLog: unused, cloudFailure: unused },
     events: { stream: unused },

@@ -177,5 +177,63 @@
       "security": "Protect your account with 2FA and its recovery codes:",
       "securityLink": "Security · 2FA"
     }
+  },
+  "oidc": {
+    "title": "Pocket ID sign-in",
+    "help": "Connect FabCore to Pocket ID in four steps. Pocket ID accounts get their role from their groups; their machines are set below.",
+    "httpsRequired": "Pocket ID requires FabCore to be served over HTTPS (https FABCORE_ORIGIN).",
+    "envSource": "FABCORE_OIDC_* environment variables are in use: the settings below are read-only. Remove them to manage Pocket ID here.",
+    "step1": "1. Pocket ID client and groups",
+    "redirectHelp": "In Pocket ID, create a confidential client with PKCE and declare this callback URL:",
+    "field": {
+      "issuer": "Pocket ID URL",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "adminGroup": "Administrator group",
+      "operatorGroup": "Operator group",
+      "observerGroup": "Observer group"
+    },
+    "secretKept": "Unchanged if empty",
+    "groupsHelp": "Exact Pocket ID group names; at least one, all different. A member of several groups gets the highest role.",
+    "check": "Check",
+    "save": "Save",
+    "saved": "Settings saved. The secret is encrypted.",
+    "reachable": "Pocket ID answers: OIDC discovery is valid.",
+    "step2": "2. Test sign-in",
+    "testHelp": "Sign in at Pocket ID with your own account: FabCore shows what it receives, without opening a session or changing yours.",
+    "test": "Test with Pocket ID",
+    "saveFirst": "Save valid settings first.",
+    "testResult": "Account received: {username}",
+    "testGroups": "Groups received: {groups}",
+    "testRole": "FabCore role: {role}",
+    "testNoRole": "No FabCore group recognised: this account could not sign in unless linked to the administrator.",
+    "step3": "3. Administrator link",
+    "linkHelp": "Link the tested Pocket ID account to the local administrator: it will sign in as administrator, even without the administrator group.",
+    "linked": "A Pocket ID account is linked to the administrator.",
+    "notLinked": "No Pocket ID account linked to the administrator.",
+    "link": "Link “{username}” to the administrator",
+    "unlink": "Unlink",
+    "step4": "4. Sign-in mode",
+    "mode": "Sign-in mode",
+    "modes": {
+      "local": "Local accounts only",
+      "hybrid": "Pocket ID and local accounts",
+      "oidc": "Pocket ID only"
+    },
+    "modeHelp": "“Pocket ID only” requires a recent test giving administrator access (group or link), so you cannot lock yourself out.",
+    "error": {
+      "invalid": "Invalid settings: HTTPS URL without credentials, client and at least one group, distinct names.",
+      "oidc-secret": "Enter the client secret.",
+      "oidc-env": "Settings imposed by the environment.",
+      "https-required": "FabCore must be served over HTTPS.",
+      "oidc-unavailable": "Pocket ID unreachable or invalid answer.",
+      "oidc-required": "Some accounts require Pocket ID: local mode refused.",
+      "oidc-admin-untested": "First run a test sign-in giving administrator access.",
+      "storage-unavailable": "Storage unavailable: nothing changed.",
+      "forbidden": "Administrators only.",
+      "sign-in": "Session expired: sign in again.",
+      "rate": "Too many attempts: wait a minute.",
+      "network": "FabCore server unreachable."
+    }
   }
 }
