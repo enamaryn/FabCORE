@@ -9,11 +9,11 @@ import { test } from 'node:test';
 import { createFabCore } from './server.mjs';
 
 const origin = 'http://fabcore.test';
-async function start(ctx) {
+async function start(ctx, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'fabcore-events-'));
   ctx.after(() => rm(directory, { recursive: true, force: true }));
   let nozzle = 20;
-  const { server, token } = createFabCore({ directory, origin, activationToken: 'events-activation', eventHeartbeatMs: 50,
+  const { server, token } = createFabCore({ directory, origin, activationToken: 'events-activation', eventHeartbeatMs: 50, ...options,
     readPrinter: async () => ({ status: 'ready', nozzle, bed: 20, progress: 0, file: '' }) });
   ctx.after(() => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -85,4 +85,33 @@ test('SSE : quatre flux au plus par session, les plus anciens fermés', async ct
   await streams[0].ended;
   await streams[4].wait(text => text.includes('retry: 3000'));
   for (const open of streams) open.close();
+});
+
+test('OctoPrint confirme la pause stable une seule fois et publie le changement par SSE', { timeout: 15000 }, async ctx => {
+  let sent = 0, polls = 0;
+  const { send, stream, token } = await start(ctx, {
+    readOcto: async () => ({
+      status: sent && ++polls >= 3 ? 'paused' : 'printing',
+      ...(sent && polls < 3 ? { transitioning: true } : {}),
+      nozzle: 21, bed: 20, progress: 14, file: 'virtual.gcode', issue: null,
+    }),
+    fetchFiles: async (url, options) => {
+      assert.equal(url, 'http://192.168.1.40:5000/api/job');
+      assert.deepEqual(JSON.parse(options.body), { command: 'pause', action: 'pause' });
+      sent++;
+      return new Response(null, { status: 204 });
+    },
+  });
+  const admin = (await send('/api/setup', { token, username: 'atelier', password: 'long-admin-password' })).cookie;
+  const { body: { id } } = await send('/api/machines', { name: 'Virtual', kind: 'octoprint', origin: 'http://192.168.1.40:5000', apiKey: 'octo-test' }, admin);
+  const live = await stream(admin);
+  try {
+    await live.wait(text => text.includes('"status":"printing"'));
+    const result = await send('/api/machines/' + id + '/command', { action: 'pause' }, admin);
+    assert.deepEqual(result.body, { status: 'paused' });
+    assert.equal(sent, 1);
+    await live.wait(text => text.includes('"status":"paused"'));
+    assert.match(live.text(), /event: machine\.telemetry\ndata: .*"progress":14/);
+    assert.doesNotMatch(live.text(), /octo-test/);
+  } finally { live.close(); }
 });

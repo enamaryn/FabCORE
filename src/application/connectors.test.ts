@@ -26,7 +26,7 @@ test('chaque connecteur du POC a un manifeste valide qui conserve capacités et 
   assert.deepEqual(elegoo.timing, { live: false, interval: 7000, verify: true });
   assert.deepEqual(elegoo.capabilities.commandActions, ['pause', 'stop'], 'la CC2 ne déclare pas de reprise');
   assert.deepEqual(connectorManifest('bambu').timing, { live: true, interval: null, verify: false });
-  assert.equal(connectorManifest('octoprint').timing.interval, 5000);
+  assert.equal(connectorManifest('octoprint').timing.interval, 1500);
   assert.equal(connectorManifest('octoprint').credentialsRequired, true);
   assert.equal(connectorManifest('klipper').port, 7125);
   assert.equal(connectorManifest('bambu').port, null);

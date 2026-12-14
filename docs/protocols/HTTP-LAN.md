@@ -12,7 +12,15 @@ Code : [Moonraker](../../poc/moonraker.mjs), [OctoPrint](../../connectors/octopr
 
 ## État matériel et urgence
 
-L’instance OctoPrint de test est détectée sans imprimante raccordée : cela valide la détection du service, pas la fabrication ni un arrêt physique. Les tests HTTP simulés couvrent le contrat ; recette réelle par imprimante à poursuivre. Pas de recette matérielle Prusa établie dans le retour utilisateur actuel. Moonraker : lecture partiellement validée le 20 novembre 2026, voir ci-dessous.
+### OctoPrint 2.0.3 · recette virtuelle du 14 décembre 2026
+
+FabCore isolé et serveur OctoPrint réel en LAN, port `VIRTUAL` sélectionné sans sauvegarde. Aucun matériel physique raccordé. Le connecteur reste expérimental.
+
+- Connexion par clé API, températures simulées et cycle prêt → hors ligne → prêt vérifiés. Les lectures REST partagées ont un cache de 1,5 s. La boucle du parc publie les changements observés par SSE (`machine.telemetry`). Un état bref entre deux lectures peut échapper à la boucle. Aucun abonnement au bus natif OctoPrint.
+- Envoi d’un G-code temporaire composé d’attentes, inventaire et relecture identique. Un second envoi du même nom est refusé avec `noOverwrite=true`. FabCore exige le chemin renvoyé par OctoPrint. Le terminal a confirmé la mise en file de `M105`.
+- Lancement, pause, reprise et annulation confirmés par relecture et suivis par SSE. Pendant `Pausing` ou `Resuming`, conserver le dernier état stable. FabCore attend la confirmation en répétant uniquement les lectures pendant environ six secondes. Si elle manque, vérifier la machine avant toute autre action.
+- Le module Classic Webcam a déclaré une mire MJPEG temporaire hébergée sur le LXC (640 × 360, 10 images/s). FabCore lit son adresse via OctoPrint puis relaie directement la source sans clé API. Le relais a transmis 45 images dont 40 distinctes avec reprise de la boucle. Aperçu JPEG, direct animé et retour à l’aperçu vérifiés dans la fiche machine sous Chromium. Accès anonyme refusé (401).
+- Après essai, suppression du fichier temporaire, déconnexion du port virtuel, restauration du réglage caméra vide et arrêt de la mire. La [recette physique R12.7](../MVP-RECETTE.md) reste ouverte.
 
 ### Lecture Moonraker validée le 20 novembre 2026
 
@@ -64,7 +72,7 @@ Proposée en PR, non déployée. Code canonique : [OctoPrint](../../connectors/o
 ## Caméras locales · ajout du 23 novembre 2026
 
 - **Moonraker** : `GET /server/webcams/list`, premier flux activé, services MJPEG d’abord ; URL relative résolue sur `http://<hôte>/`.
-- **OctoPrint** : `GET /api/settings`, `webcam.streamUrl` si `webcamEnabled` n’est pas faux.
+- **OctoPrint** : `GET /api/settings`, si `webcamEnabled` n’est pas faux, sélectionner `webcam.defaultWebcam` dans `webcam.webcams` et lire `compat.stream`. Sans choix explicite, seule une entrée unique est admise. Conserver `webcam.streamUrl` pour les installations historiques.
 - Dans les deux cas le flux doit être en HTTP, sur le même hôte que la machine, sans identifiants dans l’URL ; sinon `invalid-stream`. Sans flux déclaré : `no-stream`, réponse 502 `camera-unavailable`.
 - **PrusaLink** : non retenu. L’API v1 n’offre que des instantanés (`/api/v1/cameras/snap`) sur PrusaLink pour Raspberry Pi ; sur les imprimantes Buddy (MK4, XL, MINI, CORE One) la caméra publie directement vers Prusa Connect, sans point d’accès local. Un relais d’instantanés serait un autre pipeline, à envisager seulement avec une machine de recette.
 

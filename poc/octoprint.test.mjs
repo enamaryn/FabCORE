@@ -27,3 +27,27 @@ test('OctoPrint distingue clé refusée, imprimante déconnectée et serveur inj
   assert.equal((await readOctoPrint(machine, { fetcher: async () => { throw new TypeError('network'); } })).issue, 'octoprint-connection');
   assert.equal((await readOctoPrint({ ...machine, origin: 'http://example.com' }, { fetcher: assert.fail })).issue, 'octoprint-access');
 });
+
+test('OctoPrint refuse un écrasement et exige un chemin confirmé par le serveur', async () => {
+  const { createOctoPrintFiles } = await import('./octoprint.mjs');
+  const chunks = async function* () { yield Buffer.from('G4'); };
+  let calls = 0;
+  const files = createOctoPrintFiles(async (url, options) => {
+    calls++;
+    assert.equal(url, machine.origin + '/api/files/local');
+    let body = '';
+    for await (const chunk of options.body) body += chunk;
+    assert.match(body, /name="noOverwrite"\r\n\r\ntrue/);
+    assert.doesNotMatch(body, /name="print"/);
+    if (calls === 1) return new Response(null, { status: 409 });
+    return Response.json({ files: { local: { path: calls === 2 ? '../a.gcode' : 'a.gcode' } } });
+  });
+  assert.equal(await files.start(machine, '../a.gcode'), false);
+  await assert.rejects(files.download(machine, '../a.gcode'));
+  assert.equal(await files.upload(machine, 'dir/a.gcode', chunks(), 2), null);
+  assert.equal(await files.upload(machine, 'a.gcode', chunks(), 0), null);
+  assert.equal(calls, 0);
+  await assert.rejects(files.upload(machine, 'a.gcode', chunks(), 2), /file-exists/);
+  assert.equal(await files.upload(machine, 'a.gcode', chunks(), 2), null);
+  assert.equal(await files.upload(machine, 'a.gcode', chunks(), 2), 'a.gcode');
+});

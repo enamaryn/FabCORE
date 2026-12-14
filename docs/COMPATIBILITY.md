@@ -1,6 +1,6 @@
 # Matrice de compatibilité FabCore
 
-Relevé initial du **13 décembre 2026**, complété le 14 décembre pour Klipper/Moonraker, la P2S et les CC2. Ce tableau distingue ce qui a été **vu fonctionner sur une machine réelle** de ce qui est **implémenté et couvert par des tests simulés**. Un test automatique ne prouve pas un effet physique. Les versions de firmware des essais n’ont pas toutes été relevées : une validation ne s’étend ni à un autre modèle ni à un autre firmware.
+Relevé initial du **13 décembre 2026**, complété le 14 décembre pour Klipper/Moonraker, la P2S, les CC2 et OctoPrint. Ce tableau distingue ce qui a été **vu fonctionner sur une machine réelle** de ce qui est **implémenté et couvert par des tests simulés**. Un test automatique ne prouve pas un effet physique. Les versions de firmware des essais n’ont pas toutes été relevées : une validation ne s’étend ni à un autre modèle ni à un autre firmware.
 
 Sources : [bilan du POC](POC-BILAN.md), [journal POC](POC.md), [guides protocoles](protocols/README.md), [matrice d’urgence](protocols/EMERGENCY-STOP.md) et [couverture LAN](../poc/CONNECTORS.md#couverture-lan-des-imprimantes-3d--audit-du-23-novembre-2026). Capacités déclarées : `GET /api/connectors` ou `connectorCatalog` dans [le registre](../poc/connectors.mjs).
 
@@ -10,6 +10,7 @@ Sources : [bilan du POC](POC-BILAN.md), [journal POC](POC.md), [guides protocole
 | --- | --- |
 | **Matériel** | Confirmé sur une machine réelle par le propriétaire, avec la date ou la source indiquée. |
 | **Partiel** | Une partie seulement a été vue sur machine réelle ; le reste de la ligne est indiqué. |
+| **Virtuel** | Service réel associé à une imprimante simulée ou à une source vidéo synthétique. |
 | **Code** | Implémenté et testé avec des réponses simulées ; aucun essai physique enregistré. |
 | — | Non disponible : la capacité n’est pas déclarée par le connecteur. |
 
@@ -24,7 +25,7 @@ Après la migration TypeScript (MIG-02), les acquis matériels du POC restent à
 | Elegoo Centauri Carbon 2 (`elegoo`) | MQTT LAN, HTTP | **Matériel** : CANVAS en lecture, [CC2 officielle](protocols/ELEGOO-LAN.md#recette-du-14-décembre-2026) | **Partiel** : déjà observée, port 8080 refusé sur la Canva le 14 décembre | **Partiel** : inventaire interne et lancement observés, sélection CANVAS simulée | **Matériel** : Pause, Stop ; pas de reprise | **Partiel** : chauffe et coupure buse/plateau confirmées ; éclairage, ventilateurs, déplacements en **Code** | — |
 | Elegoo Centauri Carbon (`elegoo-cc1`) | SDCP WebSocket | **Code** | **Code** | **Code** : copies des envois FabCore | **Code** : Pause, reprise, Stop | **Code** | — |
 | Klipper / Moonraker (`klipper`) | HTTP local | **Partiel** : températures au POC, [deux instances en arrêt](#recette-klipper-du-14-décembre-2026) | **Code** | **Partiel** : lecture et téléchargement confirmés ; envoi et lancement en **Code** | **Code** : Pause, reprise, Stop ; urgence logicielle | **Code** | **Code** |
-| OctoPrint (`octoprint`) | HTTP local, clé API | **Partiel** : service détecté sur le réseau, sans imprimante raccordée | **Code** | **Code** | **Code** | **Code** | **Code** : mise en file seulement |
+| OctoPrint (`octoprint`) | HTTP local, clé API | **Virtuel** · [recette virtuelle](protocols/HTTP-LAN.md#octoprint-203--recette-virtuelle-du-14-décembre-2026), états et températures | **Virtuel** · aperçu et direct MJPEG | **Virtuel** · envoi, lecture et lancement | **Virtuel** · pause, reprise, annulation | **Code** | **Virtuel** · M105 mis en file |
 | PrusaLink (`prusalink`) | HTTP local, API v1 | **Code** | — | **Code** | **Code** | — | — |
 | xTool M2 (`xtool-m2`) | WS-V2 TLS LAN | **Matériel** : appairage et session (18 nov. 2026) | **Matériel** : trois vues (17-18 nov. 2026) | Aperçu G-code local ; transfert natif non implémenté | **Code** : lancer le projet préparé, pause, reprise, Stop | — | — |
 | Longer Ray5 Wi-Fi (`longer-ray5`) | GRBL TCP ou ESP3D | **Partiel** : lecture d’état observée | — | **Code** : carte SD | **Code** : Pause, reprise, Stop | **Partiel** : homing confirmé ; autres contrôles en **Code** | — |
