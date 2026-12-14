@@ -54,7 +54,7 @@ Autre sujet ou références actuelles avec lignes/empreintes : `node scripts/ai-
 - Contribution et sécurité : [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md).
 - Décisions d'architecture : [ADR](docs/adr/README.md).
 - Interface : [règles produit](docs/PRODUCT.md).
-- Exploitation : [guide](poc/README.md).
+- Exploitation : [guide](poc/README.md) ; [HTTPS derrière reverse proxy](docs/REVERSE-PROXY.md).
 - Organisation IA/délégation : [routine](docs/ai/WORKFLOW.md) ; [relais court](docs/ai/HANDOFF.md).
 - Étapes futures : [développement complet](docs/FULL-DEVELOPPEMENT.md).
 - Intention d'origine : `MASTER_PROMPT_ORIGIN.md`, seulement pour cadrage.

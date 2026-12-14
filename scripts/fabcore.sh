@@ -551,6 +551,15 @@ cmd_doctor() {
   [[ -z $(config FABCORE_RECOVERY_CODE) ]] || ko 'FABCORE_RECOVERY_CODE défini : à retirer après intervention'
   answer=$(config FABCORE_ORIGIN)
   if [[ -z $answer || $answer == https://* ]]; then ok "Origine publique : ${answer:-locale (127.0.0.1)}"; else info "Origine publique $answer : HTTPS attendu derrière un reverse proxy"; fi
+  # MVP-03.6 · chaîne complète par l'adresse publique : certificat, proxy et en-tête Host transmis tel quel.
+  if [[ $answer == https://* ]] && command -v curl >/dev/null; then
+    case $(curl -sS -o /dev/null -w '%{http_code}' --max-time "${FABCORE_DOCTOR_PUBLIC_TIMEOUT:-5}" "$answer/api/session" 2>/dev/null || true) in
+      200) ok "Accès public $answer : certificat et reverse proxy corrects" ;;
+      421) ko "Accès public $answer : le reverse proxy remplace l’en-tête Host (le transmettre tel quel, voir docs/REVERSE-PROXY.md)" ;;
+      000) info "Accès public $answer injoignable depuis ce serveur (DNS interne ou certificat ?) : vérifier depuis un poste" ;;
+      *) ko "Accès public $answer : réponse inattendue du reverse proxy (voir docs/REVERSE-PROXY.md)" ;;
+    esac
+  fi
   if [[ -d $data ]]; then
     mode=$(stat -c '%a' -- "$data")
     if (( (8#$mode & 8#077) == 0 )); then ok "Données $data (droits $mode)"; else ko "Données $data : droits $mode trop larges (chmod 700)"; fi

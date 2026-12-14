@@ -12,7 +12,7 @@ FabCore écoute par défaut uniquement dans le serveur, sur `127.0.0.1:3000`. De
 ssh -N -L 3000:127.0.0.1:3000 utilisateur@IP_DU_LXC
 ```
 
-Ouvrir [127.0.0.1:3000](http://127.0.0.1:3000) dans le navigateur et saisir le jeton du premier démarrage. Si le port 3000 est déjà occupé sur le poste, conserver le numéro de port côté FabCore et ouvrir le tunnel avec `ssh -N -L 3001:127.0.0.1:3000 utilisateur@IP_DU_LXC`. Dans ce cas, redémarrer FabCore avec `FABCORE_ORIGIN=http://127.0.0.1:3001 bash scripts/install.sh`, puis ouvrir [127.0.0.1:3001](http://127.0.0.1:3001).
+Pour un accès durable par un nom de domaine en HTTPS, suivre plutôt le [guide reverse proxy](../docs/REVERSE-PROXY.md). Ouvrir [127.0.0.1:3000](http://127.0.0.1:3000) dans le navigateur et saisir le jeton du premier démarrage. Si le port 3000 est déjà occupé sur le poste, conserver le numéro de port côté FabCore et ouvrir le tunnel avec `ssh -N -L 3001:127.0.0.1:3000 utilisateur@IP_DU_LXC`. Dans ce cas, redémarrer FabCore avec `FABCORE_ORIGIN=http://127.0.0.1:3001 bash scripts/install.sh`, puis ouvrir [127.0.0.1:3001](http://127.0.0.1:3001).
 
 Le LXC doit pouvoir joindre Moonraker sur le réseau local. Pour vérifier l’accès, remplacer l’adresse par celle de l’imprimante et exécuter la commande depuis le LXC. Une réponse HTTP 401 ou 403 confirme que le service répond et que l’accès à ce point d’entrée est refusé.
 
@@ -289,6 +289,8 @@ Un ancien code face à une base déjà migrée par une version plus récente ref
 
 ### Limite des envois derrière un reverse proxy
 
+Réglages complets par proxy : [guide reverse proxy](../docs/REVERSE-PROXY.md).
+
 FabCore accepte jusqu’à 512 Mo par fichier ; tous les proxys traversés doivent accepter au moins cette taille. Pour Nginx, ajouter `client_max_body_size 512m;` dans le bloc `server` FabCore existant, vérifier avec `nginx -t`, puis recharger Nginx. Conserver les restrictions d’accès, certificats et en-têtes existants. Ne pas recréer le bloc du site à l’aveugle. Une erreur HTTP 413 signifie que le serveur/proxy a refusé la taille ; vérifier aussi le proxy public s’il y en a plusieurs.
 
 ### Flux temps réel (SSE) derrière un reverse proxy
@@ -303,7 +305,7 @@ Sur la fiche d’une imprimante FDM sans module AMS/CANVAS remonté, un administ
 
 Cette saisie ne charge/décharge pas de filament, ne sélectionne aucun emplacement, ne modifie pas le G-code et ne valide pas la compatibilité du matériau. Les modules signalés par le connecteur gardent la priorité ; l’information manuelle reste conservée mais masquée si un module apparaît. Les observateurs peuvent lire ces informations et ne peuvent pas les modifier.
 
-Une écoute hors boucle locale impose une origine HTTPS et un reverse proxy qui préserve l’en-tête `Host` et termine TLS. Pour la recette POC, le tunnel SSH garde l’écoute en local. La maquette de revue s’ouvre toujours directement avec `design/prototype.html`.
+Une écoute hors boucle locale impose une origine HTTPS et un reverse proxy qui préserve l’en-tête `Host` et termine TLS : réglages et vérifications dans le [guide reverse proxy](../docs/REVERSE-PROXY.md) (Zoraxy, Caddy, Nginx). Pour la recette POC, le tunnel SSH garde l’écoute en local. La maquette de revue s’ouvre toujours directement avec `design/prototype.html`.
 
 Références Moonraker pour le [suivi d’impression](https://moonraker.readthedocs.io/en/latest/external_api/introduction/#basic-print-status), les [objets Klipper](https://moonraker.readthedocs.io/en/latest/printer_objects/) et [l’autorisation API](https://moonraker.readthedocs.io/en/latest/external_api/authorization/).
 
