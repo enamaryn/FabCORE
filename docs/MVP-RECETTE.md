@@ -301,6 +301,10 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
   - Action : **Notifications → ntfy → Vérifier maintenant** ; puis arrêter le serveur ntfy (`sudo systemctl stop fabcore-ntfy` pour le serveur interne) et attendre une dizaine de minutes ; le relancer.
   - Attendu : « Fonctionne » après la vérification ; « En panne · Serveur injoignable » après deux vérifications ratées, un seul e-mail « ntfy ne répond plus » (et une notification push aux administrateurs abonnés), `ntfy-failing` dans **Diagnostics** ; au retour, « Fonctionne » et `ntfy-recovered`. **Désactiver ntfy** passe l’état à « Désactivé ».
 
+- [ ] **R9.9 · Langue et avis de sécurité**
+  - Action : **Notifications → Langue des messages envoyés → English**, puis **Envoyer un test** par e-mail ; inviter un compte avec une adresse réelle, le désactiver puis le réactiver dans **Comptes et accès**. Revenir en français.
+  - Attendu : test et invitation en anglais ; le compte reçoit « Security: account disabled » puis « account enabled again », sans mot de passe ni jeton autre que le lien d’invitation. **Diagnostics** montre « Avis de sécurité envoyé ». L’interface ne change pas de langue.
+
 ## R10 · Découverte dans l’atelier
 
 - [X] **R10.1 · Scanner le réseau**

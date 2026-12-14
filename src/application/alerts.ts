@@ -2,6 +2,7 @@
 // envoie une alerte ntfy et/ou SMTP sur un changement d'état utile. Aucune commande machine, aucun renvoi
 // d'une alerte refusée par le fournisseur. Distinct des notifications de test (PRODUCT.md).
 import type { MachineRecord } from './state-store.ts';
+import { renderMessage, type MessageLanguage } from './mail-templates.ts';
 
 export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
 export type Alert = { kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; at: string };
@@ -28,16 +29,9 @@ type Seen = { status: string; offlineReads: number; offlineSent: boolean; online
 
 const watched = ['ready', 'printing', 'paused', 'done', 'error', 'offline'];
 
-/** Libellés FR, comme les autres e-mails du serveur ; modèles FR/EN prévus en MVP-08.6. */
-export function alertMessage(alert: Alert): { title: string; text: string } {
-  const file = alert.file ? ` (${alert.file})` : '';
-  const issue = alert.issue ? `\nCode : ${alert.issue}` : '';
-  switch (alert.kind) {
-    case 'job-finished': return { title: `FabCore - ${alert.name} : fabrication terminée`, text: `${alert.name} signale la fin de sa fabrication${file}.` };
-    case 'job-error': return { title: `FabCore - ${alert.name} : erreur`, text: `${alert.name} signale une erreur${file}.${issue}` };
-    case 'machine-offline': return { title: `FabCore - ${alert.name} : hors ligne`, text: `${alert.name} ne répond plus à FabCore.${issue}` };
-    case 'machine-online': return { title: `FabCore - ${alert.name} : de nouveau en ligne`, text: `${alert.name} répond de nouveau à FabCore.` };
-  }
+/** Texte court de l'alerte (ntfy, push) ; modèles FR/EN dans `mail-templates.ts` (MVP-08.6). */
+export function alertMessage(alert: Alert, language: MessageLanguage = 'fr'): { title: string; text: string } {
+  return renderMessage({ kind: 'alert', alert }, language);
 }
 
 /**

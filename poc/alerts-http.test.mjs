@@ -49,7 +49,7 @@ test('alertes (MVP-08.1) : fin de fabrication envoyée par SMTP sans navigateur 
   await delay(100);
   status = 'done';
   await until(() => sent.length === 1, 'alerte de fin envoyée');
-  assert.deepEqual({ ...sent[0] }, { channel: 'smtp', to: 'atelier@example.test', title: 'FabCore - Voron : fabrication terminée', message: 'Voron signale la fin de sa fabrication (cube.gcode).' });
+  assert.deepEqual({ ...sent[0] }, { channel: 'smtp', to: 'atelier@example.test', title: 'FabCore - Voron : fabrication terminée', message: `Voron signale la fin de sa fabrication (cube.gcode).\n\nOuvrir dans FabCore :\nhttp://fabcore.test/app#machine/${machine}\n\n—\nFabCore, supervision de l’atelier` });
   await delay(300);
   assert.equal(sent.length, 1, 'une seule alerte par fin');
 

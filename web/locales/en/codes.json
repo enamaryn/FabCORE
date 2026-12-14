@@ -80,7 +80,9 @@
     "alert-unrouted": "Automatic alert not sent: no ntfy or SMTP channel configured.",
     "alert-muted": "Automatic alert not sent: excluded by delivery settings.",
     "ntfy-failing": "ntfy is not responding: administrators warned.",
-    "ntfy-recovered": "ntfy is working again."
+    "ntfy-recovered": "ntfy is working again.",
+    "security-mail-sent": "Security notice emailed to the account concerned.",
+    "security-mail-failed": "Security notice not sent: email rejected."
   },
   "event": {
     "operation-start": "Operation requested",

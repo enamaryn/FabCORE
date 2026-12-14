@@ -80,4 +80,26 @@ test('utilisateurs (MVP-04.4) : invitation, réinitialisation, désactivation, 2
   assert.deepEqual((await call('/api/invitations/cancel', { username: 'paul' }, admin)).body, { cancelled: true });
   assert.equal((await call('/api/users', undefined, admin)).body.invitations.length, 0);
   assert.equal((await call('/api/users/totp-reset', { username: 'julie' }, admin)).status, 404, 'aucun 2FA à retirer');
+
+  // Avis de sécurité (MVP-08.6) : envoyés au compte concerné, sans secret ; langue de l'atelier.
+  const notices = () => mails.filter(mail => mail.title.includes('Sécurité') || mail.title.includes('Security')).map(({ to, title }) => ({ to, title }));
+  const until = async check => { for (let i = 0; i < 100 && !check(); i++) await new Promise(resolve => setTimeout(resolve, 10)); assert.ok(check()); };
+  await until(() => notices().length === 3);
+  assert.deepEqual(notices(), [
+    { to: 'julie@example.test', title: 'FabCore - Sécurité : mot de passe modifié' },
+    { to: 'julie@example.test', title: 'FabCore - Sécurité : compte désactivé' },
+    { to: 'julie@example.test', title: 'FabCore - Sécurité : compte réactivé' },
+  ]);
+  assert.doesNotMatch(mails.map(mail => mail.message).join('\n'), /julie-password/);
+  assert.deepEqual((await call('/api/notifications', { language: 'de' }, admin)).body, { error: 'notifications-invalid' });
+  assert.equal((await call('/api/notifications', { language: 'en' }, admin)).body.language, 'en');
+  await call('/api/users/disabled', { username: 'julie', disabled: true }, admin);
+  await until(() => notices().length === 4);
+  assert.deepEqual(notices().at(-1), { to: 'julie@example.test', title: 'FabCore - Security: account disabled' });
+  const invitedEn = (await call('/api/invitations', { username: 'marc', email: 'marc@example.test' }, admin)).body;
+  assert.equal(invitedEn.emailed, true);
+  const invitation = mails.find(mail => mail.to === 'marc@example.test');
+  assert.equal(invitation.title, 'FabCore - Invitation');
+  assert.match(invitation.message, /^Hello,\n\nA FabCore account “marc” is waiting for you/);
+  assert.ok(invitation.message.includes(invitedEn.link));
 });

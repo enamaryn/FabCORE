@@ -22,10 +22,31 @@ export function NotificationsPage({ api, machines = [] }: { api: Api; machines?:
   if (!settings.data) return <section className="panel stack"><h1 tabIndex={-1}>{t('title')}</h1>{settings.isError ? <><p className="error" role="alert">{t('loadFailed')}</p><button type="button" onClick={() => { void settings.refetch(); }}>{t('retry')}</button></> : <p role="status">{t('loading')}</p>}</section>;
   return <div className="stack react-notifications">
     <div className="hero"><div><h1 tabIndex={-1}>{t('title')}</h1><p>{t('intro')}</p></div></div>
+    <LanguageForm api={api} view={settings.data} />
     <ChannelForm channel="ntfy" api={api} view={settings.data} />
     <ChannelForm channel="smtp" api={api} view={settings.data} />
     <RoutingForm api={api} machines={machines} view={settings.data} />
   </div>;
+}
+
+/** MVP-08.6 : langue des e-mails, ntfy et notifications push envoyés par l'atelier (invitations, alertes, sécurité). */
+function LanguageForm({ api, view }: { api: Api; view: NotificationView }) {
+  const { t } = useTranslation('notifications');
+  const client = useQueryClient();
+  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'error'>('idle');
+  async function choose(language: 'fr' | 'en') {
+    setState('busy');
+    try { client.setQueryData(['notifications'], await api.saveNotifications({ language })); setState('saved'); } catch { setState('error'); }
+  }
+  return <section className="panel stack">
+    <label className="stack">{t('language.label')}
+      <select value={view.language ?? 'fr'} disabled={state === 'busy'} onChange={event => { void choose(event.target.value === 'en' ? 'en' : 'fr'); }}>
+        <option value="fr">Français</option><option value="en">English</option>
+      </select></label>
+    <small>{t('language.help')}</small>
+    <span role="status">{state === 'saved' ? t('saved') : ''}</span>
+    {state === 'error' && <p className="error" role="alert">{t('error.network')}</p>}
+  </section>;
 }
 
 /** MVP-08.3 : alertes automatiques envoyées par chaque canal (types, machines coupées). Sans effet sur l'écran Alertes. */

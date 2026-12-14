@@ -6272,6 +6272,23 @@
                         }
                       ]
                     },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "fr"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "en"
+                          ]
+                        }
+                      ],
+                      "description": "MVP-08.6 : langue des e-mails, ntfy et notifications push de l’atelier."
+                    },
                     "status": {
                       "type": "object",
                       "required": [
@@ -6500,6 +6517,23 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "fr"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "en"
+                          ]
+                        }
+                      ],
+                      "description": "MVP-08.6 : langue des e-mails, ntfy et notifications push de l’atelier."
                     },
                     "status": {
                       "type": "object",
@@ -6870,6 +6904,23 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "language": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "fr"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "en"
+                          ]
+                        }
+                      ],
+                      "description": "MVP-08.6 : langue des e-mails, ntfy et notifications push de l’atelier."
                     },
                     "status": {
                       "type": "object",
