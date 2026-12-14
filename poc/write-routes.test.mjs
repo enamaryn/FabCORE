@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { loadAccountAuth } from '../src/config/account-auth.ts';
 import { TOTP, Secret, URI } from 'otpauth';
 import { createFabCore } from './server.mjs';
+import { issueSetupToken, setupTokenFile } from '../src/application/setup-token.ts';
 
 const origin = 'http://fabcore.test';
 async function start(ctx, options = {}) {
@@ -26,7 +27,7 @@ async function start(ctx, options = {}) {
     });
     req.on('error', reject); req.end(payload);
   });
-  return { send, token };
+  return { send, token, directory };
 }
 const cookieOf = response => response.headers['set-cookie'][0].split(';')[0];
 
@@ -60,6 +61,24 @@ test('jeton expiré : 410', async ctx => {
   ctx.after(() => { Date.now = realNow; });
   Date.now = () => realNow() + 16 * 60_000;
   assert.deepEqual(await send('/api/setup', { body: { username: 'atelier', password: 'long-enough-password', token } }).then(r => [r.status, r.body]), [410, { error: 'expired' }]);
+});
+
+test('fabcore setup-token rotate : le jeton renouvelé remplace celui du démarrage, fichier effacé après installation', async ctx => {
+  const { send, token, directory } = await start(ctx);
+  const body = value => ({ body: { username: 'atelier', password: 'long-enough-password', token: value } });
+  const rotated = issueSetupToken(directory);
+  assert.equal((await stat(join(directory, setupTokenFile))).mode & 0o777, 0o600);
+  assert.ok(!(await readFile(join(directory, setupTokenFile), 'utf8')).includes(rotated.token), 'empreinte seule sur disque');
+  assert.deepEqual((await send('/api/setup/check', body(token))).body, { error: 'token' }, 'jeton du démarrage révoqué');
+  const second = issueSetupToken(directory);
+  assert.deepEqual((await send('/api/setup', body(rotated.token))).body, { error: 'token' }, 'seul le dernier jeton émis vaut');
+  await writeFile(join(directory, setupTokenFile), '{"hash":"altéré"}');
+  assert.deepEqual(await send('/api/setup', body(second.token)).then(r => [r.status, r.body]), [410, { error: 'expired' }], 'fichier altéré : aucun retour au jeton du démarrage');
+  const third = issueSetupToken(directory);
+  assert.equal((await send('/api/setup', body(third.token))).status, 200);
+  await assert.rejects(stat(join(directory, setupTokenFile)), { code: 'ENOENT' });
+  issueSetupToken(directory);
+  assert.deepEqual(await send('/api/setup/check', body('x')).then(r => [r.status, r.body]), [409, { error: 'installed' }]);
 });
 
 test('connexion : identifiants, rotation de session, déconnexion et limite partagée de tentatives', async ctx => {

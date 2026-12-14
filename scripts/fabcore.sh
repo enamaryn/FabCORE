@@ -24,10 +24,15 @@ Usage : fabcore <commande> [options]
   database check                  Vérifie la base configurée : connexion, TLS, version ≥ 16, droits
   database setup [--yes]          Tout-en-un : installe PostgreSQL local, crée la base, importe et bascule le service
   status                          Version, service, stockage et dernière sauvegarde
+  doctor                          Diagnostic en lecture seule : Node, service, réponse HTTP, droits, stockage, sauvegardes
+  setup-token rotate              Nouveau jeton d'installation (15 min, usage unique) ; l'ancien n'est plus accepté
+  account reset-password <id> [--yes]
+                                  Récupération locale : nouveau mot de passe d'un compte local (saisi, jamais en argument)
+  account reset-2fa <id> [--yes]  Récupération locale : retire le 2FA personnel d'un compte (téléphone et codes perdus)
   help                            Cette aide
 
 Variables : FABCORE_DATA (données, .fabcore par défaut), FABCORE_DATABASE_URL (PostgreSQL ; ou fichier FABCORE_CONFIG),
-FABCORE_BACKUPS (archives, .fabcore-backups par défaut), FABCORE_BACKUP_KEEP (10 par défaut).
+FABCORE_BACKUPS (archives, .fabcore-backups par défaut), FABCORE_BACKUP_KEEP (10 par défaut), FABCORE_PORT (3000).
 EOF
 }
 
@@ -350,6 +355,122 @@ cmd_database() {
   esac
 }
 
+port() { local value; value=$(config FABCORE_PORT); printf '%s' "${value:-3000}"; }
+
+# MVP-03.2 · le service relit le jeton renouvelé : il doit tourner, sinon son prochain démarrage en émet un autre.
+cmd_setup_token() {
+  [[ $# == 1 && $1 == rotate ]] || fail 'Usage : fabcore setup-token rotate'
+  command -v node >/dev/null || fail 'Node.js introuvable.'
+  if own_service && ! service_running; then
+    fail "service $service arrêté : le démarrer (systemctl start $service), puis relancer cette commande."
+  fi
+  FABCORE_DATA=$data exec node scripts/admin.mjs setup-token rotate
+}
+
+# MVP-03.2 · récupération locale d'un compte, service arrêté, après une sauvegarde. Ne rouvre jamais l'installation.
+cmd_account() (
+  local action=${1:-} name='' yes=false password='' again was_running=false status=0
+  case $action in reset-password|reset-2fa) shift ;; *) fail 'Usage : fabcore account reset-password|reset-2fa <identifiant> [--yes]' ;; esac
+  while (( $# )); do
+    case $1 in
+      --yes) yes=true ;;
+      -*) fail "option inconnue : $1" ;;
+      *) [[ -z $name ]] || fail 'un seul identifiant.'; name=$1 ;;
+    esac
+    shift
+  done
+  [[ -n $name ]] || fail "Usage : fabcore account $action <identifiant> [--yes]"
+  command -v node >/dev/null || fail 'Node.js introuvable.'
+  if ! "$yes"; then
+    [[ -t 0 ]] || fail 'confirmation requise : relancer avec --yes.'
+    printf '%s du compte « %s » : FabCore est arrêté puis redémarré, après une sauvegarde. Retapez l’identifiant : ' \
+      "$([[ $action == reset-password ]] && echo 'Nouveau mot de passe' || echo 'Retrait du 2FA personnel')" "$name"
+    local answer; read -r answer
+    [[ $answer == "$name" ]] || fail 'opération annulée.'
+  fi
+  if [[ $action == reset-password ]]; then
+    if [[ -t 0 ]]; then
+      read -rs -p 'Nouveau mot de passe (12 caractères minimum) : ' password; echo
+      read -rs -p 'Confirmer : ' again; echo
+      [[ $password == "$again" ]] || fail 'les deux saisies diffèrent : rien n’a été modifié.'
+    else
+      IFS= read -r password || true
+    fi
+    (( ${#password} >= 12 && ${#password} <= 128 )) || fail 'mot de passe de 12 à 128 caractères requis : rien n’a été modifié.'
+  fi
+  if service_running; then was_running=true; systemctl stop "$service"
+  elif command -v curl >/dev/null && curl -fsS --max-time 3 -o /dev/null "http://127.0.0.1:$(port)/api/session" 2>/dev/null; then
+    # Instance lancée hors systemd : elle réécrirait l'état en mémoire par-dessus le changement.
+    fail "FabCore répond encore sur le port $(port) : l’arrêter d’abord. Rien n’a été modifié."
+  fi
+  restart() { if "$was_running"; then systemctl start "$service"; fi; }
+  if [[ -d $data ]]; then
+    backup_step avant-recuperation || { restart; fail 'sauvegarde impossible : rien n’a été modifié.'; }
+  fi
+  # Mot de passe transmis par l'entrée standard (printf intégré : absent de la liste des processus).
+  printf '%s\n' "$password" | FABCORE_DATA=$data node scripts/admin.mjs account "$action" "$name" || status=$?
+  restart
+  return "$status"
+)
+
+# MVP-03.2 · diagnostic en lecture seule ; aucun secret affiché. Code 1 si un contrôle échoue.
+cmd_doctor() {
+  local failed=false node_major port answer last age file mode free
+  ok() { printf '✓ %s\n' "$*"; }
+  info() { printf '· %s\n' "$*"; }
+  ko() { printf '✗ %s\n' "$*"; failed=true; }
+  if command -v node >/dev/null; then
+    node_major=$(node -p 'process.versions.node.split(".")[0]')
+    if (( node_major >= 24 && node_major < 27 )); then ok "Node.js $(node -v)"; else ko "Node.js $(node -v) : version 24 à 26 requise"; fi
+  else ko 'Node.js introuvable'; fi
+  info "Version : $(git describe --always --dirty 2>/dev/null || echo inconnue)"
+  if own_service; then
+    if service_running; then ok "Service $service actif"; else ko "Service $service : $(systemctl is-active "$service" 2>/dev/null || true) (journalctl -u $service -n 100)"; fi
+  else info 'Aucun service systemd pour ce dossier'; fi
+  port=$(port)
+  if command -v curl >/dev/null; then
+    if answer=$(curl -fsS --max-time 5 "http://127.0.0.1:$port/api/session" 2>/dev/null); then
+      if [[ $answer == *'"installed":true'* ]]; then ok "HTTP 127.0.0.1:$port : installation terminée"
+      else info "HTTP 127.0.0.1:$port : installation en attente (fabcore setup-token rotate pour un nouveau jeton)"; fi
+      if [[ $answer == *'"secondFactor":"recovery"'* ]]; then ko 'Accès de secours actif : retirer FABCORE_RECOVERY_CODE puis redémarrer'; fi
+    elif service_running || ! own_service; then ko "HTTP 127.0.0.1:$port : aucune réponse de /api/session"
+    fi
+  else info 'curl absent : réponse HTTP non vérifiée'; fi
+  [[ -z $(config FABCORE_RECOVERY_CODE) ]] || ko 'FABCORE_RECOVERY_CODE défini : à retirer après intervention'
+  answer=$(config FABCORE_ORIGIN)
+  if [[ -z $answer || $answer == https://* ]]; then ok "Origine publique : ${answer:-locale (127.0.0.1)}"; else info "Origine publique $answer : HTTPS attendu derrière un reverse proxy"; fi
+  if [[ -d $data ]]; then
+    mode=$(stat -c '%a' -- "$data")
+    if (( (8#$mode & 8#077) == 0 )); then ok "Données $data (droits $mode)"; else ko "Données $data : droits $mode trop larges (chmod 700)"; fi
+    for file in state.json totp.key cloud-secret.key setup-token.json; do
+      [[ -e $data/$file ]] || continue
+      mode=$(stat -c '%a' -- "$data/$file")
+      if (( (8#$mode & 8#077) == 0 )); then ok "$file privé ($mode)"; else ko "$file : droits $mode trop larges (chmod 600)"; fi
+    done
+    free=$(df -Pk -- "$data" | awk 'NR == 2 { print $4 }')
+    if (( free >= 1048576 )); then ok "Espace libre : $((free / 1024)) Mio"; else ko "Espace libre faible : $((free / 1024)) Mio"; fi
+  else info "Données $data absentes (premier démarrage non effectué)"; fi
+  file=$(config FABCORE_ACCOUNT_AUTH_FILE)
+  if [[ -n $file ]]; then
+    if [[ ! -r $file ]]; then ko "FABCORE_ACCOUNT_AUTH_FILE illisible : $file"
+    elif (( (8#$(stat -c '%a' -- "$file") & 8#077) != 0 )); then ko "FABCORE_ACCOUNT_AUTH_FILE : droits trop larges (chmod 600)"
+    else ok 'Règles par compte : fichier privé'; fi
+  fi
+  if [[ -n $database_url ]]; then
+    if node scripts/database.mjs check | sed 's/^/  /'; then ok 'Stockage PostgreSQL'; else ko 'Stockage PostgreSQL : voir ci-dessus'; fi
+  elif [[ -f $data/state.json ]]; then
+    if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$data/state.json" 2>/dev/null; then ok 'Stockage state.json lisible'; else ko 'state.json invalide'; fi
+  fi
+  last=$(ls -1t -- "$backups"/fabcore-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
+  if [[ -z $last ]]; then info "Aucune sauvegarde dans $backups (fabcore backup)"
+  else
+    age=$(( ($(date +%s) - $(stat -c '%Y' -- "$last")) / 86400 ))
+    if (( age <= 7 )); then ok "Dernière sauvegarde il y a $age j"; else info "Dernière sauvegarde il y a $age j : en refaire une (fabcore backup)"; fi
+  fi
+  if "$failed"; then echo 'Diagnostic : au moins un contrôle a échoué.'; return 1; fi
+  echo 'Diagnostic : aucun échec.'
+}
+
 cmd_import() {
   [[ -n $database_url ]] || fail 'FABCORE_DATABASE_URL non configuré.'
   exec node scripts/import-state.mjs --data "$data" "$@"
@@ -368,6 +489,9 @@ case $command in
   import) cmd_import "$@" ;;
   database) cmd_database "$@" ;;
   status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  setup-token) cmd_setup_token "$@" ;;
+  account) cmd_account "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

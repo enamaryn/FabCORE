@@ -15,23 +15,28 @@ type Input = Record<string, unknown>;
 const field = (data: Input, key: string, max: number) => typeof data[key] === 'string' && data[key].length <= max ? data[key] : '';
 const credentials = (data: Input) => ({ username: field(data, 'username', 40).trim(), password: field(data, 'password', 128) });
 
-async function account(password: string) {
+/** Empreinte scrypt d'un mot de passe (sel aléatoire), commune au serveur et à la récupération locale (`fabcore account`). */
+export async function account(password: string) {
   const salt = randomBytes(16).toString('hex');
   return { salt, hash: (await derive(password, salt, 64)).toString('hex') };
 }
 
 export function createAccountService({ store, persist, activation, now = () => Date.now() }: {
-  store: StateStore; persist: (next: FabCoreState) => Promise<void>; activation: Activation; now?: () => number;
+  store: StateStore; persist: (next: FabCoreState) => Promise<void>;
+  /** Jeton courant ; une fonction est relue à chaque contrôle (rotation par `fabcore setup-token rotate`). */
+  activation: Activation | (() => Activation); now?: () => number;
 }) {
+  const current = () => typeof activation === 'function' ? activation() : activation;
   let pendingSetup: Promise<void> | undefined;
   const requireUninstalled = () => {
     if (store.state.admin) throw new ServiceError(409, 'installed');
   };
   function verifyActivation(data: Input) {
     requireUninstalled();
-    if (!activation || activation.expires <= now()) throw new ServiceError(410, 'expired');
-    if (!timingSafeEqual(digest(field(data, 'token', 128).trim()), activation.hash)) throw new ServiceError(403, 'token');
-    return activation;
+    const ticket = current();
+    if (!ticket || ticket.expires <= now()) throw new ServiceError(410, 'expired');
+    if (!timingSafeEqual(digest(field(data, 'token', 128).trim()), ticket.hash)) throw new ServiceError(403, 'token');
+    return ticket;
   }
   return {
     verifyActivation,

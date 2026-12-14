@@ -70,7 +70,7 @@ En administrateur, créer un compte avec **Ajouter un observateur**, puis se con
 
 1. Si vous utilisez Pocket ID, préparez [le fournisseur OIDC](#connexion-oidc-avec-pocket-id) et HTTPS avant de démarrer. Les secrets restent sur le serveur.
 2. Ouvrez `/app`. L’assistant compte huit étapes : Activation, Administrateur, Connexion, Notifications, SMTP, Découverte, Machines et Vérification.
-3. **Activation** : saisissez le jeton du terminal (15 minutes). Le contrôle ne crée aucun compte. Il vérifie la découverte OIDC et la présence des URL HTTPS nécessaires. Il ne valide ni le secret client ni l’appartenance effective de votre utilisateur au groupe administrateur.
+3. **Activation** : saisissez le jeton du terminal (15 minutes). Jeton expiré ou perdu : sur le serveur, `fabcore setup-token rotate` en affiche un nouveau, sans redémarrer FabCore. Seul le dernier jeton émis est accepté ; un redémarrage en émet un autre. Le contrôle ne crée aucun compte. Il vérifie la découverte OIDC et la présence des URL HTTPS nécessaires. Il ne valide ni le secret client ni l’appartenance effective de votre utilisateur au groupe administrateur.
 4. **Administrateur** puis **Connexion** : créez le compte administrateur local de secours, puis choisissez le mode de l’installation. Conservez ses identifiants en lieu sûr. Dans le même onglet, un rechargement conserve l’identifiant et le choix de mode si le stockage de session est disponible. Saisissez de nouveau le jeton et les mots de passe. Après redémarrage du serveur, utilisez le nouveau jeton. Un jeton expiré ou refusé ramène à l’étape Activation.
 5. **Activer FabCore** enregistre l’administrateur. Après enregistrement durable, les deux routes d’activation refusent une nouvelle installation avec `409 installed`. En cas de perte de réponse, rechargez la page pour retrouver la session ou la connexion.
 6. Les étapes 4 à 8 s’ouvrent une fois l’administrateur connecté, y compris après une connexion OIDC. Elles sont facultatives. **Notifications** et **SMTP** enregistrent et testent chaque canal, et chaque test envoie un vrai message. **Découverte** scanne un réseau local. **Machines** nomme et teste chaque machine détectée, ou en ajoute une à la main. **Vérification** relit sur le serveur le verrouillage, le mode, les canaux et le nombre de machines. **Terminer plus tard** garde l’étape en cours dans ce navigateur. L’assistant reste accessible dans **Compte et paramètres → Assistant d’installation**. Pour PostgreSQL, utilisez `fabcore database check` sur le serveur.
@@ -140,6 +140,17 @@ Pour imposer une méthode à certains comptes depuis le serveur, définissez `FA
 En cas de panne du fournisseur ou de perte du second facteur, l’exploitant disposant du serveur peut définir temporairement `FABCORE_RECOVERY_CODE` avec une valeur aléatoire neuve (par exemple `openssl rand -hex 32`) et redémarrer. Ce mode exige un administrateur déjà installé. Seuls son identifiant, son mot de passe **et** ce code supplémentaire permettent une connexion. OIDC et les connexions des observateurs sont alors indisponibles. Le code est consommé après succès en mémoire. Un redémarrage avec la même variable le réactiverait.
 
 Retirez immédiatement la variable après intervention, rétablissez la configuration du fournisseur ou du second facteur, puis redémarrez et vérifiez le mode normal. Le secours ne réinitialise pas le mot de passe et ne rouvre jamais l’installation.
+
+### Récupération locale avec la commande `fabcore`
+
+Sur le serveur, avec les droits de l’exploitant :
+
+- `fabcore account reset-password <identifiant>` remplace le mot de passe oublié d’un compte local (administrateur ou observateur). Le nouveau mot de passe est saisi deux fois sans écho, jamais passé en argument. Le 2FA et la liaison Pocket ID restent en place.
+- `fabcore account reset-2fa <identifiant>` retire le 2FA personnel d’un compte dont le téléphone et les codes de récupération sont perdus. Un compte lié à Pocket ID se reconnecte alors par Pocket ID ; sinon le mot de passe seul suffit jusqu’à la réactivation du 2FA, à faire aussitôt. Une règle TOTP de `FABCORE_ACCOUNT_AUTH_FILE` se modifie dans ce fichier.
+
+Chaque commande demande de retaper l’identifiant (`--yes` pour un script, le mot de passe étant alors lu sur l’entrée standard), fait une sauvegarde, arrête FabCore, écrit le changement puis le redémarre : toutes les sessions sont fermées. Elle ne crée aucun compte et ne rouvre jamais l’installation. Avec PostgreSQL, elle refuse si une autre instance tient la base.
+
+`fabcore doctor` vérifie en lecture seule Node.js, le service, la réponse de `/api/session`, l’accès de secours resté actif, les droits du dossier de données et des clés, l’espace libre, le stockage et l’âge de la dernière sauvegarde. Il n’affiche aucun secret et sort en erreur si un contrôle échoue : joindre sa sortie à une demande d’aide.
 
 ## Connexion OIDC avec Pocket ID
 

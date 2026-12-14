@@ -7,6 +7,7 @@ import { manualSpool, supportsManualSpool } from './manual-spool.mjs';
 import { createServer } from 'node:http';
 import { createTotpEnrollment } from '../src/application/totp.ts';
 import { loadAccountAuth } from '../src/config/account-auth.ts';
+import { clearSetupToken, readSetupToken } from '../src/application/setup-token.ts';
 import { createHttpApp } from '../src/http/app.ts';
 import { currentRequestId } from '../src/http/correlation.ts';
 import { HttpError } from '../src/http/errors.ts';
@@ -154,7 +155,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   if (oidcOnly() && accountAuth.totp) throw new Error('TOTP requires local or hybrid authentication');
   if (store.state.admin && accountAuth.oidc && !recovery && !oidcEnabled()) throw new Error('OIDC required for protected accounts');
   if (oidcOnly() && !oidcEnabled()) throw new Error('OIDC unavailable. Use FABCORE_RECOVERY_CODE for local administrator recovery.');
-  const activation = token ? { hash: digest(token), expires: Date.now() + activationAge } : null;
+  const startupActivation = token ? { hash: digest(token), expires: Date.now() + activationAge } : null;
+  // Jeton renouvelé par `fabcore setup-token rotate` (MVP-03.2) : il remplace celui du démarrage. Un démarrage
+  // émet un nouveau jeton et efface tout jeton renouvelé antérieur ; l'installation terminée efface aussi le fichier.
+  if (directory) clearSetupToken(directory);
+  const activation = () => {
+    const rotated = !store.state.admin && directory ? readSetupToken(directory) : undefined;
+    return rotated === undefined ? startupActivation : rotated;
+  };
   // Cas d'usage migrés en TypeScript (MIG-04) : comptes, notifications, bobine manuelle.
   const accountService = createAccountService({ store, persist, activation });
   const metadata = createMachineMetadata({ store, persist });
@@ -1032,6 +1040,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (protectedAdmin === 'oidc' && !oidc?.adminConfigured) throw new HttpError(503, 'oidc-unavailable');
       if (selected === 'oidc' && accountAuth.totp) throw new HttpError(400, 'invalid');
       const { username, role } = await accountService.setup(data, selected);
+      if (directory) clearSetupToken(directory);
       if (selected === 'oidc' || protectedAdmin !== 'password' || recovery) return { body: { authenticated: false }, cookie: cookie('', 0) };
       return grant(username, role);
     },
