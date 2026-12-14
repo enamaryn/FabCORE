@@ -82,3 +82,32 @@ test('OctoPrint typé : flux caméra des réglages, désactivé ou autre hôte r
   assert.equal(await api.octoPrintWebcam(machine, settings({ webcamEnabled: true, streamUrl: 'http://evil.example/cam' })), null);
   assert.equal(await api.octoPrintWebcam({ ...machine, apiKey: '' }), null, 'clé absente : aucune requête');
 });
+
+test('OctoPrint conserve le dernier état pendant la pause et la reprise', async () => {
+  for (const [state, expected, pending] of [
+    ['Starting', 'printing', true], ['Printing', 'printing', false], ['Pausing', 'printing', true],
+    ['Paused', 'paused', false], ['Resuming', 'paused', true], ['Cancelling', 'printing', true],
+    ['Finishing', 'printing', true], ['Operational', 'ready', false],
+  ] as const) {
+    const report = await api.readOctoPrint(machine, { fetcher: replies({
+      '/api/job': Response.json({ state, job: { file: { origin: 'local', path: '../test.gcode' } }, progress: { filepos: 4 } }),
+      '/api/printer': Response.json({ temperature: {} }),
+    }) });
+    assert.equal(report.status, expected, state);
+    assert.equal(Boolean(report.transitioning), pending, state);
+    assert.equal(report.filePath, undefined);
+  }
+  assert.equal(await api.commandOctoPrint({ ...machine, apiKey: '' }, 'stop', async () => assert.fail()), false);
+});
+
+test('OctoPrint choisit la caméra déclarée par défaut, sans basculer vers une autre vue', async () => {
+  const view = (defaultWebcam: string, stream: string) => api.octoPrintWebcam(machine, replies({
+    '/api/settings': Response.json({ webcam: { defaultWebcam, streamUrl: '/legacy', webcams: [
+      { name: 'side', compat: { stream: '/side' } }, { name: 'classic', compat: { stream } },
+    ] } }),
+  }));
+  assert.equal((await view('classic', '/video'))?.href, machine.origin + '/video');
+  assert.equal(await view('missing', '/video'), null);
+  assert.equal(await view('classic', ''), null);
+  assert.equal(await view('classic', 'http://192.168.1.41/video'), null);
+});

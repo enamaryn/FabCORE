@@ -12,6 +12,7 @@ export interface OctoPrintSnapshot {
   file: string;
   filePath?: string;
   filePosition?: number;
+  transitioning?: true;
 }
 export type OctoPrintRequest = RequestInit & { duplex?: 'half' };
 export type OctoPrintFetch = (url: string, options: OctoPrintRequest) => Promise<Response>;
@@ -26,12 +27,14 @@ interface Printer { state?: { flags?: unknown }; temperature?: { tool0?: { actua
 interface Entry { type?: unknown; path?: unknown; size?: unknown; date?: unknown; children?: unknown }
 
 const states = new Map<string, OctoPrintStatus>([
-  ['operational', 'ready'], ['printing', 'printing'], ['paused', 'paused'], ['pausing', 'paused'],
-  ['resuming', 'printing'], ['starting', 'printing'], ['finishing', 'printing'], ['cancelling', 'printing'],
+  ['operational', 'ready'], ['printing', 'printing'], ['paused', 'paused'], ['pausing', 'printing'],
+  ['resuming', 'paused'], ['starting', 'printing'], ['finishing', 'printing'], ['cancelling', 'printing'],
   ['offline', 'offline'], ['closed', 'offline'], ['open serial port', 'connecting'],
   ['connecting', 'connecting'], ['detecting serial connection', 'connecting'],
   ['error', 'error'], ['closed with error', 'error'],
 ]);
+// Pendant la pause/reprise, garder le dernier état stable jusqu’à confirmation.
+const transitions = new Set(['starting', 'pausing', 'resuming', 'finishing', 'cancelling']);
 const finite = (value: unknown): value is number => Number.isFinite(value);
 const unavailable = (status: OctoPrintStatus, issue: string): OctoPrintSnapshot => ({ status, issue, nozzle: null, bed: null, progress: 0, file: '' });
 const temperature = (value: unknown) => finite(value) ? Math.round(value * 10) / 10 : null;
@@ -74,7 +77,7 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
       const file = job.job?.file?.display || job.job?.file?.name;
       const path = job.job?.file?.path;
       const position = job.progress?.filepos;
-      const live = active && job.job?.file?.origin === 'local' && typeof path === 'string' && path.length <= 255 && finite(position)
+      const live = active && job.job?.file?.origin === 'local' && typeof path === 'string' && filePath(path) && finite(position) && position >= 0
         ? { filePath: path, filePosition: position } : {};
       return {
         status,
@@ -83,6 +86,7 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
         bed: temperature(printer.temperature?.bed?.actual),
         progress: active && finite(progress) ? Math.round(Math.max(0, Math.min(100, progress))) : 0,
         file: active && typeof file === 'string' ? file.slice(0, 200) : '',
+        ...(transitions.has(state) ? { transitioning: true as const } : {}),
         ...live,
       };
     } catch (error) {
@@ -111,16 +115,24 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
         if (!response.ok) { await response.body?.cancel(); throw new Error('list ' + response.status); }
         return flatten((await readResponse(response) as { files?: unknown } | null)?.files);
       },
-      download: (machine: OctoPrintConnection, path: string, signal?: AbortSignal) =>
-        call(machine, '/downloads/files/local/' + encodePath(path), { method: 'GET', ...(signal ? { signal } : {}) }),
+      async download(machine: OctoPrintConnection, path: string, signal?: AbortSignal) {
+        if (!filePath(path)) throw new Error('invalid path');
+        return call(machine, '/downloads/files/local/' + encodePath(path), { method: 'GET', ...(signal ? { signal } : {}) });
+      },
       async upload(machine: OctoPrintConnection, name: string, source: AsyncIterable<Uint8Array>, size: number) {
-        const form = multipart('file', name, source, size);
+        if (!filePath(name) || name.includes('/') || name.includes('"') || !Number.isSafeInteger(size) || size < 1) return null;
+        const form = multipart('file', name, source, size, { noOverwrite: 'true' });
         const response = await call(machine, '/api/files/local', { method: 'POST', body: form.body, duplex: 'half', headers: form.headers });
-        if (!response.ok) { await response.body?.cancel(); return null; }
+        if (!response.ok) {
+          await response.body?.cancel();
+          if (response.status === 409) throw new Error('file-exists');
+          return null;
+        }
         const path = (await readResponse(response) as { files?: { local?: { path?: unknown } } } | null)?.files?.local?.path;
-        return filePath(path) ?? name;
+        return filePath(path);
       },
       async start(machine: OctoPrintConnection, path: string) {
+        if (!filePath(path)) return false;
         const response = await call(machine, '/api/files/local/' + encodePath(path), {
           method: 'POST', signal: AbortSignal.timeout(5000), headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command: 'select', print: true }),
@@ -134,7 +146,7 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
 
   /** Pause, reprise, annulation : une erreur serveur laisse l'issue inconnue, jamais renvoyée. */
   async function commandOctoPrint(machine: OctoPrintConnection, action: string, fetcher: OctoPrintFetch = fetch) {
-    if (!['pause', 'resume', 'stop'].includes(action) || validOrigin(machine.origin) !== machine.origin) return false;
+    if (!['pause', 'resume', 'stop'].includes(action) || !valid(machine)) return false;
     const response = await fetcher(machine.origin + '/api/job', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
       headers: { 'X-Api-Key': String(machine.apiKey), 'Content-Type': 'application/json' },
@@ -161,16 +173,26 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
     return { outcome: 'rejected', message: response.status === 409 ? 'octoprint-disconnected' : '' };
   }
 
-  /** Flux caméra déclaré dans les réglages OctoPrint (`webcam.streamUrl`), s'il est activé ; URL relative = même origine. */
+  /** Caméra par défaut des installations multi-caméras ou réglage historique. */
   async function octoPrintWebcam(machine: OctoPrintConnection, fetcher: OctoPrintFetch = fetch): Promise<URL | null> {
     if (!valid(machine)) return null;
     const response = await fetcher(machine.origin + '/api/settings', {
       method: 'GET', redirect: 'error', signal: AbortSignal.timeout(3000), headers: { 'X-Api-Key': machine.apiKey! },
     });
     if (!response.ok) { await response.body?.cancel(); return null; }
-    const webcam = (await readResponse(response) as { webcam?: { webcamEnabled?: unknown; streamUrl?: unknown } } | null)?.webcam;
+    type Camera = { name?: unknown; compat?: { stream?: unknown } };
+    type Settings = { webcam?: { webcamEnabled?: unknown; streamUrl?: unknown; defaultWebcam?: unknown; webcams?: Camera[] } };
+    const webcam = (await readResponse(response) as Settings | null)?.webcam;
     if (!webcam || webcam.webcamEnabled === false) return null;
-    return sameHostStream(webcam.streamUrl, machine.origin + '/', machine.origin, validOrigin);
+    let stream = webcam.streamUrl;
+    if (Array.isArray(webcam.webcams) && webcam.webcams.length) {
+      const selected = typeof webcam.defaultWebcam === 'string' && webcam.defaultWebcam
+        ? webcam.webcams.find(camera => camera?.name === webcam.defaultWebcam)
+        : webcam.webcams.length === 1 ? webcam.webcams[0] : null;
+      if (!selected) return null;
+      stream = selected.compat?.stream ?? stream;
+    }
+    return sameHostStream(stream, machine.origin + '/', machine.origin, validOrigin);
   }
 
   return { readOctoPrint, createOctoPrintFiles, commandOctoPrint, sendOctoPrintGcode, octoPrintWebcam };

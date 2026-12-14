@@ -575,16 +575,21 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         }
         return answer(res, 200, result);
       }
-      if (!before.includes((await connector.read(machine)).status)) return error(res, 409, 'command-state');
+      const current = await connector.read(machine);
+      if (!before.includes(current.status) || (current.transitioning && action !== 'stop')) return error(res, 409, 'command-state');
       if (res.destroyed) return;
       if (!session(req)) return error(res, 401, 'sign-in');
       try {
         if (pendingEmergencies.has(machine.id)) return error(res, 409, 'command-busy');
         if (!(await connector.command(machine, action))) return error(res, 502, 'command-rejected');
-        for (let attempt = 0; attempt < 4; attempt++) {
+        // OctoPrint peut rester plusieurs secondes en Pausing. Seules les lectures sont répétées.
+        const attempts = machine.kind === 'octoprint' ? 18 : 4;
+        const deadline = machine.kind === 'octoprint' ? Date.now() + 6000 : Infinity;
+        for (let attempt = 0; attempt < attempts; attempt++) {
           const report = await connector.read(machine), status = report.status;
-          if (after.includes(status) || (machine.kind === 'longer-ray5' && action === 'stop' && status === 'error' && report.nativeState === 'Alarm' && report.spindle === 0 && report.feedRate === 0)) return answer(res, 200, { status });
-          if (attempt < 3) await delay(350);
+          if ((after.includes(status) && !report.transitioning) || (machine.kind === 'longer-ray5' && action === 'stop' && status === 'error' && report.nativeState === 'Alarm' && report.spindle === 0 && report.feedRate === 0)) return answer(res, 200, { status });
+          if (Date.now() + 350 >= deadline) break;
+          if (attempt + 1 < attempts) await delay(350);
         }
       } catch (failure) {
         if (failure.message === 'bambu-authorization') return error(res, 403, 'bambu-authorization');
@@ -854,7 +859,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           if (!started) return error(res, 502, 'command-rejected');
           diagnostics.record('files', 'print-started', machine.id);
           for (let attempt = 0; attempt < 6; attempt++) {
-            if ((await connector.read(machine)).status === 'printing') return answer(res, 200, { status: 'printing' });
+            const report = await connector.read(machine);
+            if (report.status === 'printing' && !report.transitioning) return answer(res, 200, { status: 'printing' });
             if (attempt < 5) await delay(500);
           }
         } catch (failure) {

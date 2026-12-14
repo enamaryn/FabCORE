@@ -91,7 +91,7 @@ const definitions = {
   }, {
     profile: { manufacturer: 'OctoPrint', protocol: 'HTTP', authentication: 'api-key', discovery: 'lan', fileStart: true,
       maturity: 'experimental', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
-    interval: 5000, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true
+    interval: 1500, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true
   }),
   prusalink: httpConnector('PrusaLink', 80, true, async ({ readPrusa, fetchFiles }) => {
     const mod = await import('./prusalink.mjs');

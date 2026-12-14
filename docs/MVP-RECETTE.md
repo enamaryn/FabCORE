@@ -367,6 +367,11 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Pour la CC2 avec CANVAS, choisir un fichier dont les outils et matériaux sont connus. Confirmer chaque emplacement et contrôler le filament effectivement chargé sous surveillance. Ne valider ni le choix des bobines ni le lancement sur le seul accusé MQTT.
   - Contrôler Pause et Stop. Tester Reprise uniquement sur CC1 pour les connecteurs Elegoo officiels. Consigner séparément les résultats dans R16.
 
+- [ ] **R12.7 · OctoPrint avec imprimante physique**
+  - La [recette virtuelle](protocols/HTTP-LAN.md#octoprint-203--recette-virtuelle-du-14-décembre-2026) couvre la liaison logicielle. Relever séparément la version du serveur, le modèle et le firmware réels.
+  - Vérifier l’aperçu, le direct et le retour à l’aperçu avec la caméra de la machine. Contrôler les températures et l’état après reconnexion.
+  - Sous supervision, reprendre R12.1 et R12.2 avec un fichier adapté. Comparer les changements sur la machine et la fiche FabCore, notamment la fin de la mise en pause. Reporter les résultats dans R16.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
