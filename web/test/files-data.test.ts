@@ -19,7 +19,8 @@ test('Fichiers : chemins sûrs, formats par machine, tailles et liens exacts apr
   for (const name of ['part.bgcode', 'PART.BGC']) {
     assert.equal(uploadProblem({ ...machine, kind: 'prusalink' }, { name, size: 10 }), null);
     assert.equal(uploadProblem(machine, { name, size: 10 }), 'invalid-name');
-    assert.equal(parseRoute(viewerHref('a'.repeat(36), name)), null);
+    // MVP-09.3 : le G-code binaire s'ouvre dans le visualiseur, décodé dans le navigateur.
+    assert.deepEqual(parseRoute(viewerHref('a'.repeat(36), name)), { kind: 'viewer', id: 'a'.repeat(36), source: { kind: 'machine', path: name, follow: false } });
   }
   assert.equal(uploadProblem(machine, { name: 'part.3mf', size: 3 }), null);
   assert.equal(uploadProblem({ ...machine, capabilities: { files: true } }, { name: 'part.3mf', size: 3 }), 'invalid-name');

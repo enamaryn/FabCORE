@@ -49,10 +49,10 @@ test('React fichiers : chemins échappés, lancement exige confirmation, laser e
   assert.match(dialog({ ...machine, capabilities: { files: true, externalFilament: true } }), /aucun choix automatique AMS\/CANVAS/);
 });
 
-test('PrusaLink propose le téléchargement et le lancement du binaire sans visualiseur texte', () => {
+test('PrusaLink propose le téléchargement, le lancement et la visualisation du binaire', () => {
   const html = render({ ...machine, kind: 'prusalink' }, 'admin', { files: [{ path: 'usb/test.bgcode', size: 12, modified: null }], truncated: false });
   assert.match(html, /download=1&amp;path=usb%2Ftest.bgcode/);
   assert.match(html, /firmware compatible/);
   assert.match(html, />Lancer<\/button>/);
-  assert.doesNotMatch(html, /view\/usb%2Ftest.bgcode/);
+  assert.match(html, /view\/usb%2Ftest.bgcode/);
 });

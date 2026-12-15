@@ -1,11 +1,13 @@
 {
   "back": "Retour aux fichiers",
+  "backLibrary": "Retour à la bibliothèque",
   "print": "Lancer l’impression",
   "localTitle": "Visualiser un fichier local",
-  "localPick": "Choisir un fichier G-code sur cet appareil",
+  "localPick": "Choisir un fichier G-code (texte ou binaire) sur cet appareil",
   "localNotice": "Le fichier est lu dans le navigateur, sans être envoyé au serveur ni à la machine.",
   "reading": "Lecture du fichier depuis la machine… {percent} %",
   "readingLocal": "Lecture du fichier… {percent} %",
+  "readingLibrary": "Lecture du fichier de la bibliothèque… {percent} %",
   "progress": "Progression de la lecture",
   "summary": "{lines, number} lignes · {layers, number} couches · {segments, number} segments",
   "unsupported": "Trajectoires non prises en charge, ignorées dans l’aperçu :",
@@ -49,6 +51,8 @@
     "project-no-gcode": "Ce projet ne contient pas de G-code.",
     "project-multiple-plates": "Ce projet contient plusieurs plateaux : aperçu non disponible.",
     "project-format": "Format de projet non pris en charge.",
+    "bgcode-invalid": "G-code binaire illisible : fichier incomplet ou abîmé.",
+    "bgcode-unsupported": "Variante de G-code binaire non prise en charge par l’aperçu.",
     "read": "Lecture du fichier impossible."
   }
 }

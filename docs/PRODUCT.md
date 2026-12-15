@@ -86,6 +86,7 @@ Appliquer recherche par nom/chemin, tris récent/ancien et A–Z, cinq élément
 - La bibliothèque garde dans FabCore des fichiers déposés par un administrateur ou un opérateur ayant le type « fichiers ». Tout compte connecté la consulte et télécharge ses fichiers. Un opérateur ne retire que ses propres dépôts.
 - Chaque fichier a un type de machine (impression 3D ou laser) proposé d’après son extension. Seules les machines de ce type qui acceptent son format et sa taille sont proposées.
 - L’envoi part vers une seule machine, comme une copie entre machines : nom modifiable, refus d’un nom déjà présent, aucun lancement sans seconde confirmation.
+- Le visualiseur ouvre les G-code texte et binaires (`.bgcode`) de la machine, de la bibliothèque ou de l’appareil. Le binaire est décodé dans le navigateur ; le suivi en direct reste réservé au texte. Un projet `.3mf` de la bibliothèque n’est pas visualisé.
 
 ## Contrôles manuels
 
