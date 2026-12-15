@@ -159,6 +159,28 @@ test('bobine manuelle : droits avant origine, machine, type et contenu', async c
   assert.deepEqual(await send('/api/machines/pas-un-uuid/spool', { body: { spool: null }, cookie: admin }), [404, { error: 'missing' }]);
 });
 
+test('flashforge · enregistrement et pause confirmée par relecture', async ctx => {
+  let paused = false, writes = 0;
+  const { admin, send } = await start(ctx, { fetchFiles: async (url) => {
+    if (url.endsWith('/control')) {
+      writes++;
+      paused = true;
+      return Response.json({ code: 0 });
+    }
+    const state = paused ? 'pause' : 'printing';
+    return Response.json({ code: 0, detail: { status: state } });
+  } });
+  const body = { kind: 'flashforge', name: 'LAN', host: '10.0.0.5', serial: 'SN123', accessCode: 'secret59' };
+  const [created, result] = await send('/api/machines', { cookie: admin, body });
+  assert.equal(created, 201);
+  const [, fleet] = await send('/api/machines', { cookie: admin });
+  assert.equal(fleet.machines[0].kind, body.kind);
+  assert.equal(JSON.stringify(fleet).includes('secret59'), false);
+  assert.equal(writes, 0);
+  assert.deepEqual(await send('/api/machines/' + result.id + '/command', { cookie: admin, body: { action: 'pause' } }), [200, { status: 'paused' }]);
+  assert.equal(writes, 1);
+});
+
 test('découverte : réseaux, droits, réseau inconnu et résultat réconcilié', async ctx => {
   const { send, admin, observer } = await start(ctx);
   assert.deepEqual(await send('/api/discovery'), [401, { error: 'sign-in' }]);

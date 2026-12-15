@@ -33,6 +33,7 @@
   "showSecret": "Show: {field}",
   "hideSecret": "Hide: {field}",
   "secretKept": "Empty = keep the saved value",
+  "flashforgeNote": "Experimental Flashforge HTTP API on port 8898. Use a trusted LAN only.",
   "crealityNote": "Experimental Creality OS on a trusted network, unauthenticated port 9999. MJPEG cameras only. Choose Klipper if Moonraker is available.",
   "ray5Note": "Experimental TCP control; ESP3D: monitoring and SD card. Wi-Fi and firmware settings are unchanged.",
   "m2Note": "xTool M2: click “Pair”, then confirm on the machine screen (45 s).",

@@ -30,7 +30,7 @@ export function payload(input: MachineDraft, form: string, id?: string): Record<
   const base: Record<string, unknown> = { kind: draft.kind, name: draft.name.trim(), ...(id ? { id } : {}) };
   if (form === 'http') return { ...base, origin: draft.origin.trim(), apiKey: draft.apiKey };
   base.host = draft.host.trim();
-  if (form === 'bambu') return { ...base, serial: draft.serial.trim(), accessCode: draft.accessCode };
+  if (['bambu', 'flashforge'].includes(form)) return { ...base, serial: draft.serial.trim(), accessCode: draft.accessCode };
   if (form === 'elegoo') return { ...base, accessCode: draft.accessCode };
   if (form === 'elegoo-cc1') return { ...base, ...(draft.serial.trim() ? { serial: draft.serial.trim() } : {}) };
   if (form === 'longer-ray5') return { ...base, transport: draft.transport, port: draft.port, wsPort: draft.wsPort, httpPort: draft.httpPort };
@@ -73,7 +73,9 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
   }
   const field = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <label className="stack">{label}<input value={draft[key] ?? ''} disabled={Boolean(busy) || props.readOnly} onChange={event => set(key, event.target.value)} {...props} /></label>;
-  const sameInstance = form !== 'http' || draft.origin?.trim().replace(/\/$/, '') === existing?.origin;
+  const sameInstance = form === 'flashforge'
+    ? existing?.origin === 'http://' + draft.host?.trim() + ':8898' && existing?.serial === draft.serial?.trim()
+    : form !== 'http' || draft.origin?.trim().replace(/\/$/, '') === existing?.origin;
   const secretKept = edit && sameInstance ? t('secretKept') : undefined;
   // Secrets masqués par défaut, affichables pour vérifier la saisie (code LAN, clé API).
   const [shown, setShown] = useState<string | null>(null);
@@ -99,13 +101,14 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
           {draft.transport === 'esp3d' && field('wsPort', t('wsPort'), { type: 'number', min: 1, max: 65535, required: true })}
           {field('httpPort', t('httpPort'), { type: 'number', min: 1, max: 65535, required: true })}
         </>}
-        {form === 'bambu' && field('serial', t('serial'), { required: true, maxLength: 32, autoComplete: 'off' })}
-        {['bambu', 'elegoo'].includes(form) && secret('accessCode', t('accessCode'), { required: !edit, minLength: form === 'bambu' ? 8 : 1, maxLength: form === 'bambu' ? 8 : 64, autoComplete: 'new-password', placeholder: secretKept })}
+        {['bambu', 'flashforge'].includes(form) && field('serial', t('serial'), { required: true, maxLength: 32, autoComplete: 'off' })}
+        {['bambu', 'elegoo', 'flashforge'].includes(form) && secret('accessCode', t('accessCode'), { required: !edit || !sameInstance, minLength: form === 'bambu' ? 8 : 1, maxLength: form === 'bambu' ? 8 : 64, autoComplete: 'new-password', placeholder: secretKept })}
         {form === 'elegoo' && field('serial', t('serial'), { readOnly: true, placeholder: t('serialFromTest') })}
         {form === 'elegoo-cc1' && field('serial', t('mainboard'), { readOnly: edit || Boolean(detected?.serial), maxLength: 64, autoComplete: 'off' })}
         {['xtool-m2', 'longer-ray5'].includes(form) && (existing?.serial || detected?.serial) ? field('serial', t('serial'), { readOnly: true }) : null}
       </>}
     </div>
+    {form === 'flashforge' && <small>{t('flashforgeNote')}</small>}
     {form === 'creality' && <small>{t('crealityNote')}</small>}
     {form === 'longer-ray5' && <small>{t('ray5Note')}</small>}
     {form === 'xtool-m2' && <small>{t('m2Note')}</small>}

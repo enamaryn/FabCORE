@@ -165,6 +165,7 @@ L’onglet Console est toujours affiché ; grisé avec la raison quand la connex
 | [Creality OS](../docs/protocols/CREALITY-LAN.md) | MJPEG même hôte, port 8080 | Pause, reprise et annulation confirmées par état | Non | Non | Non | Non | Non |
 | [QIDI Tech · Plus4](../docs/protocols/QIDI-LAN.md) | MJPEG même hôte | Pause, reprise, annulation | G-code Moonraker | Non | Non | Non | Non |
 | PrusaLink | Non : l’API locale ne sert que des instantanés (PrusaLink sur Raspberry Pi) ; les caméras des imprimantes Buddy publient vers Prusa Connect | Pause, reprise, arrêt par identifiant | Natifs, texte et binaire Prusa | Non exposée par l’API | Non exposés par l’API | Non exposés par l’API | Non : pas d’envoi G-code |
+| [Flashforge · Adventurer 5M / 5M Pro](../docs/protocols/FLASHFORGE-LAN.md) | MJPEG même hôte | Pause, reprise, annulation | Non | Non | Non | Non | Non |
 | Bambu Lab P2S (LAN) | Oui | Pause, reprise, arrêt | FTPS | Oui | Oui | Oui par `gcode_line` (mode développeur) : origine G28 depuis FabCore exigée avant tout déplacement, issue « acceptée » (aucune position relue) | Oui par `gcode_line`, issue « acceptée », sans réponse renvoyée ; oublie l’origine FabCore |
 | Elegoo CC2 | Oui | Pause, arrêt (reprise 1023 non éprouvée) | Natifs | Oui | Oui (pièce, auxiliaire, caisson) ; mode de vitesse 1031 en impression | Oui (recette à faire) | Non : aucune méthode G-code |
 | [Sovol · SV08](../docs/protocols/SOVOL-LAN.md) | MJPEG même hôte | Pause, reprise, annulation | G-code Moonraker | Non | Non | Non | Non |

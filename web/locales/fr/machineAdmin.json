@@ -33,6 +33,7 @@
   "showSecret": "Afficher : {field}",
   "hideSecret": "Masquer : {field}",
   "secretKept": "Vide = valeur enregistrée conservée",
+  "flashforgeNote": "API Flashforge expérimentale en HTTP sur le port 8898. Utilisez uniquement un réseau local de confiance.",
   "crealityNote": "Creality OS expérimental sur réseau de confiance, port 9999 sans authentification. Caméra MJPEG uniquement. Si Moonraker est disponible, choisissez Klipper.",
   "ray5Note": "Pilotage expérimental en TCP ; ESP3D : supervision et carte SD. Aucun réglage Wi-Fi ou firmware modifié.",
   "m2Note": "xTool M2 : cliquez sur « Appairer » puis confirmez sur l’écran de la machine (45 s).",
