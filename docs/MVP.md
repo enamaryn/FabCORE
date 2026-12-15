@@ -26,6 +26,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | À faire |
 | MVP-13 | Open source et documentation | À faire |
+| MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
 
 ## MVP-00 · Cadrage
@@ -262,10 +263,21 @@ Les anciens lots MVP-10b.1 à MVP-10b.9 sont [archivés dans l’historique](htt
 - [ ] MVP-13.5 Documentation développeur et guide des connecteurs.
 - [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique.
 
+## MVP-13b · Slicer local Community
+
+À développer en fin de MVP, avant la recette de sortie. Priorité basse. Community doit pouvoir préparer une impression FDM entièrement hors ligne. Cette première version servira de base à FabCore Cloud pour les professionnels.
+
+- [ ] MVP-13b.1 Évaluer OrcaSlicer en ligne de commande. Mesurer mémoire, temps de calcul et taille des fichiers sur les installations prises en charge. Prévoir un processus local isolé, des limites de ressources et l’annulation sans bloquer la supervision.
+- [ ] MVP-13b.2 Importer un STL ou un 3MF contenant un maillage exploitable. Si l’archive contient uniquement du G-code déjà tranché, expliquer pourquoi il faut le modèle source. Ne pas exécuter les scripts embarqués.
+- [ ] MVP-13b.3 Choisir machine, buse, matière et profil d’impression. Permettre de régler qualité, remplissage et supports. Conserver le modèle source pour préparer des variantes par machine.
+- [ ] MVP-13b.4 Prévisualiser le résultat, présenter les estimations de durée et de matière disponibles puis enregistrer le fichier compatible dans la bibliothèque. Vérifier les droits et séparer tranchage, transfert et lancement confirmé.
+- [ ] MVP-13b.5 Isoler le code réutilisable de gestion des profils et des travaux de tranchage derrière une interface versionnée. Documenter les formats, erreurs et tests pour la reprise dans FabCore Cloud. Aucune dépendance de Community au service Cloud.
+- [ ] MVP-13b.6 Tester hors ligne un STL, un 3MF avec géométrie, une archive sans maillage et un profil incompatible. Vérifier l’annulation, le nettoyage des fichiers temporaires et l’absence de lancement automatique.
+
 ## MVP-14 · Bêta et recette de sortie
 
 À faire.
 
 - [ ] MVP-14.1 Bêta Community sur une instance auto-hébergée et un seul atelier, avec des machines en LAN et sans compte cloud constructeur. Valider les droits, les parcours dégradés et la restauration.
-- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp) et joindre les preuves de la [recette](MVP-RECETTE.md).
+- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp), y compris le tranchage local de MVP-13b, et joindre les preuves de la [recette](MVP-RECETTE.md).
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).
