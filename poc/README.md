@@ -48,6 +48,12 @@ Si MQTT ne répond pas ou ne renvoie aucun rapport, vérifier la version du micr
 - Cliquer sur **Tester la connexion**, puis ajouter les machines avec des noms distincts. Comparer état, températures et progression avec l’interface de l’imprimante. Hors impression, éteindre puis rallumer une seule CC2 et vérifier que l’autre fiche conserve sa télémétrie.
 - Le POC interroge uniquement l’état. Références de protocole [elegoo-link](https://github.com/ELEGOO-3D/elegoo-link) et [pycentauri](https://github.com/bjan/pycentauri/blob/main/docs/PROTOCOL.md).
 
+## Creality OS en réseau local
+
+Dans **Ajouter une machine**, sélectionner **Creality OS · LAN** et renseigner le nom et l’IPv4 privée. Cliquer sur **Tester la connexion**. Le service local du firmware doit exposer le port WebSocket 9999 sur un réseau de confiance, sans clé ni chiffrement. L’ajout vérifie la présence d’un état et d’une température. Il n’envoie aucune commande de fabrication.
+
+Pour les machines déjà accessibles par Moonraker ou OctoPrint, utiliser le connecteur correspondant. Voir [choix par firmware et limites](../docs/protocols/CREALITY-LAN.md).
+
 ## POC-04 · Découverte réseau
 
 Dans **Ajouter une machine → Détecter sur le réseau**, sélectionner un sous-réseau directement raccordé au serveur FabCore et lancer le scan. Choisir un résultat pour préremplir le protocole et l’adresse, puis saisir le code d’accès si nécessaire et tester la connexion. Les machines déjà enregistrées sont signalées.

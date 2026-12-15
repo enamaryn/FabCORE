@@ -38,7 +38,7 @@ MVP-05.2 versionne le manifeste interne indépendamment des paquets npm. Le serv
 | Champ | Garantie |
 | --- | --- |
 | `profile` | Constructeur, protocole, mode d’authentification sans identifiant ni secret, limites et niveau de preuve. Le modèle reste dans `model`. |
-| `profile.discovery` | `lan` si le scan possède un détecteur, `manual` pour l’ajout manuel seul (PrusaLink). Une détection ne valide ni l’identité ni les capacités. |
+| `profile.discovery` | `lan` si le scan possède un détecteur, `manual` pour l’ajout manuel seul (PrusaLink et Creality OS). Une détection ne valide ni l’identité ni les capacités. |
 | `state` et `events` | Lecture par `read`, sonde par `probe`. Le serveur publie `machine.telemetry` sur changement via [la supervision](../src/application/fleet-events.ts). Aucune obligation de flux natif du fabricant. |
 | `capabilities.camera` | Présence de la méthode de flux. Une caméra déclarée peut être injoignable indépendamment de l’impression. |
 | `capabilities.files` | Liste, téléchargement et transfert. `retainedOnly` limite la liste aux copies conservées. Les projets exigent aussi le téléchargement de l’original. |
@@ -161,6 +161,7 @@ L’onglet Console est toujours affiché ; grisé avec la raison quand la connex
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Klipper (Moonraker) | Oui : flux MJPEG déclaré dans `/server/webcams/list`, même hôte | Pause, reprise, arrêt | Natifs | Oui | Oui (LED, `fan`, `fan_generic`) | Oui | Oui, réponses relues |
 | OctoPrint | Oui · caméra par défaut de `/api/settings` ou `webcam.streamUrl`, MJPEG sur le même hôte | Pause, reprise, arrêt | Locaux | Oui | Ventilateur possible par M106, à ajouter | Oui (limites par le firmware) | Oui, mise en file seulement |
+| [Creality OS](../docs/protocols/CREALITY-LAN.md) | MJPEG même hôte, port 8080 | Pause, reprise et annulation confirmées par état | Non | Non | Non | Non | Non |
 | PrusaLink | Non : l’API locale ne sert que des instantanés (PrusaLink sur Raspberry Pi) ; les caméras des imprimantes Buddy publient vers Prusa Connect | Pause, reprise, arrêt par identifiant | Natifs, texte et binaire Prusa | Non exposée par l’API | Non exposés par l’API | Non exposés par l’API | Non : pas d’envoi G-code |
 | Bambu Lab P2S (LAN) | Oui | Pause, reprise, arrêt | FTPS | Oui | Oui | Oui par `gcode_line` (mode développeur) : origine G28 depuis FabCore exigée avant tout déplacement, issue « acceptée » (aucune position relue) | Oui par `gcode_line`, issue « acceptée », sans réponse renvoyée ; oublie l’origine FabCore |
 | Elegoo CC2 | Oui | Pause, arrêt (reprise 1023 non éprouvée) | Natifs | Oui | Oui (pièce, auxiliaire, caisson) ; mode de vitesse 1031 en impression | Oui (recette à faire) | Non : aucune méthode G-code |

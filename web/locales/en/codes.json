@@ -1,5 +1,9 @@
 {
   "issue": {
+    "creality-connection": "Creality OS unreachable or updates stopped. Check the LAN and port 9999.",
+    "creality-report": "No compatible Creality OS report received.",
+    "creality-error": "The Creality printer reports an error.",
+    "creality-state": "Transitional or unconfirmed Creality state.",
     "ray5-address": "Invalid Ray5 address. Use a private IPv4 address and valid ports.",
     "ray5-connection": "Ray5 unreachable or disconnected. Check its address, Wi-Fi and TCP/ESP3D mode.",
     "ray5-report": "No usable GRBL status received. An open port or HTTP response is insufficient; check the firmware mode and ports.",

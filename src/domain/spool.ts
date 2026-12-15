@@ -1,7 +1,7 @@
 // Bobine renseignée à la main : information FabCore, jamais une commande ni un emplacement remonté par la machine.
 export type ManualSpool = { material: string; name: string; color: string | null };
 
-export const supportsManualSpool = (kind: string): boolean => ['klipper', 'octoprint', 'prusalink', 'elegoo', 'elegoo-cc1', 'bambu'].includes(kind);
+export const supportsManualSpool = (kind: string): boolean => ['klipper', 'octoprint', 'prusalink', 'creality', 'elegoo', 'elegoo-cc1', 'bambu'].includes(kind);
 
 /** Valide et normalise une saisie ; `null` si elle est invalide. */
 export function manualSpool(input: unknown): ManualSpool | null {

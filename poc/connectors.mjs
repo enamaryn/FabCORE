@@ -93,6 +93,12 @@ const definitions = {
       maturity: 'experimental', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
     interval: 1500, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true
   }),
+  creality: localConnector('Creality OS · LAN', 'creality', host => ({ origin: `ws://${host}:9999` }),
+    async options => (await import('./creality.mjs')).createCreality(options), {
+      profile: { manufacturer: 'Creality', protocol: 'Creality OS WebSocket 9999', authentication: 'none', discovery: 'manual', fileStart: false,
+        maturity: 'experimental', validatedFirmware: [], limitations: ['Firmware LAN compatible requis. Caméra MJPEG uniquement, sans WebRTC.'] },
+      live: true, verify: true, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop']
+    }),
   prusalink: httpConnector('PrusaLink', 80, true, async ({ readPrusa, fetchFiles }) => {
     const mod = await import('./prusalink.mjs');
     const read = readPrusa ?? mod.readPrusaLink;
