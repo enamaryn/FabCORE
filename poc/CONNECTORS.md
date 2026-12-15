@@ -159,6 +159,7 @@ L’onglet Console est toujours affiché ; grisé avec la raison quand la connex
 
 | Connecteur | Caméra | Commandes | Fichiers | Chauffe | Éclairage / ventilateurs | Origine / déplacements | Terminal |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Anycubic · Kobra S1 · Rinkhals](../docs/protocols/ANYCUBIC-LAN.md) | MJPEG même hôte | Pause, reprise, annulation | G-code Moonraker | Non | Non | Non | Non |
 | Klipper (Moonraker) | Oui : flux MJPEG déclaré dans `/server/webcams/list`, même hôte | Pause, reprise, arrêt | Natifs | Oui | Oui (LED, `fan`, `fan_generic`) | Oui | Oui, réponses relues |
 | OctoPrint | Oui · caméra par défaut de `/api/settings` ou `webcam.streamUrl`, MJPEG sur le même hôte | Pause, reprise, arrêt | Locaux | Oui | Ventilateur possible par M106, à ajouter | Oui (limites par le firmware) | Oui, mise en file seulement |
 | [Creality OS](../docs/protocols/CREALITY-LAN.md) | MJPEG même hôte, port 8080 | Pause, reprise et annulation confirmées par état | Non | Non | Non | Non | Non |

@@ -263,13 +263,15 @@ async function detectHost(host, signal, cc2, knownMoonraker, ray5Options) {
   return [...found, ...octoprint];
 }
 
+const discoveryKind = machine => machine.kind?.startsWith('moonraker-') ? 'klipper' : machine.kind ?? 'klipper';
+
 export async function scanNetwork(network, signal, { inspectHost = detectHost, broadcast = detectCC1, xtoolDiscovery = discoverXTool, machines = [], readRay5 } = {}) {
   setMaxListeners(128, signal);
   const cc2 = new Map(machines.filter(machine => machine.kind === 'elegoo' && machine.accessCode)
     .map(machine => [URL.parse(machine.origin)?.hostname, machine]));
   const knownMoonraker = new Map();
   for (const machine of machines) {
-    if ((machine.kind ?? 'klipper') !== 'klipper') continue;
+    if (discoveryKind(machine) !== 'klipper') continue;
     const host = URL.parse(machine.origin)?.hostname;
     if (!privateIPv4(host)) continue;
     if (!knownMoonraker.has(host)) knownMoonraker.set(host, []);
@@ -307,7 +309,7 @@ export function reconcileDiscovery(network, found, machines) {
   const matched = new Set();
   const devices = found.map(device => {
     const match = registered.find(({ machine, host }) => {
-      if ((machine.kind ?? 'klipper') !== device.kind) return false;
+      if (discoveryKind(machine) !== device.kind) return false;
       if (device.serial && machine.serial) return device.serial.toUpperCase() === machine.serial.toUpperCase();
       return device.origin ? device.origin === machine.origin : device.host === host;
     });
@@ -317,7 +319,7 @@ export function reconcileDiscovery(network, found, machines) {
   for (const { machine, host } of registered) {
     const address = toNumber(host);
     if (matched.has(machine.id) || !(address > network.start && address < network.end)) continue;
-    devices.push({ kind: machine.kind ?? 'klipper', host, ...((machine.kind ?? 'klipper') === 'klipper' ? { origin: machine.origin } : {}), name: machine.name, registered: true, detected: false });
+    devices.push({ kind: machine.kind ?? 'klipper', host, ...(discoveryKind(machine) === 'klipper' ? { origin: machine.origin } : {}), name: machine.name, registered: true, detected: false });
   }
   return devices.sort((a, b) => toNumber(a.host) - toNumber(b.host) || a.kind.localeCompare(b.kind));
 }
