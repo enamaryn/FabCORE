@@ -127,6 +127,25 @@
     ]
   },
   {
+    "id": "flashforge",
+    "title": "Flashforge Adventurer 5M",
+    "files": [
+      "poc/connectors.mjs",
+      "connectors/flashforge/src/index.ts",
+      "poc/flashforge.mjs"
+    ],
+    "symbols": [
+      "createFlashforgeServices"
+    ],
+    "tests": [
+      "connectors/flashforge/test/connector.test.ts",
+      "poc/flashforge.test.mjs"
+    ],
+    "docs": [
+      "docs/protocols/FLASHFORGE-LAN.md"
+    ]
+  },
+  {
     "id": "octoprint-prusalink",
     "title": "OctoPrint et PrusaLink : supervision, fichiers et commandes",
     "files": [

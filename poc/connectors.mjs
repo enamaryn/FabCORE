@@ -138,6 +138,25 @@ const definitions = {
       maturity: 'partial', validatedFirmware: [], limitations: ['P2S en mode LAN développeur.'] },
     camera: true, filaments: 'AMS', controls: true, live: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, projects: true, externalFilament: true, terminal: true
   }),
+  flashforge: localConnector('Flashforge · Adventurer 5M / 5M Pro', 'flashforge', (host, data, existing) => {
+    const origin = 'http://' + host + ':8898';
+    const serial = value(data, 'serial', 32);
+    const previous = existing?.origin === origin && existing.serial === serial ? existing : null;
+    const accessCode = secret(data, previous, 'accessCode', 64);
+    if (/^[A-Za-z0-9-]+$/.test(serial) && /^[!-~]+$/.test(accessCode)) return { origin, serial, accessCode };
+  }, async ({ fetchFiles }) => {
+    const api = (await import('./flashforge.mjs')).createFlashforge(fetchFiles);
+    const check = probeStatus(api.read, ['flashforge-error'], true);
+    return {
+      read: api.read, command: api.command,
+      probe: async (machine, options) => ({ ...await check(machine, options), serial: machine.serial }),
+      camera: (machine, output, signal, frame) => declaredCamera(api.webcam(machine, signal), output, signal, frame)
+    };
+  }, {
+    profile: { manufacturer: 'Flashforge', protocol: 'HTTP 8898', authentication: 'serial + checkCode', discovery: 'manual', fileStart: false,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['API LAN 8898 uniquement. Caméra MJPEG déclarée sur la machine.'] },
+    verify: true, commands: true, commandActions: ['pause', 'resume', 'stop'], camera: true
+  }),
   elegoo: localConnector('Elegoo · Centauri Carbon 2', 'elegoo', (host, data, existing) => {
     const accessCode = secret(data, existing, 'accessCode', 64);
     if (/^[!-~]{1,64}$/.test(accessCode)) return { origin: `mqtt://${host}:1883`, serial: existing?.serial, accessCode };

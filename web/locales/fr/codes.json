@@ -1,5 +1,9 @@
 {
   "issue": {
+    "flashforge-access": "Vérifiez le numéro de série et le code local Flashforge.",
+    "flashforge-response": "Réponse Flashforge incompatible.",
+    "flashforge-connection": "Flashforge injoignable sur le port 8898.",
+    "flashforge-error": "La machine Flashforge signale une erreur.",
     "creality-connection": "Creality OS injoignable ou rapports interrompus. Vérifiez le réseau local et le port 9999.",
     "creality-report": "Aucun rapport Creality OS compatible reçu.",
     "creality-error": "La machine Creality signale une erreur.",

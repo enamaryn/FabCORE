@@ -1,5 +1,9 @@
 {
   "issue": {
+    "flashforge-access": "Check the Flashforge serial number and local code.",
+    "flashforge-response": "Unsupported Flashforge response.",
+    "flashforge-connection": "Cannot reach Flashforge on port 8898.",
+    "flashforge-error": "The Flashforge printer reports an error.",
     "creality-connection": "Creality OS unreachable or updates stopped. Check the LAN and port 9999.",
     "creality-report": "No compatible Creality OS report received.",
     "creality-error": "The Creality printer reports an error.",

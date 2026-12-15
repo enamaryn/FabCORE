@@ -159,7 +159,11 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
 - [ ] MVP-05.6 OctoPrint · développement et [recette virtuelle](protocols/HTTP-LAN.md#octoprint-203--recette-virtuelle-du-14-décembre-2026) réalisés sur OctoPrint 2.0.3, événements SSE, MJPEG, fichiers et commandes. Validation physique R12.7 en attente.
 - [ ] MVP-05.7 PrusaLink · fichiers texte et binaires, commandes liées au travail et [essais simulés](protocols/HTTP-LAN.md#prusalink--essais-simulés-du-15-décembre-2026) réalisés. Recette sur imprimante R12.8 en attente.
 - [ ] MVP-05.8 Creality · [connecteur LAN expérimental](protocols/CREALITY-LAN.md) testé sur simulateur, supervision, commandes et MJPEG. Recette R12.9 à faire séparément sur K1, K1C, K1 Max, K2, K2 Plus et Ender selon firmware. Fichiers natifs et WebRTC à qualifier.
-- [ ] MVP-05.9 Anycubic, QIDI Tech, Sovol, Flashforge : étude des protocoles, puis connecteurs.
+- [ ] MVP-05.9 Connecteurs LAN par modèle et firmware. Suivre les preuves dans la [matrice de compatibilité](COMPATIBILITY.md). Chaque case reste ouverte jusqu’à la recette physique.
+  - [ ] MVP-05.9.1 Anycubic · Kobra S1 avec Rinkhals et Moonraker.
+  - [ ] MVP-05.9.2 QIDI Tech · Plus4 avec Moonraker.
+  - [ ] MVP-05.9.3 Sovol · SV08 avec Moonraker.
+  - [ ] MVP-05.9.4 Flashforge · Adventurer 5M et 5M Pro avec API HTTP locale.
 - [ ] MVP-05.10 Longer (laser) : supervision, sans lancement à distance.
 - [ ] MVP-05.11 Simulateurs de toutes les marques visées (Bambu Lab, Elegoo, Creality, Prusa, Anycubic, QIDI Tech, Sovol, Flashforge, Longer, xTool, Klipper, OctoPrint) pour développer et tester sans matériel. Décidé le 17 novembre 2026 ([POC-11.9](POC.md#poc-11--clôture-du-poc-et-passage-au-mvp)).
 - [ ] MVP-05.12 Recette sur matériel réel pour chaque connecteur avant le statut `Validé`. Un connecteur testé seulement sur simulateur reste `Expérimental`.
