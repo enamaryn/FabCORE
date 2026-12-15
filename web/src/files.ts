@@ -3,8 +3,9 @@ export interface MachineFile { path: string; size: number | null; modified: numb
 export interface FileInventory { files: MachineFile[]; truncated: boolean }
 export type FileSort = 'newest' | 'oldest' | 'name';
 export const fileBaseName = (path: string) => path.split('/').at(-1)!;
+export const binaryGcode = (path: string) => /\.(bgcode|bgc)$/i.test(path);
 export function safeFilePath(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 255 && /^[\x20-\x7e]+$/.test(value) && !value.includes('\\') && !value.split('/').some(p => !p || p === '.' || p === '..' || p.trim() !== p) && /\.(gcode|gco|g|gc|nc|3mf)$/i.test(value);
+  return typeof value === 'string' && value.length > 0 && value.length <= 255 && /^[\x20-\x7e]+$/.test(value) && !value.includes('\\') && !value.split('/').some(p => !p || p === '.' || p === '..' || p.trim() !== p) && /\.(gcode|gco|g|gc|nc|3mf|bgcode|bgc)$/i.test(value);
 }
 export function filePage(files: MachineFile[], query: string, sort: FileSort, page: number, size: number, locale: string) {
   const needle = query.trim().toLocaleLowerCase(locale);
@@ -24,7 +25,10 @@ export const viewerHref = (id: string, path: string, follow = false) => '#machin
 export const localViewerHref = (id: string) => '#machine/' + id + '/view-local';
 export function uploadProblem(machine: MachineData, file: { name: string; size: number }): string | null {
   const name = file.name;
-  if (name.length > 200 || !safeFilePath(name) || name.includes('/') || (machine.kind === 'longer-ray5' ? !/^[A-Za-z0-9 _.()-]+\.(gcode|gco|g|gc|nc)$/i.test(name) : !(machine.capabilities?.projects ? /\.(gcode|gco|g|3mf)$/i : /\.(gcode|gco|g)$/i).test(name))) return 'invalid-name';
+  const allowed = machine.kind === 'longer-ray5' ? /^[A-Za-z0-9 _.()-]+\.(gcode|gco|g|gc|nc)$/i
+    : machine.kind === 'prusalink' ? /\.(gcode|gco|g|bgcode|bgc)$/i
+    : machine.capabilities?.projects ? /\.(gcode|gco|g|3mf)$/i : /\.(gcode|gco|g)$/i;
+  if (name.length > 200 || !safeFilePath(name) || name.includes('/') || !allowed.test(name)) return 'invalid-name';
   return !Number.isSafeInteger(file.size) || file.size < 1 || file.size > (machine.kind === 'longer-ray5' ? 16 : 512) * 1024 * 1024 ? 'file-too-large' : null;
 }
 export function fileError(error: unknown): string {

@@ -1,6 +1,6 @@
 // Adaptateur POC : une seule implémentation PrusaLink, dans le connecteur TypeScript.
 import { createPrusaLinkServices } from '../connectors/prusalink/src/index.ts';
-import { encodePath, filePath, moonrakerOrigin, readResponse } from './connector-http.mjs';
+import { encodePath, prusaPath, moonrakerOrigin, readResponse } from './connector-http.mjs';
 
 export const { readPrusaLink, createPrusaOperations } =
-  createPrusaLinkServices({ encodePath, filePath, validOrigin: moonrakerOrigin, readResponse });
+  createPrusaLinkServices({ encodePath, filePath: prusaPath, validOrigin: moonrakerOrigin, readResponse });

@@ -122,6 +122,7 @@
     "tests": [
       "connectors/octoprint/test/connector.test.ts",
       "connectors/prusalink/test/connector.test.ts",
+      "poc/prusalink-http.test.mjs",
       "poc/octoprint.test.mjs",
       "poc/files.test.mjs",
       "poc/terminal.test.mjs"

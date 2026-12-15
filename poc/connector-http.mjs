@@ -44,6 +44,8 @@ export function filePath(path) {
   if (parts.some(part => !part || part === '.' || part === '..' || part.trim() !== part)) return null;
   return gcodeExtension.test(path) ? path : null;
 }
+export const prusaPath = path => filePath(path) || (
+  typeof path === 'string' && /\.(bgcode|bgc)$/i.test(path) && filePath(path.replace(/\.(bgcode|bgc)$/i, '.gcode')) ? path : null);
 export const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
 
 // Corps multipart/form-data diffusé sans mettre le fichier en mémoire.

@@ -16,6 +16,11 @@ test('Fichiers : recherche chemin, tri naturel stable, dates inconnues en dernie
 test('Fichiers : chemins sûrs, formats par machine, tailles et liens exacts après filtrage', () => {
   for (const bad of ['../secret.gcode', 'a/../b.gcode', '/a.gcode', 'a\\b.gcode', 'a//b.gcode', 'é.gcode', 'x.png', 'a\ng.gcode']) assert.equal(safeFilePath(bad), false, bad);
   for (const path of ['a.gcode.3mf', 'usb/<part>& #.gcode', 'a/b.nc']) assert.equal(safeFilePath(path), true, path);
+  for (const name of ['part.bgcode', 'PART.BGC']) {
+    assert.equal(uploadProblem({ ...machine, kind: 'prusalink' }, { name, size: 10 }), null);
+    assert.equal(uploadProblem(machine, { name, size: 10 }), 'invalid-name');
+    assert.equal(parseRoute(viewerHref('a'.repeat(36), name)), null);
+  }
   assert.equal(uploadProblem(machine, { name: 'part.3mf', size: 3 }), null);
   assert.equal(uploadProblem({ ...machine, capabilities: { files: true } }, { name: 'part.3mf', size: 3 }), 'invalid-name');
   assert.equal(uploadProblem(machine, { name: 'dir/part.gcode', size: 3 }), 'invalid-name');

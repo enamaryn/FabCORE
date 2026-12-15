@@ -53,7 +53,7 @@ import { createWebPush, pushSubscription } from '../src/application/web-push.ts'
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
 import { ray5Path } from './longer-ray5-files.mjs';
-import { filePath } from './connector-http.mjs';
+import { filePath, prusaPath } from './connector-http.mjs';
 import { productionPath } from './production-files.mjs';
 import { transferMachineFile } from './file-transfer.mjs';
 
@@ -105,6 +105,12 @@ async function readJson(req, maxBytes = 4096) {
 
 function value(data, key, max) {
   return typeof data[key] === 'string' && data[key].length <= max ? data[key] : '';
+}
+
+function fileValidator(kind, definition) {
+  if (kind === 'prusalink') return prusaPath;
+  if (kind === 'longer-ray5') return ray5Path;
+  return definition?.projects ? productionPath : filePath;
 }
 
 function monitor(readPrinter) {
@@ -200,7 +206,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   diagnostics.record('server', 'started');
   const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera });
   const snapshot = monitor(async (machine) => {
-    const { serial, fingerprint, ...telemetry } = await connectors.read(machine.kind ?? 'klipper', machine);
+    const { serial, fingerprint, jobId, ...telemetry } = await connectors.read(machine.kind ?? 'klipper', machine);
     return telemetry;
   });
   const klipperConfig = createMoonrakerConfig({ encodePath, validOrigin: moonrakerOrigin, multipart, readResponse: readMoonrakerResponse }, fetchFiles ?? fetch);
@@ -584,12 +590,17 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         if (pendingEmergencies.has(machine.id)) return error(res, 409, 'command-busy');
         // Pause demandée ici : la pause observée ensuite n'est pas une « intervention requise » (MVP-08.1).
         if (action === 'pause') fabcorePauses.set(machine.id, Date.now());
-        if (!(await connector.command(machine, action))) return error(res, 502, 'command-rejected');
+        const prusa = machine.kind === 'prusalink';
+        if (prusa && current.jobId === undefined) return error(res, 409, 'command-state');
+        const accepted = prusa ? await connector.command(machine, action, current.jobId) : await connector.command(machine, action);
+        if (!accepted) return error(res, 502, 'command-rejected');
         // OctoPrint peut rester plusieurs secondes en Pausing. Seules les lectures sont répétées.
         const attempts = machine.kind === 'octoprint' ? 18 : 4;
         const deadline = machine.kind === 'octoprint' ? Date.now() + 6000 : Infinity;
         for (let attempt = 0; attempt < attempts; attempt++) {
           const report = await connector.read(machine), status = report.status;
+          if (prusa && report.jobId !== undefined && report.jobId !== current.jobId) break;
+          if (prusa && action !== 'stop' && report.jobId === undefined) break;
           if ((after.includes(status) && !report.transitioning) || (machine.kind === 'longer-ray5' && action === 'stop' && status === 'error' && report.nativeState === 'Alarm' && report.spindle === 0 && report.feedRate === 0)) return answer(res, 200, { status });
           if (Date.now() + 350 >= deadline) break;
           if (attempt + 1 < attempts) await delay(350);
@@ -704,7 +715,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const definition = machine && connectorDefinition(machine.kind ?? 'klipper');
     if (!definition?.files || (route === 'print' && !definition.profile.fileStart) || !sees(viewer, machine)) return error(res, 404, 'missing');
     const files = (await connectors.get(machine.kind ?? 'klipper')).files;
-    const validPath = machine.kind === 'longer-ray5' ? ray5Path : connectorDefinition(machine.kind ?? 'klipper').projects ? productionPath : filePath;
+    const validPath = fileValidator(machine.kind, definition);
     const params = new URLSearchParams(query);
     if (req.method === 'GET' && route === 'files') {
       try {
@@ -714,7 +725,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     }
     if (req.method === 'GET' && route === 'file') {
       const target = validPath(params.get('path'));
-      if (!target) return error(res, 400, 'invalid');
+      if (!target || (/\.(bgcode|bgc)$/i.test(target) && params.get('download') !== '1')) return error(res, 400, 'invalid');
       const controller = new AbortController();
       res.once('close', () => controller.abort());
       if (params.get('canvas') === '1') {
@@ -779,10 +790,11 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       // Opérateur : destination parmi ses machines attribuées (sinon traitée comme absente).
       const destination = store.state.machines.find(entry => entry.id === data.destination && operates(viewer, entry, 'files'));
       const definition = destination && connectorDefinition(destination.kind ?? 'klipper');
-      const destinationPath = destination?.kind === 'longer-ray5' ? ray5Path : definition?.projects ? productionPath : filePath;
+      const destinationPath = fileValidator(destination?.kind, definition);
       const name = data.name;
       if (!sourcePath || data.confirm !== true || !destination || destination.id === machine.id || !definition?.files ||
-        (definition.fileFamily ?? 'fdm') !== (connectorDefinition(machine.kind ?? 'klipper').fileFamily ?? 'fdm') || !destinationPath(name) || name.includes('/') || /\.3mf$/i.test(sourcePath) !== /\.3mf$/i.test(name)) return error(res, 400, 'invalid');
+        (definition.fileFamily ?? 'fdm') !== (connectorDefinition(machine.kind ?? 'klipper').fileFamily ?? 'fdm') || !destinationPath(name) ||
+        /\.(bgcode|bgc)$/i.test(sourcePath) !== /\.(bgcode|bgc)$/i.test(name) || name.includes('/') || /\.3mf$/i.test(sourcePath) !== /\.3mf$/i.test(name)) return error(res, 400, 'invalid');
       if ([machine.id, destination.id].some(id => pendingEmergencies.has(id) || pendingUploads.has(id) || pendingCommands.has(id))) return error(res, 409, 'upload-busy');
       pendingUploads.add(machine.id);
       pendingUploads.add(destination.id);
@@ -817,7 +829,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         diagnostics.record('files', 'uploaded', machine.id);
         return answer(res, 201, { path: stored });
       } catch (failure) {
-        if (!res.headersSent) return error(res, 502, ['project-multiple-plates', 'project-no-gcode', 'project-format', 'file-exists', 'file-quota'].includes(failure.message) ? failure.message : 'upload-failed');
+        if (!res.headersSent) return error(res, 502, ['project-multiple-plates', 'project-no-gcode', 'project-format', 'file-exists', 'file-quota', 'upload-unknown'].includes(failure.message) ? failure.message : 'upload-failed');
         return res.destroy();
       } finally {
         pendingUploads.delete(machine.id);

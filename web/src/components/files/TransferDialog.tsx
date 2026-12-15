@@ -3,7 +3,7 @@ import { canPilot } from '../../roles.ts';
 import { useTranslation } from 'react-i18next';
 import type { createApi } from '../../api.ts';
 import type { MachineData } from '../../types.ts';
-import { uploadProblem } from '../../files.ts';
+import { binaryGcode, uploadProblem } from '../../files.ts';
 import { authorizationLost, canCopy, canLaunch, connectionSignature, fileFamily, runFileBatch, safetySignature, transferCandidates } from '../../file-batch.ts';
 import type { BatchPhase } from '../../file-batch.ts';
 import './transfers.css';
@@ -53,7 +53,7 @@ export function TransferDialog(props: TransferDialogProps) {
     const source = current.machines.find(machine => machine.id === origin.current.id);
     const targets = source ? transferCandidates(source, origin.current.path, current.machines).filter(machine => selected.includes(machine.id)) : [];
     if (!targets.length) { setError('select'); return; }
-    if (targets.some(target => uploadProblem(target, { name, size: 1 })) || /\.3mf$/i.test(name) !== /\.3mf$/i.test(origin.current.path)) { setError('invalidName'); return; }
+    if (binaryGcode(name) !== binaryGcode(origin.current.path) || targets.some(target => uploadProblem(target, { name, size: 1 })) || /\.3mf$/i.test(name) !== /\.3mf$/i.test(origin.current.path)) { setError('invalidName'); return; }
     const approved = new Map(targets.map(machine => [machine.id, safetySignature(machine)]));
     lock.current = true; setBusy(true); setError('');
     const abort = new AbortController(); controller.current = abort;
