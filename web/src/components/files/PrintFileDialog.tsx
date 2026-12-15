@@ -36,7 +36,7 @@ export function PrintFileDialog({ machine, path, role, stale, api, close, change
     if (!ready || lock.current || done || confirmation !== safetySignature(latest.machine) || connectionSignature(latest.machine) !== origin.current || latest.stale || !canLaunch(latest.machine, latest.role)) return;
     lock.current = true; pending.current = true; setBusy(true); setError('');
     try {
-      await api.print(latest.machine.id, path, mapped && plan ? { filamentMode: canvas ? 'canvas' : 'ams', revision: plan.revision, slots } : { ...(latest.machine.kind === 'longer-ray5' ? { operatorPresent: true } : {}), ...(latest.machine.capabilities?.externalFilament ? { filamentMode: 'external' as const } : {}) }, controller.current.signal);
+      await api.print(latest.machine.id, path, mapped && plan ? { filamentMode: canvas ? 'canvas' : 'ams', revision: plan.revision, slots } : { ...(latest.machine.capabilities?.externalFilament ? { filamentMode: 'external' as const } : {}) }, controller.current.signal);
       if (alive.current) setDone(true);
     } catch (failure) { if (alive.current) { setError(fileError(failure)); setDone(true); } }
     finally { pending.current = false; if (alive.current) { setBusy(false); changed(); } }
@@ -64,7 +64,7 @@ export function PrintFileDialog({ machine, path, role, stale, api, close, change
       </label>)}
     </fieldset>}
     {!mapped && machine.capabilities?.externalFilament && <p className="notice">{t(canvas ? 'canvasDefault' : 'external')}</p>}
-    {!done && <label className="check"><input type="checkbox" required checked={confirmed} disabled={busy || !ready} onChange={event => setConfirmation(event.target.checked ? signature : '')} />{t(machine.kind === 'longer-ray5' ? 'confirmLaser' : 'confirmPrint')}</label>}
+    {!done && <label className="check"><input type="checkbox" required checked={confirmed} disabled={busy || !ready} onChange={event => setConfirmation(event.target.checked ? signature : '')} />{t('confirmPrint')}</label>}
     {!allowed && !done && <p className="notice">{t('notReady')}</p>}{busy && <p role="status">{t('starting')}</p>}{error && <p className="error" role="alert">{t('errors.' + error)}</p>}{done && machine.status === 'error' && machine.nativeMessage && <p className="error">{t('machineMessage')} <code>{machine.nativeMessage}</code></p>}{done && !error && <p className="notice" role="status">{t('started')}</p>}
     <div className="row wrap"><button type="button" autoFocus disabled={busy} onClick={() => { if (!pending.current) close(); }}>{t(done ? 'close' : 'cancel')}</button>{!done && <button type="submit" className="primary" disabled={!allowed || !ready || !confirmed || busy}>{t('start')}</button>}</div>
   </form></dialog>;

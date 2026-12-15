@@ -71,15 +71,6 @@ export function createRay5FileServices({ ray5Target, readResponse }: FilePorts) 
         const received = Buffer.from(await (await download(machine,name,signal)).arrayBuffer());
         if (!received.equals(Buffer.concat(chunks))) throw new Error('upload-failed');
         return name;
-      },
-      async start(machine: Ray5Connection, path: string) {
-        await idle(machine);
-        if (!ray5Path(path) || !(await list(machine)).some(item => item.path === path)) throw new Error('invalid-file');
-        await idle(machine);
-        const text = (await bounded(await request(machine,'/command?'+new URLSearchParams({plain:'[ESP220]/'+path})),8192)).toString('utf8');
-        if (/error|alarm|busy|invalid|not found/i.test(text)) return false;
-        if (!/^ok\s*$/i.test(text) && !/<Run[|>]/.test(text)) throw new Error('command-unconfirmed');
-        return true;
       }
     };
   }

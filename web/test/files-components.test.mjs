@@ -37,7 +37,7 @@ test('React fichiers : limites de stockage honnêtes et absence de fausse liste 
   const offline = render({ ...machine, status: 'offline' }); assert.match(offline, /Connexion indisponible/); assert.doesNotMatch(offline, />Télécharger<\/a>|>Lancer<\/button>/);
   const ray = render({ ...machine, kind: 'longer-ray5', status: 'printing' }); assert.match(ray, /uniquement à l’arrêt/); assert.doesNotMatch(ray, />Télécharger<\/a>|>Lancer<\/button>/);
 });
-test('React fichiers : chemins échappés, lancement exige confirmation, laser et externe explicites', () => {
+test('React fichiers : chemins échappés, lancement exige confirmation, filament externe explicite', () => {
   const path = 'usb/<part>&.gcode', html = render(machine, 'admin', { files: [{ path, size: 12, modified: 0 }], truncated: false }); assert.match(html, /&lt;part&gt;&amp;.gcode/); assert.doesNotMatch(html, /<part>/); assert.match(html, /view\/usb%2F%3Cpart%3E%26.gcode"/);
   const dialog = (m, target = path) => renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(PrintFileDialog, { machine: m, path: target, role: 'admin', stale: false, api, close() {}, changed() {} })));
   assert.match(dialog({ ...machine, kind: 'elegoo' }), /Choisir les bobines CANVAS/);
@@ -45,8 +45,16 @@ test('React fichiers : chemins échappés, lancement exige confirmation, laser e
   assert.match(dialog(machine), /type="checkbox" required/); assert.match(dialog(machine), /type="submit"[^>]+disabled/);
   assert.match(dialog({ ...machine, kind: 'bambu' }, 'cube.3mf'), /Utiliser l’AMS/);
   assert.doesNotMatch(dialog({ ...machine, kind: 'bambu' }), /Utiliser l’AMS/);
-  assert.match(dialog({ ...machine, kind: 'longer-ray5' }), /Je suis présent/);
   assert.match(dialog({ ...machine, capabilities: { files: true, externalFilament: true } }), /aucun choix automatique AMS\/CANVAS/);
+});
+
+test('Ray5 au repos · carte SD accessible sans démarrage à distance', () => {
+  const html = render({ ...machine, kind: 'longer-ray5', transport: 'tcp' }, 'admin',
+    { files: [{ path: 'test.nc', size: 12, modified: null }], truncated: false });
+  assert.match(html, /Démarrez le fichier directement sur la Ray5/);
+  assert.match(html, /view\/test.nc/);
+  assert.match(html, />Transférer<\/button>/);
+  assert.doesNotMatch(html, />Lancer<\/button>/);
 });
 
 test('PrusaLink propose le téléchargement, le lancement et la visualisation du binaire', () => {

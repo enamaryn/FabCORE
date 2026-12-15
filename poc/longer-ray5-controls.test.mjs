@@ -94,7 +94,7 @@ test('Ray5 SD : inventaire /upload, lecture SD native, upload exact sans lanceme
  assert.equal(await files.upload(machine,'new.nc',Readable.from([content]),content.length),'new.nc');
  assert.ok(stored.data.equals(content));assert.equal(calls.some(([,cmd])=>cmd?.startsWith('[ESP220]')),false);
  await assert.rejects(()=>files.upload(machine,'new.nc',Readable.from([content]),content.length),/file-exists/);
- assert.equal(await files.start(machine,'new.nc'),true);assert.ok(calls.at(-1)[1].startsWith('[ESP220]'));
+ assert.equal(files.start,undefined);
  for(const path of ['../a.gc','/a.gc','a.gc\nM3','a[ESP220].gc','evil.lbrn','a\\b.gc'])assert.equal(ray5Path(path),null);
  const html=createRay5Files({read:()=>({nativeState:'Idle'}),fetcher:async()=>new Response('<html>oops</html>')});
  await assert.rejects(()=>html.download(machine,'a.gc'),/files-unavailable/);

@@ -328,7 +328,7 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
 | OctoPrint / PrusaLink *(facultatif)* | État, fichiers | ☐ |
 | Elegoo CC1 *(facultatif)* | État SDCP, copies FabCore | ☐ |
 | xTool M2 *(facultatif)* | Session, caméra | ☐ |
-| Longer Ray5 *(facultatif)* | État GRBL, carte SD à l’arrêt | ☐ |
+| Longer Ray5 *(facultatif)* | État GRBL, carte SD à l’arrêt, aucun bouton de lancement après envoi ou dans le visualiseur, suivi après démarrage local | ☐ |
 
 - [X] **R11.1 · Coupure réseau d’une machine**
   - Action : débrancher ou couper le Wi-Fi de la P2S puis d’une CC2 pendant une minute, puis rétablir.

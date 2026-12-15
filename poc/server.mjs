@@ -843,7 +843,6 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       try { data = await readJson(req); } catch { return error(res, 400, 'invalid'); }
       const target = validPath(data.path);
       if (!target || data.confirm !== true) return error(res, 400, 'invalid');
-      if (machine.kind === 'longer-ray5' && data.operatorPresent !== true) return error(res, 400, 'laser-confirm');
       const canvas = data.filamentMode === 'canvas';
       if (canvas && machine.kind !== 'elegoo') return error(res, 400, 'canvas-invalid');
       const ams = data.filamentMode === 'ams';

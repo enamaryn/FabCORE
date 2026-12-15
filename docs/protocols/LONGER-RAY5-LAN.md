@@ -24,7 +24,7 @@ Depuis le LXC, sur la Ray5 de recette : ports 80 et 8080 ouverts ; 8848/8849 ref
 - GET `/upload` renvoie **la carte SD**, ses G-code `.gc` et ses dossiers ; statut `Ok` et tailles lisibles approximatives, dates absentes.
 - Un fichier existant annoncé à 523 octets a été lu : `/SD/<fichier>` retourne 523 octets, UTF-8/G-code, sans octet nul. Sa lecture par `[ESP221]` retourne 572 octets : cette commande reformate les lignes. **Elle n’est donc pas utilisée pour restituer un original ni vérifier un transfert.**
 - Des requêtes HTTP de lecture `$I`, `$$`, `$G` n’ont pas donné de lignes exploitables dans leurs corps : HTTP 200 ne prouve pas un accusé GRBL. La lecture des paramètres de contrôle est prévue sur la session TCP existante.
-- Version exacte du firmware : **non relevée**. Upload, lancement, impulsion, déplacements et commandes de fabrication : **non essayés**, laissés à la recette utilisateur après fusion.
+- Version exacte du firmware : **non relevée**. Upload, impulsion, déplacements et commandes de fabrication : **non essayés**, laissés à la recette utilisateur après fusion.
 
 Aucun fichier personnel ou contenu de G-code n’est publié dans le dépôt.
 
@@ -70,10 +70,10 @@ Les coordonnées et valeurs FS affichées utilisent les unités et données rée
 - GET `/upload?path=/…` : liste native, y compris fichiers déjà présents, récursion limitée à trois sous-niveaux, 24 dossiers et 300 fichiers. Tailles humaines et dates non fiables affichées inconnues. Lecture uniquement au repos ; pas de rafraîchissement agressif pendant une fabrication.
 - GET `/SD/<chemin encodé>` : téléchargement des octets originaux ; contrôle UTF-8/G-code, absence de page HTML ou réponse de console ; 16 Mio maximum.
 - POST `/upload?path=/` : multipart `path`, champ `<nom>S` pour la taille native, et `file`. Fichier limité à 16 Mio, nom simple, pas de collision connue ; aucune suppression ou écrasement intentionnel. Vérification par relecture et comparaison exacte des octets. Si doute ou refus, pas de rejeu et pas de lancement. Un autre client peut malgré tout créer un fichier entre le contrôle et l’envoi : usage exclusif requis, le firmware ne fournit pas de création atomique sans écrasement.
-- GET `/command?plain=[ESP220]/<fichier>` : lancement séparé après confirmation utilisateur de sa présence et de la préparation de la zone laser et vérification de l’inventaire ; le serveur attend ensuite Run. Aucun lancement lors de l’upload.
+- MVP-05.10 · Le démarrage de fichier se fait sur la Ray5. Le connecteur ne fournit aucune méthode de lancement SD. FabCore refuse la route `/print` (HTTP 404), même pour un administrateur confirmant sa présence. La supervision reste disponible pour un travail lancé sur place.
 - Extensions : `.gc`, `.nc`, `.gcode`, `.gco`, `.g`. Les `.lbrn` / `.lbrn2` sont des projets LightBurn à exporter, pas des G-code lançables. Chemins confinés, caractères ASCII simples, aucun `[ESP…]` injectable.
 - Visualiseur et téléchargement existants réutilisés. Le suivi par octet n’est pas inventé ; progression seulement si rapport SD réel reçu.
-- Transfert simple/multiple limité à la famille laser côté interface **et serveur**. Aucun transfert laser ↔ FDM. Même entre lasers, l’opérateur doit vérifier le profil machine, les dimensions, les unités, la matière et la puissance avant lancement.
+- Transfert vers une seule machine à la fois, limité à la famille laser côté interface **et serveur**. Aucun transfert laser ↔ FDM. Même entre lasers, l’opérateur doit vérifier le profil machine, les dimensions, les unités, la matière et la puissance avant lancement.
 
 ## Périmètre non activé
 
@@ -89,7 +89,7 @@ Aucune caméra native n’a été observée : la fonction caméra de Ray5-Pilot 
 4. Tester un jog de 0,1 mm, zéro G54, annulation de jog et origine uniquement si équipée/configurée. Vérifier déplacement réel et limites.
 5. Tester l’impulsion minimale (1 %, 100 ms), puis M5 ; observer l’extinction réelle. Ne pas confondre accusé et mesure optique.
 6. Lister, télécharger et visualiser un G-code laser existant ; envoyer un fichier de test sous un nom inédit et vérifier qu’il ne démarre pas.
-7. Sur un travail court supervisé : lancer, Pause, attendre Hold:0, Reprendre, Stop/Reset. Vérifier arrêt physique, S/avance, état final et absence de reprise automatique. Requalifier après changement de firmware.
+7. Sur un travail court supervisé : démarrer sur la machine, Pause, attendre Hold:0, Reprendre, Stop/Reset. Vérifier arrêt physique, S/avance, état final et absence de reprise automatique. Requalifier après changement de firmware.
 8. Tester perte de liaison en lecture seule et reconnexion ; relever les logs, le firmware et les résultats. Aucun test logiciel ne remplace cette recette.
 
 ## Migration TypeScript · MIG-02.2.2

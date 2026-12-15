@@ -102,7 +102,7 @@ Chaque module normalisé peut fournir `humidity` : pourcentage réel numérique 
 
 ## Longer Ray5 Wi-Fi
 
-[Recherche et recette](../docs/protocols/LONGER-RAY5-LAN.md). Les contrôles TCP partagent le moniteur ; le registre conserve un `control` natif au lieu de le remplacer par le contrôleur HTTP générique. ACK séquentiels, résultats inconnus sans rejeu, état frais pour Pause/Reprise/Reset. Lecture `$$` limitée aux champs utiles ; aucune modification de configuration. Contrôles et lancement laser réservés à l’administrateur ; présence opérateur explicite pour impulsion et lancement. Le mode ESP3D reste sans contrôle manuel tant que ses acquittements ne sont pas qualifiés.
+[Recherche et recette](../docs/protocols/LONGER-RAY5-LAN.md). Les contrôles TCP partagent le moniteur ; le registre conserve un `control` natif au lieu de le remplacer par le contrôleur HTTP générique. ACK séquentiels, résultats inconnus sans rejeu, état frais pour Pause/Reprise/Reset. Lecture `$$` limitée aux champs utiles ; aucune modification de configuration. Démarrage de fichier uniquement sur la machine. Les contrôles restent réservés à l’administrateur avec présence opérateur explicite pour l’impulsion. Le mode ESP3D reste sans contrôle manuel tant que ses acquittements ne sont pas qualifiés.
 
 `fileFamily` distingue laser/FDM et est vérifié pour les transferts côté serveur et navigateur. Ray5 utilise ses chemins `.gc/.nc` confinés, `/upload` SD et `/SD` pour les originaux ; pas `/files` (flash) ni ESP221 (lignes reformattées). Les lectures du connecteur peuvent être asynchrones après instrumentation : l’adaptateur fichiers attend leur résultat. Un upload compare les octets relus, ne lance jamais le fichier et ne remplace pas intentionnellement un nom existant.
 

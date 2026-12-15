@@ -2,7 +2,7 @@
 // locale. Chaque ressource (lecture, animation, observateurs, écouteurs) est libérée au démontage ou au changement de
 // fichier. Aucun ordre machine : le lancement passe par la confirmation existante.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { canPilot } from '../../roles.ts';
+import { canLaunch } from '../../file-batch.ts';
 import { useTranslation } from 'react-i18next';
 import { layerOfSegment, printedSegments, type GcodeResult } from '../../../../poc/gcode.mjs';
 import type { createApi } from '../../api.ts';
@@ -25,7 +25,7 @@ const fileName = (path: string) => path.split('/').pop() || path;
 export function ViewerPage({ machine, source, role, stale, api }: Props) {
   const { t, i18n } = useTranslation('viewer');
   // Sans machine (bibliothèque), le type déclaré au dépôt choisit l'affichage laser.
-  const laser = machine ? machine.kind === 'xtool-m2' : source.kind === 'library' && source.family === 'laser';
+  const laser = machine ? machine.kind === 'xtool-m2' || machine.capabilities?.fileFamily === 'laser' : source.kind === 'library' && source.family === 'laser';
   const LOCAL_TYPES = '.gcode,.gco,.g,.gc,.nc,.bgcode,.bgc';
   const [local, setLocal] = useState<File | null>(null);
   const [load, setLoad] = useState<Load>({ status: 'idle', result: null, percent: 0, error: '', name: '' });
@@ -106,7 +106,7 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
   const current = result?.layers[layer];
   const number = (value: number) => value.toLocaleString(i18n.resolvedLanguage);
   const status = cursor != null ? t('simulation') : printed != null && result && machine ? t(machine.status === 'paused' ? 'livePaused' : 'live', { layer: layerOfSegment(result, Math.max(0, printed - 1)) + 1, layers: result.layers.length, progress: machine.progress ?? 0 }) : t('preview');
-  const canPrint = machine != null && canPilot(role, 'start') && source.kind === 'machine' && !stale && (machine.status === 'ready' || machine.status === 'done') && load.status === 'ready';
+  const canPrint = source.kind === 'machine' && !stale && load.status === 'ready' && canLaunch(machine ?? undefined, role);
 
   return <div className="react-viewer">
     {machine && <MachineHeader machine={machine} role={role} tab="files" />}
