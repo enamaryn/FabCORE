@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createAlertFeed } from './alert-feed.ts';
+import { alertKinds, createAlertFeed } from './alert-feed.ts';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import type { Alert } from './alerts.ts';
 
 const alert = (machineId: string, at: string, kind: Alert['kind'] = 'job-finished'): Alert => ({ kind, machineId, name: 'Machine ' + machineId, file: null, issue: null, at });
@@ -50,7 +51,7 @@ test('préférences (MVP-08.3) : affichage par compte, envoi par canal, relus ap
   feed.record(alert('a', '2026-12-14T18:00:01.000Z'), 'sent', ['ntfy']);
   feed.record(alert('b', '2026-12-14T18:00:02.000Z', 'machine-offline'), 'sent', ['ntfy']);
   const all = () => true;
-  assert.deepEqual(feed.list('julie', all).preferences, { kinds: ['job-finished', 'job-error', 'machine-offline', 'machine-online'], muted: [] }, 'par défaut : tout');
+  assert.deepEqual(feed.list('julie', all).preferences, { kinds: alertKinds, muted: [] }, 'par défaut : tout');
   feed.setPreferences('julie', { kinds: ['job-finished'], muted: ['b'] });
   assert.deepEqual(feed.list('julie', all).alerts.map(entry => entry.machineId), ['a']);
   assert.equal(feed.list('julie', all).unread, 1);
@@ -73,4 +74,20 @@ test('préférences : formes invalides refusées', async () => {
   assert.equal(alertFilter({ kinds: [], muted: ['../x'] }), null);
   assert.equal(alertFilter('x'), null);
   assert.deepEqual(alertFilter({ kinds: ['machine-online', 'job-finished'], muted: ['m', 'm'] }), { kinds: ['job-finished', 'machine-online'], muted: ['m'] });
+});
+
+test('préférences enregistrées avant MVP-08.1 complet : nouveaux types retenus, choix ultérieurs conservés', ctx => {
+  const directory = mkdtempSync(join(tmpdir(), 'fabcore-alert-upgrade-'));
+  ctx.after(() => rmSync(directory, { recursive: true, force: true }));
+  mkdirSync(join(directory, 'alerts'));
+  writeFileSync(join(directory, 'alerts', 'preferences.json'), JSON.stringify({ julie: { kinds: ['job-error'], muted: [] } }));
+  writeFileSync(join(directory, 'alerts', 'routing.json'), JSON.stringify({ ntfy: { kinds: ['job-finished'], muted: [] }, smtp: { kinds: [], muted: [] } }));
+  const feed = createAlertFeed({ directory });
+  assert.deepEqual(feed.preferences('julie').kinds, ['job-error', 'temperature-abnormal', 'intervention-required']);
+  assert.deepEqual(feed.routing().ntfy.kinds, ['job-finished', 'temperature-abnormal', 'intervention-required']);
+  feed.setPreferences('julie', { kinds: ['job-error'], muted: [] });
+  feed.setRouting({ ntfy: { kinds: ['job-finished'], muted: [] }, smtp: { kinds: [], muted: [] } });
+  const restarted = createAlertFeed({ directory });
+  assert.deepEqual(restarted.preferences('julie').kinds, ['job-error'], 'choix enregistré après la mise à jour : conservé');
+  assert.deepEqual(restarted.routing().smtp.kinds, []);
 });

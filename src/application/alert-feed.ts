@@ -11,7 +11,11 @@ export type AlertDeliveryOutcome = 'sent' | 'failed' | 'unrouted' | 'muted';
 /** MVP-08.3 : types retenus et machines coupées, pour un compte (affichage) ou un canal (envoi). */
 export interface AlertFilter { kinds: AlertKind[]; muted: string[] }
 export type AlertRouting = { ntfy: AlertFilter; smtp: AlertFilter };
-export const alertKinds: AlertKind[] = ['job-finished', 'job-error', 'machine-offline', 'machine-online'];
+export const alertKinds: AlertKind[] = ['job-finished', 'job-error', 'machine-offline', 'machine-online', 'temperature-abnormal', 'intervention-required'];
+/** Types ajoutés après MVP-08.3 : retenus d'office dans les réglages enregistrés avant eux (fichiers sans `v: 2`). */
+const addedKinds: AlertKind[] = ['temperature-abnormal', 'intervention-required'];
+const upgraded = (filter: AlertFilter | null, raw: unknown): AlertFilter | null => !filter || (raw as { v?: unknown })?.v === 2 ? filter
+  : { ...filter, kinds: alertKinds.filter(kind => filter.kinds.includes(kind) || addedKinds.includes(kind)) };
 export interface AlertEntry {
   id: string;
   at: string;
@@ -66,9 +70,11 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
   let routing: AlertRouting = { ntfy: everything(), smtp: everything() };
   const readJson = (file: string | null) => { if (!file) return null; try { return JSON.parse(readFileSync(file, 'utf8')) as unknown; } catch { return null; } };
   const stored = readJson(preferencePath);
-  if (stored && typeof stored === 'object') for (const [account, value] of Object.entries(stored)) { const filter = alertFilter(value); if (filter) preferences[account] = filter; }
+  if (stored && typeof stored === 'object') for (const [account, value] of Object.entries(stored)) { const filter = upgraded(alertFilter(value), value); if (filter) preferences[account] = filter; }
   const storedRouting = readJson(routingPath) as Record<string, unknown> | null;
-  if (storedRouting) routing = { ntfy: alertFilter(storedRouting.ntfy) ?? everything(), smtp: alertFilter(storedRouting.smtp) ?? everything() };
+  if (storedRouting) routing = { ntfy: upgraded(alertFilter(storedRouting.ntfy), storedRouting.ntfy) ?? everything(), smtp: upgraded(alertFilter(storedRouting.smtp), storedRouting.smtp) ?? everything() };
+  // Version 2 enregistrée avec chaque filtre : un type décoché après MVP-08.1 reste décoché.
+  const versioned = (filter: AlertFilter) => ({ ...filter, v: 2 });
   const writeJson = (file: string | null, value: unknown) => {
     if (!file || !base) return;
     mkdirSync(base, { recursive: true, mode: 0o700 });
@@ -105,12 +111,12 @@ export function createAlertFeed({ directory, now = () => new Date() }: { directo
     preferences: (account: string): AlertFilter => preferences[account] ?? everything(),
     /** Préférences d'affichage du compte ; l'appelant a déjà vérifié que les machines coupées lui sont visibles. */
     setPreferences(account: string, filter: AlertFilter) {
-      writeJson(preferencePath, { ...preferences, [account]: filter });
+      writeJson(preferencePath, Object.fromEntries(Object.entries({ ...preferences, [account]: filter }).map(([name, value]) => [name, versioned(value)])));
       preferences[account] = filter;
     },
     routing: (): AlertRouting => routing,
     setRouting(next: AlertRouting) {
-      writeJson(routingPath, next);
+      writeJson(routingPath, { ntfy: versioned(next.ntfy), smtp: versioned(next.smtp) });
       routing = next;
     },
     /** Le canal doit-il recevoir cette alerte (type retenu, machine non coupée) ? */

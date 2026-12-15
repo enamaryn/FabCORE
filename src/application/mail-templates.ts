@@ -36,6 +36,11 @@ const fr = {
       case 'job-error': return { title: `FabCore - ${alert.name} : erreur`, text: `${alert.name} signale une erreur${file}.${issue}` };
       case 'machine-offline': return { title: `FabCore - ${alert.name} : hors ligne`, text: `${alert.name} ne répond plus à FabCore.${issue}` };
       case 'machine-online': return { title: `FabCore - ${alert.name} : de nouveau en ligne`, text: `${alert.name} répond de nouveau à FabCore.` };
+      case 'temperature-abnormal': {
+        const heater = alert.heater, part = heater?.id === 'nozzle' ? 'la buse' : heater?.id === 'bed' ? 'le plateau' : heater ? `la chauffe « ${heater.id} »` : 'une chauffe';
+        return { title: `FabCore - ${alert.name} : température anormale`, text: `${alert.name} : ${part} s’écarte de sa consigne pendant la fabrication${file}` + (heater ? ` (${heater.current} °C pour ${heater.target} °C).` : '.') + ' Vérifier la machine.' };
+      }
+      case 'intervention-required': return { title: `FabCore - ${alert.name} : intervention requise`, text: `${alert.name} s’est mise en pause sans demande de FabCore${file} : fin de filament, porte ouverte ou pause à l’écran. Une personne doit intervenir avant de reprendre.` };
     }
   },
   ntfyFailing: (): Message => ({ title: 'FabCore - ntfy ne répond plus', text: 'Les alertes ne partent plus par ntfy. Vérifier le serveur ntfy ou le désactiver dans Notifications.' }),
@@ -65,6 +70,11 @@ const en: typeof fr = {
       case 'job-error': return { title: `FabCore - ${alert.name}: error`, text: `${alert.name} reports an error${file}.${issue}` };
       case 'machine-offline': return { title: `FabCore - ${alert.name}: offline`, text: `${alert.name} no longer answers FabCore.${issue}` };
       case 'machine-online': return { title: `FabCore - ${alert.name}: back online`, text: `${alert.name} answers FabCore again.` };
+      case 'temperature-abnormal': {
+        const heater = alert.heater, part = heater?.id === 'nozzle' ? 'the nozzle' : heater?.id === 'bed' ? 'the bed' : heater ? `heater “${heater.id}”` : 'a heater';
+        return { title: `FabCore - ${alert.name}: abnormal temperature`, text: `${alert.name}: ${part} is drifting from its target during the job${file}` + (heater ? ` (${heater.current} °C for ${heater.target} °C).` : '.') + ' Check the machine.' };
+      }
+      case 'intervention-required': return { title: `FabCore - ${alert.name}: intervention required`, text: `${alert.name} paused without a request from FabCore${file}: filament runout, open door or pause on its screen. Someone must step in before resuming.` };
     }
   },
   ntfyFailing: () => ({ title: 'FabCore - ntfy is not responding', text: 'Alerts are no longer delivered by ntfy. Check the ntfy server or turn it off in Notifications.' }),

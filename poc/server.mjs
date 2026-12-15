@@ -582,6 +582,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       if (!session(req)) return error(res, 401, 'sign-in');
       try {
         if (pendingEmergencies.has(machine.id)) return error(res, 409, 'command-busy');
+        // Pause demandée ici : la pause observée ensuite n'est pas une « intervention requise » (MVP-08.1).
+        if (action === 'pause') fabcorePauses.set(machine.id, Date.now());
         if (!(await connector.command(machine, action))) return error(res, 502, 'command-rejected');
         // OctoPrint peut rester plusieurs secondes en Pausing. Seules les lectures sont répétées.
         const attempts = machine.kind === 'octoprint' ? 18 : 4;
@@ -1237,6 +1239,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const entry = sessions.get(viewer.session);
     return alertFeed.list(viewer.username, machineId => visibleAlert(entry, machineId));
   };
+  const fabcorePauses = new Map();
   const visibleAlert = (entry, machineId) => roleOf(entry) === 'admin' || (roleOf(entry) !== null && store.state.machines.some(machine => machine.id === machineId) && canSee(actorOf(entry), store.state, machineId));
   // Réglages d'alertes (MVP-08.3) : fichiers du dossier de données ; une écriture impossible n'est jamais annoncée réussie.
   const saveAlertSetting = (write) => { try { write(); } catch { throw new HttpError(503, 'storage-unavailable'); } };
@@ -1265,6 +1268,14 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     machines: () => store.state.machines.filter(machine => machine.kind !== 'bambu-cloud'),
     read: telemetryOf,
     intervalMs: alertIntervalMs,
+    // Température anormale (MVP-08.1) : chauffes et consignes de l'écran Contrôles, lues une fois par minute en impression.
+    async heaters(machine) {
+      const connector = await connectors.get(machine.kind ?? 'klipper');
+      if (!connector?.control?.read) return null;
+      const controls = await connector.control.read(machine);
+      return Array.isArray(controls?.heaters) ? controls.heaters.map(({ id, current, target }) => ({ id: String(id), current, target })) : null;
+    },
+    pausedByFabCore: id => Date.now() - (fabcorePauses.get(id) ?? 0) < 2 * 60_000,
     async deliver(alert) {
       const short = renderMessage({ kind: 'alert', alert }, messageLang());
       const long = renderMessage({ kind: 'alert', alert, link: new URL('/app#machine/' + alert.machineId, publicUrl).href }, messageLang(), { email: true });
@@ -1276,7 +1287,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       const useNtfy = configuredNtfy && alertFeed.routes('ntfy', alert), useSmtp = configuredSmtp && alertFeed.routes('smtp', alert);
       const pushTargets = owners.filter(owner => pushReaches(owner, alert));
       if (!useNtfy && !useSmtp && !pushTargets.length) return 'muted';
-      const urgency = alert.kind === 'job-error' || alert.kind === 'machine-offline' ? 'high' : 'normal';
+      const urgency = ['job-error', 'machine-offline', 'temperature-abnormal', 'intervention-required'].includes(alert.kind) ? 'high' : 'normal';
       const push = async () => {
         if (!pushTargets.length) return false;
         const results = await Promise.all(pushTargets.map(owner => webPush.send(owner.username, { title: short.title, body: short.text, url: '/app#machine/' + alert.machineId, tag: alert.kind + ':' + alert.machineId }, urgency)));

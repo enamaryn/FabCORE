@@ -1,6 +1,6 @@
 {
   "title": "Alertes",
-  "description": "Alertes automatiques des machines que vous voyez : fin de fabrication, erreur, déconnexion et retour en ligne. L’envoi par ntfy ou e-mail se règle dans Notifications.",
+  "description": "Alertes automatiques des machines que vous voyez : fin de fabrication, erreur, déconnexion et retour en ligne, température anormale, intervention requise. L’envoi par ntfy ou e-mail se règle dans Notifications.",
   "markRead": "Tout marquer comme lu",
   "markFailed": "Impossible de marquer les alertes comme lues. Réessayez.",
   "loading": "Chargement des alertes…",
@@ -12,7 +12,9 @@
     "job-finished": "{name} : fabrication terminée",
     "job-error": "{name} : erreur",
     "machine-offline": "{name} : hors ligne",
-    "machine-online": "{name} : de nouveau en ligne"
+    "machine-online": "{name} : de nouveau en ligne",
+    "temperature-abnormal": "{name} : température anormale",
+    "intervention-required": "{name} : intervention requise"
   },
   "delivery": {
     "sent": "envoyée par {channels}",
@@ -34,7 +36,9 @@
       "job-finished": "Fabrication terminée",
       "job-error": "Erreur",
       "machine-offline": "Hors ligne",
-      "machine-online": "De nouveau en ligne"
+      "machine-online": "De nouveau en ligne",
+      "temperature-abnormal": "Température anormale",
+      "intervention-required": "Intervention requise"
     },
     "save": "Enregistrer mes choix",
     "saved": "Choix enregistrés.",
