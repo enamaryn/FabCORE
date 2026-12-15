@@ -2944,6 +2944,18 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
@@ -3074,10 +3086,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -3206,6 +3230,18 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
@@ -3336,10 +3372,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -3457,10 +3505,22 @@
                           "enum": [
                             "machine-online"
                           ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "temperature-abnormal"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "intervention-required"
+                          ]
                         }
                       ]
                     },
-                    "maxItems": 4,
+                    "maxItems": 6,
                     "description": "Types retenus."
                   },
                   "muted": {
@@ -3544,6 +3604,18 @@
                                 "type": "string",
                                 "enum": [
                                   "machine-online"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
                                 ]
                               }
                             ]
@@ -3675,10 +3747,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -3819,10 +3903,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -3871,10 +3967,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -3977,10 +4085,22 @@
                               "enum": [
                                 "machine-online"
                               ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "temperature-abnormal"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "intervention-required"
+                              ]
                             }
                           ]
                         },
-                        "maxItems": 4,
+                        "maxItems": 6,
                         "description": "Types retenus."
                       },
                       "muted": {
@@ -4029,10 +4149,22 @@
                               "enum": [
                                 "machine-online"
                               ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "temperature-abnormal"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "intervention-required"
+                              ]
                             }
                           ]
                         },
-                        "maxItems": 4,
+                        "maxItems": 6,
                         "description": "Types retenus."
                       },
                       "muted": {
@@ -4104,10 +4236,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {
@@ -4156,10 +4300,22 @@
                                 "enum": [
                                   "machine-online"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "temperature-abnormal"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "intervention-required"
+                                ]
                               }
                             ]
                           },
-                          "maxItems": 4,
+                          "maxItems": 6,
                           "description": "Types retenus."
                         },
                         "muted": {

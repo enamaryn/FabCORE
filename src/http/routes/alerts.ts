@@ -2,7 +2,7 @@ import Type from 'typebox';
 import { JsonBody, type RouteModule, type Viewer } from '../app.ts';
 import { HttpError, errorResponses } from '../errors.ts';
 
-const Kind = Type.Union([Type.Literal('job-finished'), Type.Literal('job-error'), Type.Literal('machine-offline'), Type.Literal('machine-online')]);
+const Kind = Type.Union([Type.Literal('job-finished'), Type.Literal('job-error'), Type.Literal('machine-offline'), Type.Literal('machine-online'), Type.Literal('temperature-abnormal'), Type.Literal('intervention-required')]);
 export const AlertEntry = Type.Object({
   id: Type.String(),
   at: Type.String({ description: 'Horodatage ISO 8601 de la détection.' }),
@@ -16,7 +16,7 @@ export const AlertEntry = Type.Object({
   read: Type.Boolean(),
 }, { additionalProperties: false });
 export const AlertFilter = Type.Object({
-  kinds: Type.Array(Kind, { maxItems: 4, description: 'Types retenus.' }),
+  kinds: Type.Array(Kind, { maxItems: 6, description: 'Types retenus.' }),
   muted: Type.Array(Type.String({ maxLength: 64 }), { maxItems: 500, description: 'Machines coupées.' }),
 }, { additionalProperties: false });
 export const AlertRouting = Type.Object({ ntfy: AlertFilter, smtp: AlertFilter }, { additionalProperties: false });

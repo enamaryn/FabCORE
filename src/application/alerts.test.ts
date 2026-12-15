@@ -86,3 +86,58 @@ test('alertes : messages lisibles sans secret', () => {
   assert.deepEqual(alertMessage(alert), { title: 'FabCore - Voron : erreur', text: 'Voron signale une erreur (cube.gcode).\nCode : heater' });
   assert.match(alertMessage({ ...alert, kind: 'machine-offline', file: null, issue: null }).text, /ne répond plus/);
 });
+
+test('alertes : température anormale après avoir atteint la consigne, une fois par épisode, pas pendant la chauffe', async ctx => {
+  const machines = [{ id: 'v', name: 'Voron', kind: 'klipper' } as unknown as MachineRecord];
+  let status = 'printing';
+  let heaters = [{ id: 'nozzle', current: 25, target: 215 }, { id: 'bed', current: 25, target: 60 }];
+  const sent: Alert[] = [];
+  let reads = 0;
+  const monitor = createAlertMonitor({
+    machines: () => machines, read: async () => ({ status, file: 'cube.gcode' }), heaterEvery: 1, heaterReads: 2,
+    heaters: async () => { reads++; return heaters; }, deliver: async alert => { sent.push(alert); return { ntfy: true, smtp: false }; },
+    intervalMs: 3_600_000,
+  });
+  ctx.after(() => monitor.stop());
+  const step = async () => { await monitor.tick(); await monitor.settled(); };
+  await step();
+  assert.equal(reads, 0, 'premier relevé : référence, aucune lecture des chauffes');
+  await step(); await step(); await step();
+  assert.equal(sent.length, 0, 'chauffe en cours : consigne jamais atteinte');
+  heaters = [{ id: 'nozzle', current: 213, target: 215 }, { id: 'bed', current: 60, target: 60 }];
+  await step();
+  heaters = [{ id: 'nozzle', current: 180, target: 215 }, { id: 'bed', current: 60, target: 60 }];
+  await step();
+  assert.equal(sent.length, 0, 'un seul écart : pas encore');
+  await step();
+  assert.deepEqual(sent.map(alert => [alert.kind, alert.issue, alert.heater]), [['temperature-abnormal', 'temperature-nozzle', { id: 'nozzle', current: 180, target: 215 }]]);
+  await step();
+  assert.equal(sent.length, 1, 'une alerte par épisode');
+  assert.match(alertMessage(sent[0]!).text, /la buse s’écarte de sa consigne pendant la fabrication \(cube\.gcode\) \(180 °C pour 215 °C\)/);
+  // Nouvelle consigne : repart de zéro ; hors impression : rien n'est lu.
+  heaters = [{ id: 'nozzle', current: 180, target: 240 }, { id: 'bed', current: 60, target: 60 }];
+  await step(); await step(); await step();
+  assert.equal(sent.length, 1);
+  status = 'ready';
+  const before = reads;
+  await step();
+  assert.equal(reads, before);
+});
+
+test('alertes : intervention requise sur une pause non demandée par FabCore', async ctx => {
+  let ours = false;
+  const machines = [{ id: 'c', name: 'CC2', kind: 'elegoo-cc2' } as unknown as MachineRecord];
+  let status = 'printing';
+  const sent: Alert[] = [];
+  const monitor = createAlertMonitor({ machines: () => machines, read: async () => ({ status }), pausedByFabCore: () => ours,
+    deliver: async alert => { sent.push(alert); return { ntfy: true, smtp: false }; }, intervalMs: 3_600_000 });
+  ctx.after(() => monitor.stop());
+  await monitor.tick();
+  status = 'paused'; await monitor.tick();
+  assert.deepEqual(sent.map(alert => alert.kind), ['intervention-required']);
+  await monitor.tick();
+  status = 'printing'; await monitor.tick();
+  ours = true; status = 'paused'; await monitor.tick();
+  assert.equal(sent.length, 1, 'pause demandée par FabCore : pas d’alerte');
+  assert.match(alertMessage(sent[0]!, 'en').title, /CC2: intervention required/);
+});

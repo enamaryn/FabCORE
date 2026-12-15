@@ -7,7 +7,7 @@ const at = new Date('2026-12-14T20:05:00Z');
 const templates: MessageTemplate[] = [
   { kind: 'invite', username: 'julie', link: 'https://fab.example/app#invite=abc' },
   { kind: 'reset', username: 'julie', link: 'https://fab.example/app#reset=abc' },
-  ...(['job-finished', 'job-error', 'machine-offline', 'machine-online'] as const).map(kind => ({ kind: 'alert' as const, alert: { ...alert, kind }, link: 'https://fab.example/app#machine/m1' })),
+  ...(['job-finished', 'job-error', 'machine-offline', 'machine-online', 'temperature-abnormal', 'intervention-required'] as const).map(kind => ({ kind: 'alert' as const, alert: { ...alert, kind, ...(kind === 'temperature-abnormal' ? { heater: { id: 'bed', current: 40, target: 60 } } : {}) }, link: 'https://fab.example/app#machine/m1' })),
   { kind: 'ntfy-failing', link: 'https://fab.example/app#notifications' },
   { kind: 'test' }, { kind: 'push-test' },
   ...(['totp-removed', 'totp-disabled', 'account-disabled', 'account-enabled', 'password-changed'] as const).map(event => ({ kind: 'security' as const, event, username: 'julie', at })),

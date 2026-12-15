@@ -71,7 +71,7 @@ test('alertes (MVP-08.1) : fin de fabrication envoyée par SMTP sans navigateur 
   const mine = await call('/api/alerts/preferences', { kinds: ['job-error'], muted: [] }, admin);
   assert.equal(mine.status, 200);
   assert.deepEqual([mine.body.alerts.length, mine.body.unread, mine.body.preferences], [0, 0, { kinds: ['job-error'], muted: [] }]);
-  assert.deepEqual((await call('/api/alerts/routing', undefined, admin)).body.smtp.kinds.length, 4, 'par défaut : tout envoyer');
+  assert.deepEqual((await call('/api/alerts/routing', undefined, admin)).body.smtp.kinds.length, 6, 'par défaut : tout envoyer');
   const routing = await call('/api/alerts/routing', { ntfy: { kinds: ['job-finished'], muted: [] }, smtp: { kinds: ['job-error'], muted: [machine] } }, admin);
   assert.equal(routing.status, 200);
   status = 'printing';

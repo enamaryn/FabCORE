@@ -19,7 +19,7 @@ export type NotificationView = {
   /** MVP-08.5 : surveillance de ntfy. */
   status?: { ntfy: { state: 'off' | 'unknown' | 'ok' | 'failing'; checkedAt: string | null; lastSuccess: string | null; lastFailure: string | null; issue: 'unreachable' | 'unhealthy' | 'rejected' | null } };
 };
-export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online';
+export type AlertKind = 'job-finished' | 'job-error' | 'machine-offline' | 'machine-online' | 'temperature-abnormal' | 'intervention-required';
 export interface AlertEntry { id: string; at: string; kind: AlertKind; machineId: string; name: string; file: string | null; issue: string | null; delivery: 'sent' | 'failed' | 'unrouted' | 'muted'; channels: Array<'ntfy' | 'smtp' | 'push'>; read: boolean }
 export interface PushDevice { id: string; service: string; createdAt: string }
 export interface PushStatus { publicKey: string; devices: PushDevice[] }

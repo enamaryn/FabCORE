@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AlertFilter, AlertKind } from '../../api.ts';
 
-export const alertKinds: AlertKind[] = ['job-finished', 'job-error', 'machine-offline', 'machine-online'];
+export const alertKinds: AlertKind[] = ['job-finished', 'job-error', 'machine-offline', 'machine-online', 'temperature-abnormal', 'intervention-required'];
 
 /**
  * MVP-08.3 : choix des types d'alertes et des machines, partagé par les préférences d'un compte (écran Alertes) et

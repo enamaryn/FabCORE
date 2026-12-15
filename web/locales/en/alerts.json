@@ -1,6 +1,6 @@
 {
   "title": "Alerts",
-  "description": "Automatic alerts for the machines you can see: job finished, error, disconnection and back online. Delivery by ntfy or email is set in Notifications.",
+  "description": "Automatic alerts for the machines you can see: job finished, error, disconnection and back online, abnormal temperature, intervention required. Delivery by ntfy or email is set in Notifications.",
   "markRead": "Mark all as read",
   "markFailed": "Could not mark alerts as read. Try again.",
   "loading": "Loading alerts…",
@@ -12,7 +12,9 @@
     "job-finished": "{name}: job finished",
     "job-error": "{name}: error",
     "machine-offline": "{name}: offline",
-    "machine-online": "{name}: back online"
+    "machine-online": "{name}: back online",
+    "temperature-abnormal": "{name}: abnormal temperature",
+    "intervention-required": "{name}: intervention required"
   },
   "delivery": {
     "sent": "sent by {channels}",
@@ -34,7 +36,9 @@
       "job-finished": "Job finished",
       "job-error": "Error",
       "machine-offline": "Offline",
-      "machine-online": "Back online"
+      "machine-online": "Back online",
+      "temperature-abnormal": "Abnormal temperature",
+      "intervention-required": "Intervention required"
     },
     "save": "Save my choices",
     "saved": "Choices saved.",
