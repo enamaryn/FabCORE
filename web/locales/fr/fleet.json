@@ -44,5 +44,20 @@
   "staleFilament": "Dernières données, hors ligne",
   "manualSpool": "Saisie manuelle · informatif",
   "equipmentUnknown": "Équipement non communiqué",
-  "moduleCount": "{count, plural, one {# {system}} other {# {system}}}"
+  "moduleCount": "{count, plural, one {# {system}} other {# {system}}}",
+  "elapsed": "Écoulé {time}",
+  "elapsedApprox": "Écoulé au moins {time}",
+  "remaining": "reste ≈ {time}",
+  "remainingHelp": "Estimation d’après la progression et le temps écoulé, pas une durée donnée par la machine.",
+  "view": "Affichage",
+  "cards": "Cartes",
+  "list": "Liste",
+  "columns": {
+    "machine": "Machine",
+    "status": "État",
+    "job": "Fabrication",
+    "progress": "Progression",
+    "times": "Temps",
+    "temperatures": "Températures"
+  }
 }

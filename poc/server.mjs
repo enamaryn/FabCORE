@@ -1443,6 +1443,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
           : connectorCatalog[machine.kind ?? 'klipper'],
         ...(machine.transport ? { transport: machine.transport } : {}),
         ...(machine.kind === 'longer-ray5' ? { httpPort: machine.httpPort, wsPort: machine.wsPort } : {}),
+        // MVP-06.1 : début de la fabrication en cours tel que FabCore l'a observé (historique), pour la durée écoulée.
+        ...(['printing', 'paused'].includes(telemetry.status) && history.current(machine.id) ? { job: history.current(machine.id) } : {}),
         manualSpool: supportsManualSpool(machine.kind ?? 'klipper') ? manualSpool(machine.manualSpool) : null,
         ...((machine.kind ?? 'klipper') === 'klipper' && storedTramming(machine.bedLevel) ? { bedLevel: storedTramming(machine.bedLevel) } : {})
       };

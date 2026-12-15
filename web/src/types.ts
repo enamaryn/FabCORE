@@ -43,6 +43,8 @@ export type MachineData = Static<typeof FleetMachine> & {
   bed?: number | null;
   progress?: number | null;
   progressKnown?: boolean;
+  /** MVP-06.1 : début de la fabrication en cours observé par FabCore ; `approximate` si elle tournait déjà à la première lecture. */
+  job?: { startedAt: string; approximate: boolean };
   file?: string | null;
   filePath?: string | null;
   filePosition?: number | null;

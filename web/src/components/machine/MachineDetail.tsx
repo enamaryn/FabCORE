@@ -1,3 +1,4 @@
+import { JobTimes } from '../JobTimes.tsx';
 import { KlipperConfigPanel } from '../config/KlipperConfigPanel.tsx';
 import { canPilot } from '../../roles.ts';
 import { TrammingPanel, flatnessLevel } from '../tramming/TrammingPanel.tsx';
@@ -101,7 +102,7 @@ function Cockpit({ machine, api, actor, role, samples, stale }: Props & { machin
     <div className="react-cockpit">
       <div className="cockpit-row"><section className="panel stack cockpit-job" data-machine-block="fabrication">
       <div className="cockpit-job-main"><h2>{t('fabrication')}</h2><p className="react-job-file">{machine.file || t('noFile')}</p>
-        {capabilities.printJob !== false && (progress === null ? <small>{t('progressUnknown')}</small> : <div className="cockpit-progress"><progress value={progress} max={100} aria-label={t('progress')} /><strong>{new Intl.NumberFormat(i18n.resolvedLanguage).format(progress)} %</strong></div>)}</div>
+        {capabilities.printJob !== false && (progress === null ? <small>{t('progressUnknown')}</small> : <div className="cockpit-progress"><progress value={progress} max={100} aria-label={t('progress')} /><strong>{new Intl.NumberFormat(i18n.resolvedLanguage).format(progress)} %</strong></div>)}<JobTimes machine={machine} /></div>
       {klipperStopped && <div className="notice stack klipper-stopped" role="status"><strong>{t('klipperStoppedTitle')}</strong><span>{t('klipperStoppedText')}</span>{role === 'admin' && <div><button type="button" className="primary" disabled={busy || emergencyBusy || stale} onClick={() => setConfirm('firmwareRestart')}>{t('actions.firmwareRestart')}</button></div>}</div>}
       <div className="cockpit-job-actions">{canPilot(role) && ['pause', 'resume', 'stop', 'start'].filter(action => commandAllowed(action, machine) && canPilot(role, action === 'start' ? 'start' : 'job')).map(action => <button type="button" key={action} className={action === 'stop' ? 'danger' : 'primary'} disabled={busy || emergencyBusy || stale} onClick={() => { if (['start', 'stop'].includes(action)) setConfirm(action); else void runCommand(action); }}>{t('actions.' + action)}</button>)}{role === 'admin' && capabilities.files && ['ready', 'done'].includes(machine.status) && <a className="button" href={'#machine/' + machine.id + '/files'}>{t('chooseFile')}</a>}</div>
       {canPilot(role, 'emergency') && <div className="stack"><button type="button" className="danger" disabled={emergencyBusy || stale || !emergencySupported} onClick={() => setConfirm('emergencyStop')}>{t('emergencyTitle')}</button><small>{t(emergencySupported ? 'emergencyLimitation' : 'emergencyUnavailable')}</small></div>}
