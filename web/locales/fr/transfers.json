@@ -1,35 +1,29 @@
 {
-  "title": "Transférer un fichier",
-  "finished": "Transferts terminés",
-  "destinations": "Une ou plusieurs machines de destination",
+  "title": "Envoyer un fichier",
+  "finished": "Envoi terminé",
+  "destination": "Machine de destination",
+  "chooseDestination": "Choisir une machine",
   "name": "Nom du fichier à destination",
-  "compatibility": "Le fichier est copié sans être retranché. Vérifiez sa compatibilité avec chaque machine et matériau. Vous pourrez choisir les fabrications à lancer après les copies.",
-  "noDestinations": "Aucune autre machine ne prend en charge le transfert de ce format.",
-  "chooseLaunch": "Lancer sur toutes les machines disponibles ou seulement votre sélection ?",
-  "launchDestinations": "Machines à démarrer",
-  "allAvailable": "Toutes les machines disponibles",
-  "confirm": "Les plateaux sont libres et les fichiers préparés pour ces machines et matériaux.",
-  "laserConfirm": "Je suis présent auprès des lasers, avec protections laser, extraction et zones dégagées. Profil machine, matériau, origine et puissance vérifiés.",
-  "externalConfirm": "Sans sélection AMS/CANVAS, je vérifie les sources de filament sur chaque machine. Sur CC2, la machine choisit la source.",
-  "noLaunch": "Aucune destination disponible pour lancer maintenant. Les copies réussies sont conservées.",
-  "availability": "Les machines occupées ou indisponibles sont exclues. Disponibilité et droits sont revérifiés avant chaque demande et par le serveur.",
-  "select": "Choisissez au moins une machine disponible.",
-  "invalidName": "Utilisez un nom ASCII sans dossier (200 caractères maximum), avec une extension prise en charge par chaque destination, en conservant le format .3mf le cas échéant.",
-  "busy": "Demandes en cours… Gardez cette fenêtre ouverte.",
-  "noRetry": "Demandes terminées. Aucun renvoi automatique après échec ou résultat inconnu. Vérifiez la machine avant toute nouvelle commande.",
+  "compatibility": "Le fichier est copié sans être retranché, vers une seule machine, sans lancer de fabrication. Vérifiez sa compatibilité avec la machine et le matériau. Vous pourrez ensuite lancer la fabrication ou non.",
+  "noDestinations": "Aucune machine ne prend en charge l’envoi de ce format.",
+  "confirm": "Le plateau est libre et le fichier est préparé pour cette machine et ce matériau.",
+  "laserConfirm": "Je suis présent auprès du laser, avec protections laser, extraction et zone dégagée. Profil machine, matériau, origine et puissance vérifiés.",
+  "externalConfirm": "Sans sélection AMS/CANVAS, je vérifie la source de filament sur la machine. Sur CC2, la machine choisit la source.",
+  "noLaunch": "La machine n’est pas disponible pour lancer maintenant. Le fichier envoyé est conservé.",
+  "availability": "Disponibilité et droits sont revérifiés avant la demande et par le serveur.",
+  "select": "Choisissez une machine disponible.",
+  "invalidName": "Utilisez un nom ASCII sans dossier (200 caractères maximum), avec une extension prise en charge par la machine, en conservant le format .3mf le cas échéant.",
+  "busy": "Demande en cours… Gardez cette fenêtre ouverte.",
+  "noRetry": "Demande terminée. Aucun renvoi automatique après un échec ou un résultat inconnu. Vérifiez la machine avant toute nouvelle commande.",
   "noStart": "Ne pas lancer",
   "close": "Fermer",
   "cancel": "Annuler",
-  "copy": "Transférer vers la sélection",
-  "startSelection": "Lancer la sélection",
-  "startAll": "Tout lancer",
+  "copy": "Envoyer",
   "copyStatus": {
-    "queued": "En attente",
-    "running": "Transfert…",
-    "success": "Transféré"
+    "running": "Envoi…",
+    "success": "Envoyé"
   },
   "launchStatus": {
-    "queued": "En attente",
     "running": "Lancement…",
     "success": "Fabrication lancée"
   },
@@ -55,7 +49,7 @@
     "command-rejected": "La machine a refusé le lancement.",
     "laser-confirm": "La présence auprès du laser doit être confirmée.",
     "filament-confirm": "La bobine externe doit être confirmée.",
-    "invalid": "Le serveur a refusé les paramètres de la demande.",
-    "not-attempted": "Non tenté : le traitement a été arrêté après une perte de droits ou de session."
-  }
+    "invalid": "Le serveur a refusé les paramètres de la demande."
+  },
+  "start": "Lancer la fabrication"
 }

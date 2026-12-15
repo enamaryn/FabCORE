@@ -3,6 +3,7 @@
   "machines": "Machines",
   "overviewDescription": "Fleet status and recent workshop activity.",
   "fleetDescription": "All machines in your fleet.",
+  "library": "File library",
   "addMachine": "Add machine",
   "viewFleet": "View fleet",
   "recentActivity": "Recent activity",

@@ -2,11 +2,12 @@ import { binaryGcode, safeFilePath } from './files.ts';
 
 /** Visualiseur : fichier de la machine (`path`, suivi éventuel du fichier en cours) ou fichier local du navigateur. */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' };
-export type Route = { kind: 'home' | 'machines' | 'history' | 'alerts' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource };
+export type Route = { kind: 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource };
 /** Le lien d’accès au contenu (#content) ne change pas d’écran. Chemins validés, jamais utilisés comme HTML. */
 export function parseRoute(hash: string): Route | null {
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };
   if (hash === '#alerts') return { kind: 'alerts' };
+  if (hash === '#library') return { kind: 'library' };
   if (['#notifications', '#diagnostics', '#audit', '#access', '#security', '#projects', '#production', '#setup'].includes(hash)) return { kind: hash.slice(1) as 'security' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'projects' | 'production' | 'setup' };
   // Retour de la connexion d’essai Pocket ID (MVP-04.3) : écran Comptes et accès.
   if (hash === '#access-oidc') return { kind: 'access' };

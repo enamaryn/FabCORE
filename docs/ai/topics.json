@@ -512,6 +512,40 @@
     ]
   },
   {
+    "id": "library",
+    "title": "Bibliothèque de fichiers et envoi vers une machine (MVP-09.2)",
+    "files": [
+      "src/application/library.ts",
+      "src/http/routes/library.ts",
+      "poc/server.mjs",
+      "web/src/components/files/LibraryPage.tsx",
+      "web/src/components/files/SendDialog.tsx",
+      "web/src/components/files/TransferDialog.tsx",
+      "web/src/library.ts",
+      "web/src/file-batch.ts"
+    ],
+    "symbols": [
+      "createLibrary",
+      "libraryName",
+      "libraryRoutes",
+      "libraryService",
+      "LibraryPage",
+      "SendDialog",
+      "libraryCandidates",
+      "canReceive"
+    ],
+    "tests": [
+      "src/application/library.test.ts",
+      "poc/library-http.test.mjs",
+      "web/test/library.test.ts",
+      "web/test/transfers.test.mjs"
+    ],
+    "docs": [
+      "docs/MVP.md",
+      "docs/PRODUCT.md"
+    ]
+  },
+  {
     "id": "install",
     "title": "Installation, mise à jour et données",
     "files": [

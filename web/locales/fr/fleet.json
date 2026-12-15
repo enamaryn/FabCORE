@@ -3,6 +3,7 @@
   "machines": "Machines",
   "overviewDescription": "État du parc et activité récente de votre atelier.",
   "fleetDescription": "Toutes les machines de votre parc.",
+  "library": "Bibliothèque de fichiers",
   "addMachine": "Ajouter une machine",
   "viewFleet": "Tout le parc",
   "recentActivity": "Activité récente",

@@ -1,35 +1,29 @@
 {
-  "title": "Transfer a file",
-  "finished": "Transfers finished",
-  "destinations": "One or more destination machines",
+  "title": "Send a file",
+  "finished": "Sending finished",
+  "destination": "Destination machine",
+  "chooseDestination": "Choose a machine",
   "name": "Destination file name",
-  "compatibility": "The file is copied without re-slicing. Check compatibility with every destination machine and material. You can choose which jobs to start after the copies.",
-  "noDestinations": "No other machine supports transferring this format.",
-  "chooseLaunch": "Start on all available machines or only your selection?",
-  "launchDestinations": "Machines to start",
-  "allAvailable": "All available machines",
-  "confirm": "Beds are clear and the files are prepared for these machines and materials.",
-  "laserConfirm": "I am present at the lasers with laser protection, extraction and clear work areas. Machine profile, material, origin and power are checked.",
-  "externalConfirm": "Without AMS/CANVAS mapping, I have checked the filament sources on each machine. The CC2 chooses the source.",
-  "noLaunch": "No destination is available to start now. Successful copies are kept.",
-  "availability": "Busy or unavailable machines are excluded. Availability and permissions are checked again before every request and by the server.",
-  "select": "Select at least one available machine.",
-  "invalidName": "Use an ASCII file name without folders (maximum 200 characters), with an extension supported by every destination, preserving .3mf format when applicable.",
-  "busy": "Requests in progress… Keep this dialog open.",
-  "noRetry": "Requests finished. No automatic retry after failure or unknown outcome. Check the machine before sending another command.",
+  "compatibility": "The file is copied without re-slicing, to a single machine, without starting a job. Check compatibility with the machine and material. You can then choose whether to start the job.",
+  "noDestinations": "No machine supports sending this format.",
+  "confirm": "The bed is clear and the file is prepared for this machine and material.",
+  "laserConfirm": "I am present at the laser with laser protection, extraction and a clear work area. Machine profile, material, origin and power are checked.",
+  "externalConfirm": "Without AMS/CANVAS mapping, I have checked the filament source on the machine. The CC2 chooses the source.",
+  "noLaunch": "The machine is not available to start now. The sent file is kept.",
+  "availability": "Availability and permissions are checked again before the request and by the server.",
+  "select": "Choose an available machine.",
+  "invalidName": "Use an ASCII file name without folders (maximum 200 characters), with an extension supported by the machine, preserving .3mf format when applicable.",
+  "busy": "Request in progress… Keep this dialog open.",
+  "noRetry": "Request finished. No automatic retry after failure or unknown outcome. Check the machine before sending another command.",
   "noStart": "Do not start",
   "close": "Close",
   "cancel": "Cancel",
-  "copy": "Transfer to selection",
-  "startSelection": "Start selection",
-  "startAll": "Start all",
+  "copy": "Send",
   "copyStatus": {
-    "queued": "Queued",
-    "running": "Transferring…",
-    "success": "Transferred"
+    "running": "Sending…",
+    "success": "Sent"
   },
   "launchStatus": {
-    "queued": "Queued",
     "running": "Starting…",
     "success": "Job started"
   },
@@ -55,7 +49,7 @@
     "command-rejected": "The machine rejected the start request.",
     "laser-confirm": "Laser operator presence confirmation is required.",
     "filament-confirm": "External filament confirmation is required.",
-    "invalid": "The server rejected the request parameters.",
-    "not-attempted": "Not attempted: the batch stopped after permission or session loss."
-  }
+    "invalid": "The server rejected the request parameters."
+  },
+  "start": "Start the job"
 }

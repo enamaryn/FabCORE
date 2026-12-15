@@ -50,6 +50,7 @@ import { createFleetWatcher, observeFleet } from '../src/application/fleet-event
 import { createAlertMonitor } from '../src/application/alerts.ts';
 import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
 import { createHistory } from '../src/application/history.ts';
+import { createLibrary } from '../src/application/library.ts';
 import { createWebPush, pushSubscription } from '../src/application/web-push.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
@@ -1261,6 +1262,86 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       history.command(machine, 'print', entry.actor, /(?:^| )path=(.+?)(?= [a-z]+=|$)/.exec(detail)?.[1] ?? null);
     }
   };
+  // Bibliothèque de fichiers (MVP-09.2) : dépôt dans FabCore, envoi vers UNE machine, jamais de lancement.
+  const library = createLibrary({ directory, fileLimit });
+  const libraryWriter = (viewer) => {
+    const entry = sessions.get(viewer.session), role = roleOf(entry);
+    return role === 'admin' || (role === 'operator' && commandsOf(store.state, viewer.username).includes('files'));
+  };
+  const libraryList = (viewer) => ({ files: library.list(), limits: library.limits(), canUpload: libraryWriter(viewer) });
+  const libraryService = {
+    list: viewer => libraryList(viewer),
+    remove(viewer, id) {
+      const file = library.get(id);
+      if (!libraryWriter(viewer) || (roleOf(sessions.get(viewer.session)) !== 'admin' && file.uploadedBy !== viewer.username)) throw new HttpError(403, 'forbidden');
+      try { library.remove(id); } catch (failure) { if (failure instanceof HttpError) throw failure; throw new HttpError(503, 'storage-unavailable'); }
+      diagnostics.record('files', 'library-removed');
+      return libraryList(viewer);
+    },
+    async send(viewer, id, body, signal) {
+      const entry = sessions.get(viewer.session);
+      const { file, stream } = library.open(id);
+      // Opérateur : destination parmi ses machines avec le type « fichiers » (sinon traitée comme absente).
+      const machine = store.state.machines.find(item => item.id === body.machine && operates(entry, item, 'files'));
+      const definition = machine && connectorDefinition(machine.kind ?? 'klipper');
+      if (!machine || !definition?.files) throw new HttpError(404, 'missing');
+      const valid = fileValidator(machine.kind, definition);
+      const name = body.name;
+      if ((definition.fileFamily ?? 'fdm') !== file.family || !valid(name) || name.includes('/') ||
+        /\.(bgcode|bgc)$/i.test(file.name) !== /\.(bgcode|bgc)$/i.test(name) || /\.3mf$/i.test(file.name) !== /\.3mf$/i.test(name)) throw new HttpError(400, 'invalid');
+      if (file.size > (machine.kind === 'longer-ray5' ? 16 * 1024 * 1024 : fileLimit)) throw new HttpError(413, 'file-too-large');
+      if (pendingEmergencies.has(machine.id) || pendingUploads.has(machine.id) || pendingCommands.has(machine.id)) throw new HttpError(409, 'upload-busy');
+      pendingUploads.add(machine.id);
+      const input = stream();
+      try {
+        const files = (await connectors.get(machine.kind ?? 'klipper')).files;
+        if ((await files.list(machine)).some(item => item.path === name)) throw new HttpError(409, 'file-exists');
+        signal.throwIfAborted();
+        const stored = await files.upload(machine, name, input, file.size);
+        if (!stored) throw new HttpError(502, 'upload-rejected');
+        diagnostics.record('files', 'library-sent', machine.id);
+        history.command(machine, 'send', viewer.username, stored);
+        return { path: stored, destination: machine.id };
+      } catch (failure) {
+        if (failure instanceof HttpError) throw failure;
+        const known = ['file-too-large', 'files-unavailable', 'file-exists', 'file-quota', 'project-format', 'project-multiple-plates', 'project-no-gcode', 'upload-unknown'];
+        throw new HttpError(failure?.message === 'file-exists' ? 409 : failure?.message === 'file-too-large' ? 413 : 502, known.includes(failure?.message) ? failure.message : 'upload-failed');
+      } finally {
+        input.destroy();
+        pendingUploads.delete(machine.id);
+      }
+    },
+    async upload(req, res) {
+      const viewer = sessions.get(session(req));
+      if (!viewer || !libraryWriter({ session: session(req), username: viewer.username })) return error(res, 403, 'forbidden');
+      if (req.headers.origin !== publicUrl.origin) return error(res, 403, 'origin');
+      const params = new URL(req.url, 'http://fabcore.invalid').searchParams;
+      const name = params.get('name'), family = params.get('family');
+      req[auditBody] = { name: name ?? '' };
+      if (req.headers['content-type'] !== 'application/octet-stream' || (family !== null && family !== 'fdm' && family !== 'laser')) return error(res, 415, 'invalid');
+      try {
+        const file = await library.add({ name, size: Number(req.headers['content-length']), ...(family ? { family } : {}), uploadedBy: viewer.username }, req);
+        diagnostics.record('files', 'library-added');
+        return answer(res, 201, file);
+      } catch (failure) {
+        if (!res.headersSent) { req.resume(); return error(res, failure?.statusCode ?? 502, failure instanceof HttpError || failure?.statusCode ? failure.message : 'upload-failed'); }
+        return res.destroy();
+      }
+    },
+    async download(req, res) {
+      if (!session(req) || roleOf(sessions.get(session(req))) === null) return error(res, 401, 'sign-in');
+      const id = req.url.match(/^\/api\/library\/([a-f0-9-]{36})$/)?.[1];
+      let opened;
+      try { opened = library.open(id ?? ''); } catch { return error(res, 404, 'missing'); }
+      const { file, stream } = opened;
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': String(file.size), 'Cache-Control': 'no-store',
+        'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(file.name).replace(/['()*]/g, char => '%' + char.charCodeAt(0).toString(16).toUpperCase()) });
+      const input = stream();
+      res.once('close', () => input.destroy());
+      input.on('error', () => res.destroy());
+      input.pipe(res);
+    },
+  };
   // Même visibilité que les alertes : l'administrateur voit aussi les machines supprimées.
   const historyScope = (viewer) => {
     const entry = sessions.get(viewer.session);
@@ -1466,6 +1547,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     audit: { read: query => audit.read(query) },
     history: { read: (viewer, query) => history.read({ ...query, scope: historyScope(viewer) }) },
+    library: libraryService,
     alerts: {
       list: viewer => alertsFor(viewer),
       markRead: (viewer, upTo) => { alertFeed.markRead(viewer.username, upTo); return alertsFor(viewer); },

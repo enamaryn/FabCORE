@@ -196,10 +196,10 @@ Développement terminé, recette sur site à faire (R9.3 à R9.10). MVP-08.1 env
 
 ## MVP-09 · Historique et fichiers
 
-En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) : ouvert, recette R12.10 à faire.
+En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) : ouvert, recette R12.10 à faire. MVP-09.2 (bibliothèque, envoi vers une machine) : ouvert, recette R12.11 à faire.
 
 - [ ] MVP-09.1 Historique persistant des fabrications et événements, filtrable. **Ouvert** : écran Historique (fabrications avec issue et durée, changements d’état, alertes, commandes envoyées avec leur auteur), filtres machine, période, issue ou type et recherche, droits du compte appliqués côté serveur, stockage `history/` avec reprise après redémarrage. Recette R12.10 à faire.
-- [ ] MVP-09.2 Bibliothèque de fichiers FabCore et transfert vers plusieurs machines.
+- [ ] MVP-09.2 Bibliothèque de fichiers FabCore et envoi vers une machine. **Ouvert** : écran **Bibliothèque** (dépôt, téléchargement, retrait, envoi vers une seule machine sans lancement, puis lancement facultatif confirmé), stockage `library/` du dossier de données (512 Mio par fichier, 10 Gio au total), type de machine par fichier, droits vérifiés côté serveur, envoi tracé dans l’historique. L’envoi vers plusieurs machines est retiré de Community (décision du 15 décembre 2026) : la copie entre machines ne propose plus qu’une destination. Recette R12.11 à faire.
 - [ ] MVP-09.3 Visualiseur : fichiers de la carte SD et des autres connecteurs lorsque leur contenu est lisible.
 - [ ] MVP-09.4 Inventaire natif des fichiers pour chaque connecteur compatible : interne/cache/SD/USB, dossiers et fichiers préinstallés, indépendamment de l’émetteur. Séparer cet inventaire des copies FabCore et afficher une indisponibilité explicite si la lecture native manque. Première étude à poursuivre : CC2, dont GET_FILE_LIST/1044 reste commenté dans elegoo-link.
 - [ ] MVP-09.5 Appliquer le même contrat aux futures familles résine, CNC et laser, avec formats et commandes propres ; ne pas déduire la visualisation ou le lancement d’un fichier natif du seul support G-code. Recherche, tri et pagination communs ; source du stockage et limites de chargement visibles.

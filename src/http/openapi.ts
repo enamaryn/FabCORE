@@ -11,6 +11,7 @@ export async function openApiDocument(): Promise<unknown> {
     diagnostics: { view: unused, fleet: unused },
     audit: { read: unused },
     history: { read: unused },
+    library: { list: unused, remove: unused, send: unused, upload: unused, download: unused },
     alerts: { list: unused, markRead: unused, setPreferences: unused, routing: unused, setRouting: unused, push: { status: unused, subscribe: unused, unsubscribe: unused, test: unused } },
     health: { storage: unused, uptimeSeconds: unused },
     fleet: { list: unused },

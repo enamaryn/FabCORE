@@ -104,7 +104,10 @@
       "production-work-execution": "Début d’exécution",
       "production-work-execution-finish": "Fin d’exécution",
       "production-work-replan-preview": "Aperçu de replanification",
-      "production-replan-apply": "Replanification appliquée"
+      "production-replan-apply": "Replanification appliquée",
+      "library": "Dépôt dans la bibliothèque",
+      "library-delete": "Retrait d’un fichier de la bibliothèque",
+      "library-send": "Envoi depuis la bibliothèque vers une machine"
     }
   },
   "access": {

@@ -104,7 +104,10 @@
       "production-work-execution": "Execution started",
       "production-work-execution-finish": "Execution finished",
       "production-work-replan-preview": "Replanning preview",
-      "production-replan-apply": "Replanning applied"
+      "production-replan-apply": "Replanning applied",
+      "library": "Library upload",
+      "library-delete": "Library file removed",
+      "library-send": "Library file sent to a machine"
     }
   },
   "access": {
