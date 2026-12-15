@@ -486,6 +486,32 @@
     ]
   },
   {
+    "id": "history",
+    "title": "Historique des fabrications et événements (MVP-09.1)",
+    "files": [
+      "src/application/history.ts",
+      "src/application/alerts.ts",
+      "src/http/routes/history.ts",
+      "poc/server.mjs",
+      "web/src/components/HistoryPage.tsx",
+      "web/src/history.ts"
+    ],
+    "symbols": [
+      "createHistory",
+      "historyRoutes",
+      "HistoryPage",
+      "historyFilter"
+    ],
+    "tests": [
+      "src/application/history.test.ts",
+      "poc/history-http.test.mjs",
+      "web/test/history.test.ts"
+    ],
+    "docs": [
+      "docs/MVP.md"
+    ]
+  },
+  {
     "id": "install",
     "title": "Installation, mise à jour et données",
     "files": [

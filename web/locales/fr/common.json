@@ -22,7 +22,7 @@
   "nav": {
     "home": "Vue d’ensemble",
     "machines": "Machines",
-    "history": "Activité récente",
+    "history": "Historique",
     "alerts": "Alertes",
     "diagnostics": "Diagnostics",
     "audit": "Journal d’audit",

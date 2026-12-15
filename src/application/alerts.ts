@@ -34,6 +34,11 @@ export type AlertMonitorOptions = {
   heaterReads?: number;
   /** Pause demandée récemment par FabCore : la pause qui suit n'est pas une intervention requise. */
   pausedByFabCore?: (machineId: string) => boolean;
+  /**
+   * Chaque relevé interprété (MVP-09.1, historique) : état précédent (`undefined` au premier relevé) et nouvel état.
+   * Un état non reconnu garde l'état précédent.
+   */
+  observe?: (machine: MachineRecord, previous: string | undefined, status: string, raw: Record<string, unknown>) => void;
   /** Relevés hors ligne consécutifs avant l'alerte de déconnexion (évite une alerte à chaque micro-coupure). */
   offlineReads?: number;
   now?: () => Date;
@@ -58,7 +63,7 @@ export function alertMessage(alert: Alert, language: MessageLanguage = 'fr'): { 
  * - en ligne → `offline` pendant `offlineReads` relevés : hors ligne ; puis retour en ligne, seulement après cette alerte.
  * Le premier relevé d'une machine (démarrage, ajout) sert de référence et n'alerte jamais.
  */
-export function createAlertMonitor({ machines, read, deliver, record = () => {}, intervalMs = 15_000, offlineReads = 3, heaters, heaterEvery = 4, heaterReads = 3, pausedByFabCore = () => false, now = () => new Date() }: AlertMonitorOptions) {
+export function createAlertMonitor({ machines, read, deliver, record = () => {}, intervalMs = 15_000, offlineReads = 3, heaters, heaterEvery = 4, heaterReads = 3, pausedByFabCore = () => false, observe, now = () => new Date() }: AlertMonitorOptions) {
   const seen = new Map<string, Seen>();
   const heat = new Map<string, Map<string, HeaterWatch>>();
   let ticks = 0;
@@ -125,6 +130,7 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
         const previous = seen.get(machine.id);
         const result = transition(previous, raw), next = result.next;
         seen.set(machine.id, next);
+        if (observe) { try { observe(machine, previous?.status, next.status, raw); } catch { /* l'historique ne bloque jamais les alertes */ } }
         const alert = result.alert === 'intervention-required' && pausedByFabCore(machine.id) ? null : result.alert;
         const file = typeof raw.file === 'string' && raw.file ? raw.file.slice(0, 200) : null;
         const base = { machineId: machine.id, name: String(machine.name ?? machine.id), file, at: now().toISOString() };

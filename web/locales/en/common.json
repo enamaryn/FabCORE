@@ -22,7 +22,7 @@
   "nav": {
     "home": "Overview",
     "machines": "Machines",
-    "history": "Recent activity",
+    "history": "History",
     "alerts": "Alerts",
     "diagnostics": "Diagnostics",
     "audit": "Audit log",

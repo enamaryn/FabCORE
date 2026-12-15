@@ -1,0 +1,36 @@
+{
+  "title": "History",
+  "description": "Jobs and events recorded by FabCore every 15 seconds, even with no browser open. Visible machines depend on your rights.",
+  "view": "View",
+  "views": { "job": "Jobs", "event": "Events" },
+  "machine": "Machine",
+  "allMachines": "All machines",
+  "period": "Period",
+  "periods": { "day": "Last 24 hours", "week": "Last 7 days", "month": "Last 30 days", "all": "All history" },
+  "outcome": "Outcome",
+  "allOutcomes": "All outcomes",
+  "outcomes": { "running": "Running", "finished": "Finished", "failed": "Failed", "cancelled": "Stopped", "interrupted": "Interrupted" },
+  "kind": "Type",
+  "allKinds": "All types",
+  "kinds": { "status": "Status change", "alert": "Alert", "command": "Command" },
+  "search": "File, machine or account",
+  "apply": "Filter",
+  "refresh": "Refresh",
+  "loading": "Loading…",
+  "unavailable": "History unavailable. Try again shortly.",
+  "empty": "No entry for these filters.",
+  "more": "Show older entries",
+  "noFile": "File not reported",
+  "approximate": "(already running)",
+  "duration": "{hours, plural, =0 {} other {# h }}{minutes} min",
+  "progress": "Progress {value}%",
+  "event": {
+    "status": "{from} → {status}",
+    "command": "{command} · by {actor}"
+  },
+  "command": { "pause": "Pause", "resume": "Resume", "stop": "Stop", "start": "Start", "print": "File start", "emergencyStop": "Emergency stop" },
+  "storage": {
+    "memory": "History kept in memory only: it will be lost on restart.",
+    "unavailable": "Last history write failed: check free disk space in the data folder."
+  }
+}

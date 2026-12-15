@@ -49,6 +49,7 @@ import { createVersionService } from '../src/application/version.ts';
 import { createFleetWatcher, observeFleet } from '../src/application/fleet-events.ts';
 import { createAlertMonitor } from '../src/application/alerts.ts';
 import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
+import { createHistory } from '../src/application/history.ts';
 import { createWebPush, pushSubscription } from '../src/application/web-push.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
@@ -946,6 +947,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         await persist({ ...store.state, machines, ...withoutMachine(store.state, existing.id) });
         snapshot.forget(existing.id);
         machineLogs.forget(existing.id);
+        history.forget(existing.id);
         connectors.forget(existing.kind ?? 'klipper', existing.id, true);
         for (const stream of cameraStreams.values()) {
           if (stream.machineId === existing.id) stream.controller.abort();
@@ -1245,6 +1247,27 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const fleetWatcher = createFleetWatcher({ hub: events, machines: () => store.state.machines, read: telemetryOf });
   // Centre de notifications (MVP-08.2) : historique des alertes, marque « lu » par compte, signal SSE.
   const alertFeed = createAlertFeed({ directory });
+  // Historique (MVP-09.1) : fabrications et événements relevés par la boucle d'alertes, commandes envoyées tirées du journal d'audit.
+  const history = createHistory({ directory });
+  const historyCommand = (entry) => {
+    if (!entry?.machine || entry.outcome !== 'ok') return;
+    const machine = store.state.machines.find(item => item.id === entry.machine);
+    if (!machine) return;
+    const detail = entry.detail ?? '';
+    if (entry.action === 'POST /api/machines/:id/command') {
+      const action = /(?:^| )action=([A-Za-z]+)/.exec(detail)?.[1];
+      if (action) history.command(machine, action, entry.actor);
+    } else if (entry.action === 'POST /api/machines/:id/print') {
+      history.command(machine, 'print', entry.actor, /(?:^| )path=(.+?)(?= [a-z]+=|$)/.exec(detail)?.[1] ?? null);
+    }
+  };
+  // Même visibilité que les alertes : l'administrateur voit aussi les machines supprimées.
+  const historyScope = (viewer) => {
+    const entry = sessions.get(viewer.session);
+    if (roleOf(entry) === 'admin') return null;
+    if (roleOf(entry) === null) return new Set();
+    return new Set(store.state.machines.filter(machine => canSee(actorOf(entry), store.state, machine.id)).map(machine => machine.id));
+  };
   // Alertes automatiques (MVP-08.1) : boucle permanente, navigateur fermé compris ; canaux ntfy/SMTP configurés.
   // Une alerte n'est montrée qu'aux comptes qui voient sa machine ; une machine supprimée reste visible des administrateurs.
   const alertsFor = (viewer) => {
@@ -1288,6 +1311,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       return Array.isArray(controls?.heaters) ? controls.heaters.map(({ id, current, target }) => ({ id: String(id), current, target })) : null;
     },
     pausedByFabCore: id => Date.now() - (fabcorePauses.get(id) ?? 0) < 2 * 60_000,
+    observe: (machine, previous, status, raw) => history.observe(machine, previous, status, raw),
     async deliver(alert) {
       const short = renderMessage({ kind: 'alert', alert }, messageLang());
       const long = renderMessage({ kind: 'alert', alert, link: new URL('/app#machine/' + alert.machineId, publicUrl).href }, messageLang(), { email: true });
@@ -1316,6 +1340,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     },
     record: (code, alert, delivery) => {
       diagnostics.record('alerts', code, alert.machineId, { kind: alert.kind });
+      history.alert(alert);
       const channels = delivery ? ['ntfy', 'smtp', 'push'].filter(channel => delivery[channel]) : [];
       alertFeed.record(alert, code === 'alert-sent' ? 'sent' : code === 'alert-failed' ? 'failed' : code === 'alert-muted' ? 'muted' : 'unrouted', channels);
       events.publish('alert.created', { machineId: alert.machineId });
@@ -1432,7 +1457,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       return oidcView(viewer);
     },
   };
-  const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback, audit: entry => audit.record(entry) }, migratedRoutes({
+  const http = createHttpApp({ allowedHost, origin: publicUrl.origin, limit: withinLimit, viewer: viewerOf, onFailure: () => diagnostics.record('server', 'request-failed'), fallback: handleFallback, audit: entry => historyCommand(audit.record(entry)) }, migratedRoutes({
     accounts,
     projects: { ...projectService, scopeOf: viewer => { const entry = sessions.get(viewer.session); return roleOf(entry) === null ? new Set() : machineScope(actorOf(entry), store.state); } },
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
@@ -1440,6 +1465,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       commands: username => commandsOf(store.state, username) },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     audit: { read: query => audit.read(query) },
+    history: { read: (viewer, query) => history.read({ ...query, scope: historyScope(viewer) }) },
     alerts: {
       list: viewer => alertsFor(viewer),
       markRead: (viewer, upTo) => { alertFeed.markRead(viewer.username, upTo); return alertsFor(viewer); },

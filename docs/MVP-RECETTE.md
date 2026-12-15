@@ -391,6 +391,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Contrôler l’aperçu puis le direct MJPEG si disponible. Noter les modèles WebRTC séparément.
   - Sur une impression de test lancée par l’opérateur et sous sa surveillance, confirmer pause, reprise et annulation. Noter les codes natifs et les délais. En cas de doute, contrôler la machine avant toute autre commande.
 
+- [ ] **R12.10 · Historique des fabrications et événements**
+  - Action : après R12.2, ouvrir **Historique**. Vue **Fabrications** : filtrer par machine, période et issue. Vue **Événements** : filtrer sur **Commande** et sur **Alerte**. Redémarrer le service FabCore pendant une impression d’essai, puis rouvrir **Historique** une fois la fabrication finie. Se connecter avec un compte opérateur limité à une machine.
+  - Attendu : chaque fabrication observée apparaît avec machine, fichier, début, fin, durée et issue (terminée, en erreur, arrêtée, interrompue). La pause, la reprise et l’arrêt envoyés depuis FabCore apparaissent avec le compte qui les a demandés. Après le redémarrage, la fabrication reste suivie jusqu’à sa fin. L’opérateur ne voit que sa machine. Aucune commande n’est envoyée par l’écran Historique.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
