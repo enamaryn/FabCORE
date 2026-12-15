@@ -399,6 +399,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : ouvrir **Bibliothèque**, déposer un petit G-code d’essai adapté à une machine disponible, le télécharger et comparer sa taille. **Envoyer vers une machine** : choisir une seule machine, garder ou modifier le nom, envoyer. Choisir **Ne pas lancer**, vérifier le fichier dans **Fichiers** de la machine, puis le renvoyer sous le même nom. Avec un compte opérateur, vérifier la liste des machines proposées et le retrait d’un fichier déposé par l’administrateur. Sur une copie entre machines (**Transférer**), vérifier qu’une seule destination est proposée.
   - Attendu : téléchargement identique à l’original ; envoi vers une seule machine, aucune fabrication lancée ; second envoi refusé « Un fichier porte déjà ce nom » ; l’opérateur ne voit que ses machines et ne peut pas retirer le fichier de l’administrateur ; l’envoi apparaît dans **Historique → Événements** avec son auteur.
 
+- [ ] **R12.12 · Visualiseur : G-code binaire et bibliothèque**
+  - Action : sur une Prusa (PrusaLink), ouvrir **Fichiers** et cliquer **Visualiser** sur un `.bgcode` tranché par PrusaSlicer. Faire de même avec un `.bgcode` déposé dans **Bibliothèque**, puis avec un G-code texte de la bibliothèque. Sur un ordinateur, ouvrir **Visualiser un fichier local** et choisir un `.bgcode`.
+  - Attendu : couches et trajectoires identiques à l’aperçu de PrusaSlicer ; aucun fichier modifié ni lancé ; le bouton de retour ramène à la bibliothèque ; un `.bgcode` abîmé affiche « G-code binaire illisible » sans bloquer la page.
+
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.

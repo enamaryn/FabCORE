@@ -815,11 +815,12 @@
   },
   {
     "id": "viewer",
-    "title": "Visualiseur G-code React (MIG-06.2.2)",
+    "title": "Visualiseur G-code React (MIG-06.2.2, binaire et bibliothèque MVP-09.3)",
     "files": [
       "web/src/components/viewer/ViewerPage.tsx",
       "web/src/viewer/render.ts",
       "web/src/viewer/load.ts",
+      "web/src/viewer/bgcode.ts",
       "web/src/route.ts",
       "poc/gcode.mjs",
       "poc/gcode.d.mts"
@@ -827,11 +828,13 @@
     "symbols": [
       "ViewerPage",
       "loadGcode",
+      "createBgcodeReader",
       "createGcodeParser",
       "parseRoute"
     ],
     "tests": [
       "web/test/viewer.test.ts",
+      "web/test/bgcode.test.ts",
       "poc/gcode.test.mjs"
     ],
     "docs": [

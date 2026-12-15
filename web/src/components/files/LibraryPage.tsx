@@ -56,6 +56,7 @@ export function LibraryPage({ api, machines, role, username }: Props) {
             <small>{size(entry.size)} · {date(entry.uploadedAt)} · {t('by', { name: entry.uploadedBy })}</small>
             <div className="row wrap">
               {data.canUpload && <button type="button" className="primary" disabled={!candidates.length} title={candidates.length ? undefined : t('noMachine')} onClick={() => { setMessage(null); setSending(entry); }}>{t('send')}</button>}
+              {!/\.3mf$/i.test(entry.name) && <a className="button ghost" href={'#library/' + entry.id + '/view'}>{t('view')}</a>}
               <a className="button ghost" href={'/api/library/' + encodeURIComponent(entry.id)} download={entry.name}>{t('download')}</a>
               {own && <button type="button" className="ghost" disabled={remove.isPending} onClick={() => { if (window.confirm(t('confirmRemove', { name: entry.name }))) remove.mutate(entry.id); }}>{t('remove')}</button>}
             </div>

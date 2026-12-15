@@ -84,7 +84,7 @@ export function App() {
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : ['notifications', 'diagnostics', 'audit', 'access', 'security', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'projects' | 'production'} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : page.kind === 'library-viewer' ? 'library' : ['notifications', 'diagnostics', 'audit', 'access', 'security', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'projects' | 'production'} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
     {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'alerts' ? <AlertsPage api={api} data={alerts.data} failed={alerts.isError} queryKey={alertKey} fleetKey={['fleet', session.data.username, session.data.role]} />: page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
@@ -157,10 +157,21 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
   }
   if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;
   if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <FleetPage machines={fleet.data} overview={false} role={role} events={events} />;
+  if (page.kind === 'library-viewer') return <LibraryViewer key={page.id + ':' + role} id={page.id} api={api} role={role} username={username} />;
   if (page.kind === 'viewer') {
     const machine = fleet.data.find(item => item.id === page.id);
     // Clé : changer de fichier ou de session démonte le visualiseur et libère lecture, animation et écouteurs.
     return <>{fleet.isError && <p className="notice" role="status">{t('refreshFailed')}</p>}{machine ? <ViewerPage key={page.id + ':' + role + ':' + JSON.stringify(page.source)} machine={machine} source={page.source} role={role} stale={fleet.isError} api={api} /> : <MachineDetail id={page.id} machines={fleet.data} api={api} actor={username + ':' + role} role={role} samples={[]} stale={fleet.isError} />}</>;
   }
   return <>{fleet.isError && <p className="notice" role="status">{t('refreshFailed')}</p>}{page.kind === 'machine' ? <MachineDetail key={page.id + ':' + role} id={page.id} tab={page.tab} machines={fleet.data} api={api} actor={username + ':' + role} role={role} samples={temperatures.get(page.id) ?? []} stale={fleet.isError} /> : page.kind === 'history' ? <HistoryPage api={api} machines={fleet.data} /> : page.kind === 'library' ? <LibraryPage api={api} machines={fleet.data} role={role} username={username} /> : <FleetPage machines={fleet.data} overview={page.kind === 'home'} role={role} events={events} />}</>;
+}
+
+/** Fichier de la bibliothèque dans le visualiseur (MVP-09.3) : nom et type relus dans la liste, sans machine associée. */
+function LibraryViewer({ id, api, role, username }: { id: string; api: ReturnType<typeof createApi>; role: 'admin' | 'operator' | 'observer'; username: string }) {
+  const { t } = useTranslation('library');
+  const library = useQuery({ queryKey: ['library', username, role], queryFn: ({ signal }) => api.library(signal), staleTime: 5000 });
+  const entry = library.data?.files.find(file => file.id === id);
+  if (!library.data) return <p role={library.isError ? 'alert' : 'status'} className={library.isError ? 'error' : ''}>{t(library.isError ? 'unavailable' : 'loading')}</p>;
+  if (!entry || /\.3mf$/i.test(entry.name)) return <section className="panel stack"><p className="error" role="alert">{t('errors.missing')}</p><a className="button ghost" href="#library">{t('title')}</a></section>;
+  return <ViewerPage machine={null} source={{ kind: 'library', id: entry.id, name: entry.name, family: entry.family }} role={role} stale={false} api={api} />;
 }

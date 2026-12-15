@@ -9,21 +9,24 @@ import type { createApi } from '../../api.ts';
 import type { ViewerSource } from '../../route.ts';
 import type { MachineData } from '../../types.ts';
 import { loadGcode, ViewerLoadError } from '../../viewer/load.ts';
+import { binaryGcode } from '../../files.ts';
 import { advance, draw, fit, initialCamera, orbit, zoom, type Camera, type View } from '../../viewer/render.ts';
 import { PrintFileDialog } from '../files/PrintFileDialog.tsx';
 import { MachineHeader } from '../machine/MachineHeader.tsx';
 import './viewer.css';
 
-type Props = { machine: MachineData; source: ViewerSource; role: 'admin' | 'operator' | 'observer'; stale: boolean; api: ReturnType<typeof createApi> };
+type Props = { machine: MachineData | null; source: ViewerSource; role: 'admin' | 'operator' | 'observer'; stale: boolean; api: ReturnType<typeof createApi> };
 type Load = { status: 'idle' | 'loading' | 'ready' | 'error'; result: GcodeResult | null; percent: number; error: string; name: string };
 
 /** Fichier en cours d'impression sur la machine, s'il est connu avec sa position. */
-export const liveFile = (machine: MachineData) => (machine.status === 'printing' || machine.status === 'paused') && typeof machine.filePath === 'string' && Number.isFinite(machine.filePosition) ? machine.filePath : null;
+export const liveFile = (machine: MachineData | null) => machine != null && (machine.status === 'printing' || machine.status === 'paused') && typeof machine.filePath === 'string' && Number.isFinite(machine.filePosition) ? machine.filePath : null;
 const fileName = (path: string) => path.split('/').pop() || path;
 
 export function ViewerPage({ machine, source, role, stale, api }: Props) {
   const { t, i18n } = useTranslation('viewer');
-  const laser = machine.kind === 'xtool-m2';
+  // Sans machine (bibliothèque), le type déclaré au dépôt choisit l'affichage laser.
+  const laser = machine ? machine.kind === 'xtool-m2' : source.kind === 'library' && source.family === 'laser';
+  const LOCAL_TYPES = '.gcode,.gco,.g,.gc,.nc,.bgcode,.bgc';
   const [local, setLocal] = useState<File | null>(null);
   const [load, setLoad] = useState<Load>({ status: 'idle', result: null, percent: 0, error: '', name: '' });
   const [layer, setLayer] = useState(0);
@@ -39,10 +42,10 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
 
   // Lecture : relancée à chaque fichier, annulée en quittant la page ou en changeant de fichier.
   useEffect(() => {
-    const target = source.kind === 'machine' ? { kind: 'machine' as const, machineId: machine.id, path: source.path } : local ? { kind: 'local' as const, file: local } : null;
+    const target = source.kind === 'machine' && machine ? { kind: 'machine' as const, machineId: machine.id, path: source.path } : source.kind === 'library' ? { kind: 'library' as const, id: source.id, name: source.name } : local ? { kind: 'local' as const, file: local } : null;
     if (!target) { setLoad({ status: 'idle', result: null, percent: 0, error: '', name: '' }); return; }
     const controller = new AbortController();
-    const name = target.kind === 'machine' ? fileName(target.path) : local?.name ?? '';
+    const name = target.kind === 'machine' ? fileName(target.path) : target.kind === 'library' ? target.name : local?.name ?? '';
     setLoad({ status: 'loading', result: null, percent: 0, error: '', name });
     setCursor(null); setPlaying(false); setLayer(0);
     loadGcode(target, { laser, signal: controller.signal, onProgress: (read, size) => setLoad(state => ({ ...state, percent: size ? Math.min(100, Math.floor(read / size * 100)) : 0 })) })
@@ -54,12 +57,13 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
       })
       .catch((error: unknown) => { if (!controller.signal.aborted) setLoad({ status: 'error', result: null, percent: 0, error: error instanceof ViewerLoadError ? error.code : 'read', name }); });
     return () => controller.abort();
-  }, [machine.id, source.kind, path, local, laser]);
+  }, [machine?.id, source, path, local, laser]);
 
   const result = load.result;
   // Suivi en direct : seulement pour le fichier de la machine réellement en cours, à sa position remontée.
   const printed = useMemo(() => {
-    if (!result || source.kind !== 'machine' || liveFile(machine) !== source.path) return null;
+    // La position remontée par la machine compte les octets du fichier : sans objet pour le G-code binaire décodé.
+    if (!result || !machine || source.kind !== 'machine' || binaryGcode(source.path) || liveFile(machine) !== source.path) return null;
     return printedSegments(result, machine.filePosition!);
   }, [result, source, machine]);
   useEffect(() => {
@@ -101,29 +105,29 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
 
   const current = result?.layers[layer];
   const number = (value: number) => value.toLocaleString(i18n.resolvedLanguage);
-  const status = cursor != null ? t('simulation') : printed != null && result ? t(machine.status === 'paused' ? 'livePaused' : 'live', { layer: layerOfSegment(result, Math.max(0, printed - 1)) + 1, layers: result.layers.length, progress: machine.progress ?? 0 }) : t('preview');
-  const canPrint = canPilot(role, 'start') && source.kind === 'machine' && !stale && (machine.status === 'ready' || machine.status === 'done') && load.status === 'ready';
+  const status = cursor != null ? t('simulation') : printed != null && result && machine ? t(machine.status === 'paused' ? 'livePaused' : 'live', { layer: layerOfSegment(result, Math.max(0, printed - 1)) + 1, layers: result.layers.length, progress: machine.progress ?? 0 }) : t('preview');
+  const canPrint = machine != null && canPilot(role, 'start') && source.kind === 'machine' && !stale && (machine.status === 'ready' || machine.status === 'done') && load.status === 'ready';
 
   return <div className="react-viewer">
-    <MachineHeader machine={machine} role={role} tab="files" />
+    {machine && <MachineHeader machine={machine} role={role} tab="files" />}
     <section className="panel stack viewer-head">
       <div className="row wrap between">
         <div><h2>{load.name || t('localTitle')}</h2>{path && <small className="viewer-path">{path}</small>}</div>
         <div className="row wrap">
-          <a className="button ghost" href={'#machine/' + machine.id + '/files'}>{t('back')}</a>
+          <a className="button ghost" href={machine ? '#machine/' + machine.id + '/files' : '#library'}>{t(machine ? 'back' : 'backLibrary')}</a>
           {canPrint && <button type="button" className="primary" onClick={() => setPrint(true)}>{t('print')}</button>}
         </div>
       </div>
-      {source.kind === 'local' && <label className="stack">{t('localPick')}<input type="file" accept=".gcode,.gco,.g,.gc,.nc" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) setLocal(file); }} /><small>{t('localNotice')}</small></label>}
-      {load.status === 'loading' && <><p role="status">{t(source.kind === 'local' ? 'readingLocal' : 'reading', { percent: load.percent })}</p><progress value={load.percent} max={100} aria-label={t('progress')} /></>}
-      {load.status === 'error' && <p className="error" role="alert">{t('error.' + (['files-unavailable', 'missing', 'forbidden', 'sign-in', 'network', 'project-no-gcode', 'project-multiple-plates', 'project-format'].includes(load.error) ? load.error : 'read'))}</p>}
+      {source.kind === 'local' && <label className="stack">{t('localPick')}<input type="file" accept={LOCAL_TYPES} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) setLocal(file); }} /><small>{t('localNotice')}</small></label>}
+      {load.status === 'loading' && <><p role="status">{t(source.kind === 'local' ? 'readingLocal' : source.kind === 'library' ? 'readingLibrary' : 'reading', { percent: load.percent })}</p><progress value={load.percent} max={100} aria-label={t('progress')} /></>}
+      {load.status === 'error' && <p className="error" role="alert">{t('error.' + (['files-unavailable', 'missing', 'forbidden', 'sign-in', 'network', 'project-no-gcode', 'project-multiple-plates', 'project-format', 'bgcode-invalid', 'bgcode-unsupported'].includes(load.error) ? load.error : 'read'))}</p>}
       {result && <p className="muted">{t('summary', { lines: result.lines, layers: result.layers.length, segments: result.types.length })}</p>}
       {result?.unsupported.length ? <p className="notice" role="status">{t('unsupported')} {result.unsupported.map(item => <span key={item.command}><code>{item.command}</code> × {item.count} ({t('firstLine', { line: item.line })}) </span>)}</p> : null}
     </section>
     {result && (result.layers.length && current ? <section className="panel stack viewer-body">
       <div className="viewer-tools stack">
         <div className="row wrap between"><strong role="status">{status}</strong>
-          {source.kind === 'machine' && <label className="row"><input type="checkbox" checked={follow} onChange={event => { setFollow(event.target.checked); if (event.target.checked) { setPlaying(false); setCursor(null); } }} /> {t('follow')}</label>}</div>
+          {source.kind === 'machine' && !binaryGcode(source.path) && <label className="row"><input type="checkbox" checked={follow} onChange={event => { setFollow(event.target.checked); if (event.target.checked) { setPlaying(false); setCursor(null); } }} /> {t('follow')}</label>}</div>
         <div className="row wrap">
           <button type="button" onClick={() => chooseLayer(layer - 1)} disabled={layer === 0}>{t('previousLayer')}</button>
           <label className="viewer-layer stack"><span>{t('layer', { layer: layer + 1, layers: result.layers.length, z: number(current.z) })}</span>
@@ -143,7 +147,7 @@ export function ViewerPage({ machine, source, role, stale, api }: Props) {
       <GcodeCanvas result={result} camera={camera} setCamera={setCamera} layer={layer} options={options} cursor={cursor} printed={printed} label={t('canvas')} zoomIn={t('zoomIn')} zoomOut={t('zoomOut')} fitLabel={t('fit')} />
       <div className="row wrap"><small className="viewer-legend good">{t(laser ? 'doneLaser' : 'done')}</small><small className="viewer-legend neutral">{t(laser ? 'todoLaser' : 'todo')}</small><small className="viewer-legend info">{t('travelMove')}</small><small className="viewer-legend warn">{t(laser ? 'tool' : 'nozzle')}</small><small>{t('gestures')}</small></div>
     </section> : <p className="notice">{t(laser ? 'emptyLaser' : 'empty')}</p>)}
-    {print && path && <PrintFileDialog machine={machine} path={path} role={role} stale={stale} api={api} close={() => setPrint(false)} changed={() => {}} />}
+    {print && path && machine && <PrintFileDialog machine={machine} path={path} role={role} stale={stale} api={api} close={() => setPrint(false)} changed={() => {}} />}
   </div>;
 }
 

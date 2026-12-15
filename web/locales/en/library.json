@@ -24,6 +24,7 @@
   "by": "by {name}",
   "send": "Send to a machine",
   "noMachine": "No machine is compatible with this file.",
+  "view": "View",
   "download": "Download",
   "remove": "Remove",
   "confirmRemove": "Remove “{name}” from the library? Copies already sent to machines are kept.",

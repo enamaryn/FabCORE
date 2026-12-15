@@ -1,11 +1,13 @@
 {
   "back": "Back to files",
+  "backLibrary": "Back to the library",
   "print": "Start print",
   "localTitle": "Preview a local file",
-  "localPick": "Choose a G-code file on this device",
+  "localPick": "Choose a G-code file (text or binary) on this device",
   "localNotice": "The file is read in the browser and never sent to the server or the machine.",
   "reading": "Reading the file from the machine… {percent} %",
   "readingLocal": "Reading the file… {percent} %",
+  "readingLibrary": "Reading the library file… {percent} %",
   "progress": "Reading progress",
   "summary": "{lines, number} lines · {layers, number} layers · {segments, number} segments",
   "unsupported": "Unsupported moves, skipped in the preview:",
@@ -49,6 +51,8 @@
     "project-no-gcode": "This project contains no G-code.",
     "project-multiple-plates": "This project has several plates: preview unavailable.",
     "project-format": "Unsupported project format.",
+    "bgcode-invalid": "Unreadable binary G-code: the file is incomplete or damaged.",
+    "bgcode-unsupported": "This binary G-code variant is not supported by the preview.",
     "read": "Could not read the file."
   }
 }
