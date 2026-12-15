@@ -84,8 +84,8 @@ const definitions = {
     monitor.files ??= (await import('./longer-ray5-files.mjs')).createRay5Files({ read: machine => monitor.read(machine), diagnostics });
     return monitor;
   }, {
-    profile: { manufacturer: 'Longer', protocol: 'GRBL TCP / ESP3D', authentication: 'none', discovery: 'lan', fileStart: true,
-      maturity: 'partial', validatedFirmware: [], limitations: ['Présence opérateur requise pour le lancement.'] },
+    profile: { manufacturer: 'Longer', protocol: 'GRBL TCP / ESP3D', authentication: 'none', discovery: 'lan', fileStart: false,
+      maturity: 'partial', validatedFirmware: [], limitations: ['Démarrage des fichiers uniquement sur la Ray5.'] },
     live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, fileFamily: 'laser'
   }),
   klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles }) => {

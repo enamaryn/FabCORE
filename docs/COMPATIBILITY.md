@@ -33,7 +33,7 @@ Après la migration TypeScript (MIG-02), les acquis matériels du POC restent à
 | PrusaLink (`prusalink`) | HTTP local, API v1 avec clé | **Code** | — | **Code** · G-code texte et binaire, [essais simulés](protocols/HTTP-LAN.md#prusalink--essais-simulés-du-15-décembre-2026) | **Code** · pause, reprise et annulation par identifiant | — | — |
 | [Sovol · SV08](protocols/SOVOL-LAN.md) (`moonraker-sovol`) | Moonraker | **Code** | **Code** · MJPEG | **Code** | **Code** | — | — |
 | xTool M2 (`xtool-m2`) | WS-V2 TLS LAN | **Matériel** : appairage et session (18 nov. 2026) | **Matériel** : trois vues (17-18 nov. 2026) | Aperçu G-code local ; transfert natif non implémenté | **Code** : lancer le projet préparé, pause, reprise, Stop | — | — |
-| Longer Ray5 Wi-Fi (`longer-ray5`) | GRBL TCP ou ESP3D | **Partiel** : lecture d’état observée | — | **Code** : carte SD | **Code** : Pause, reprise, Stop | **Partiel** : homing confirmé ; autres contrôles en **Code** | — |
+| Longer Ray5 Wi-Fi (`longer-ray5`) | GRBL TCP ou ESP3D | **Partiel** : lecture d’état observée | — | **Code** · carte SD, démarrage sur la machine uniquement | **Code** : Pause, reprise, Stop | **Partiel** : homing confirmé ; autres contrôles en **Code** | — |
 
 L’arrêt d’urgence logiciel n’existe que pour Klipper (`POST /printer/emergency_stop`), en **Code**. Les autres connecteurs l’affichent comme indisponible : [raisons par modèle](protocols/EMERGENCY-STOP.md).
 

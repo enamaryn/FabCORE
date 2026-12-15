@@ -20,6 +20,6 @@ export function canCopy(source: MachineData | undefined, destination: MachineDat
     transferCandidates(source, path, [destination]).length === 1;
 }
 export function canLaunch(machine: MachineData | undefined, role: string) {
-  return canPilot(role, 'start') && !!machine && machine.capabilities?.files === true && machine.capabilities?.printJob !== false && machine.transport !== 'esp3d' &&
+  return canPilot(role, 'start') && !!machine && machine.kind !== 'longer-ray5' && machine.capabilities?.files === true && machine.capabilities?.printJob !== false && machine.transport !== 'esp3d' &&
     ['ready', 'done'].includes(machine.status);
 }

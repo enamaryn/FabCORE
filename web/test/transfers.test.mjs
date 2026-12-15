@@ -33,6 +33,11 @@ test('Copy and launch gates read current roles, capabilities and states', () => 
   assert.equal(canLaunch({ ...target, status: 'done' }, 'admin'), true);
   assert.equal(canLaunch(target, 'observer'), false);
   assert.equal(canLaunch(undefined, 'admin'), false);
+  for (const transport of ['tcp', 'esp3d']) {
+    const laser = machine('laser', { kind: 'longer-ray5', transport });
+    assert.equal(canLaunch(laser, 'admin'), false);
+    assert.equal(canLaunch({ ...laser, status: 'done' }, 'admin'), false);
+  }
   assert.equal(canLaunch({ ...target, capabilities: { files: true, printJob: false } }, 'admin'), false);
 });
 

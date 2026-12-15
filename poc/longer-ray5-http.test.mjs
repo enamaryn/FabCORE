@@ -22,7 +22,13 @@ test('HTTP Ray5 : observateur, origine, impulsion, états, arrêt Alarm et trans
  const added=await call('/api/machines',{kind:'longer-ray5',name:'Ray5',host:'192.168.1.60'},admin);assert.equal(added.status,201);const id=added.body.id;
  await call('/api/observers',{username:'viewer',password:'test-viewer-password'},admin);
  const viewer=(await call('/api/login',{username:'viewer',password:'test-viewer-password'})).headers['set-cookie'][0].split(';')[0];
- assert.equal((await call('/api/machines/'+id+'/print',{path:'a.gc',confirm:true},admin)).body.error,'laser-confirm');
+ for(const operatorPresent of [false,true]){
+  const result=await call('/api/machines/'+id+'/print',{path:'a.gc',confirm:true,operatorPresent},admin);
+  assert.equal(result.status,404);
+  assert.equal(result.body.error,'missing');
+ }
+ assert.equal((await call('/api/machines/'+id+'/command',{action:'start',confirm:true},admin)).status,400);
+ assert.deepEqual(sent,[]);
  const path='/api/machines/'+id+'/controls',pulse={action:'laser-pulse',value:2,duration:100,operatorPresent:true,confirm:true};
  assert.equal((await call(path)).status,401);assert.equal((await call(path,undefined,viewer)).status,200);
  assert.equal((await call(path,pulse,viewer)).status,403);assert.equal((await call(path,pulse,admin,'http://evil.test')).status,403);assert.equal(sent.length,0);

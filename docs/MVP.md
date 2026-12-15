@@ -164,7 +164,7 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
   - [ ] MVP-05.9.2 QIDI Tech · Plus4 avec Moonraker.
   - [ ] MVP-05.9.3 Sovol · SV08 avec Moonraker.
   - [ ] MVP-05.9.4 Flashforge · Adventurer 5M et 5M Pro avec API HTTP locale.
-- [ ] MVP-05.10 Longer (laser) : supervision, sans lancement à distance.
+- [x] MVP-05.10 [Longer Ray5](protocols/LONGER-RAY5-LAN.md) · supervision et carte SD sans lancement à distance. Recette matérielle complémentaire en MVP-05.12.
 - [ ] MVP-05.11 Simulateurs de toutes les marques visées (Bambu Lab, Elegoo, Creality, Prusa, Anycubic, QIDI Tech, Sovol, Flashforge, Longer, xTool, Klipper, OctoPrint) pour développer et tester sans matériel. Décidé le 17 novembre 2026 ([POC-11.9](POC.md#poc-11--clôture-du-poc-et-passage-au-mvp)).
 - [ ] MVP-05.12 Recette sur matériel réel pour chaque connecteur avant le statut `Validé`. Un connecteur testé seulement sur simulateur reste `Expérimental`.
 

@@ -67,7 +67,7 @@ test('contrat v1 · découverte, événements et lancement selon le modèle', ()
   for (const m of all) {
     assert.equal(m.events, 'machine.telemetry');
     assert.equal(m.state, 'read');
-    assert.equal(m.profile.fileStart, !['xtool-m2', 'creality', 'flashforge'].includes(m.id));
+    assert.equal(m.profile.fileStart, !['longer-ray5', 'xtool-m2', 'creality', 'flashforge'].includes(m.id));
     assert.equal(m.capabilities.commandActions.includes('start'), m.id === 'xtool-m2');
   }
   const cc2 = all.find(m => m.id === 'elegoo')!;

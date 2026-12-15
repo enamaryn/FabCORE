@@ -44,7 +44,7 @@ test('Ray5 : garde la séparation transport TCP/ESP3D et refuse une origine publ
 test('Ray5 SD : refus hors repos et erreur de vérification après upload ne lancent ni ne rejouent', async () => {
   let idle = false, uploads = 0, starts = 0;
   const { createRay5Files } = createRay5FileServices({ ray5Target: services.ray5Target, readResponse: response => response.json() as Promise<unknown> });
-  assert.deepEqual(Object.keys(createRay5Files()), ['list', 'download', 'upload', 'start']);
+  assert.deepEqual(Object.keys(createRay5Files()), ['list', 'download', 'upload']);
   const files = createRay5Files({ read: () => ({ nativeState: idle ? 'Idle' : 'Run' }), fetcher: async (url, options) => {
     const path = new URL(String(url)).pathname;
     if (path === '/command') starts++;
