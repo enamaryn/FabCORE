@@ -22,6 +22,7 @@ Le [guide d’exploitation](poc/README.md) décrit les variables d’environneme
 | Commande | Contenu |
 | --- | --- |
 | `npm run check` | Types, lint, tests, licences, OpenAPI et build de l’interface. Obligatoire avant une PR qui touche du code. |
+| `npm run simulate` | [Simuler les machines sans matériel](docs/SIMULATORS.md) pour les 12 familles. |
 | `node --test <fichiers>` | Tests ciblés pendant le travail. Après un échec, relancer seulement les tests concernés. |
 | `npm run openapi` | Régénère `docs/api/openapi.json` après une évolution de route. |
 | `node scripts/ai-context.mjs --check` | Cohérence de la carte de navigation après un déplacement de point d’entrée. |

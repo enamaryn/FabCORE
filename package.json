@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node poc/server.mjs",
     "dev": "node --watch poc/server.mjs",
+    "simulate": "node scripts/simulators/cli.mjs",
     "test": "node --test",
     "typecheck": "tsc -p . && tsc -p web",
     "lint": "eslint",

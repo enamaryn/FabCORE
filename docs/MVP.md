@@ -147,7 +147,7 @@ Fusionné ([#184](https://github.com/enamaryn/FabCORE/pull/184) à [#189](https:
 
 ## MVP-05 · Connecteurs P0 validés modèle par modèle
 
-En cours. Les huit adaptateurs du registre passent un contrôle structurel commun sans matériel. Le simulateur couvre aussi le comportement du cycle de vie. La recette par modèle et firmware reste à consigner ([#168](https://github.com/enamaryn/FabCORE/pull/168)).
+En cours. Les treize profils du registre passent un contrôle structurel commun sans matériel. Le banc de simulation couvre les états et les incidents de liaison. La recette par modèle et firmware reste à consigner ([#168](https://github.com/enamaryn/FabCORE/pull/168)).
 
 Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, authentification, capacités, limites et maturité (`Expérimental`, `Partiellement compatible`, `Validé`, `Non compatible`).
 
@@ -165,7 +165,7 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
   - [ ] MVP-05.9.3 Sovol · SV08 avec Moonraker.
   - [ ] MVP-05.9.4 Flashforge · Adventurer 5M et 5M Pro avec API HTTP locale.
 - [x] MVP-05.10 [Longer Ray5](protocols/LONGER-RAY5-LAN.md) · supervision et carte SD sans lancement à distance. Recette matérielle complémentaire en MVP-05.12.
-- [ ] MVP-05.11 Simulateurs de toutes les marques visées (Bambu Lab, Elegoo, Creality, Prusa, Anycubic, QIDI Tech, Sovol, Flashforge, Longer, xTool, Klipper, OctoPrint) pour développer et tester sans matériel. Décidé le 17 novembre 2026 ([POC-11.9](POC.md#poc-11--clôture-du-poc-et-passage-au-mvp)).
+- [x] MVP-05.11 [Simulateurs des 12 familles](SIMULATORS.md) · 13 profils, dont CC1 et CC2 (Bambu Lab, Elegoo, Creality, Prusa, Anycubic, QIDI Tech, Sovol, Flashforge, Longer, xTool, Klipper, OctoPrint) pour développer et tester sans matériel. Décidé le 17 novembre 2026 ([POC-11.9](POC.md#poc-11--clôture-du-poc-et-passage-au-mvp)).
 - [ ] MVP-05.12 Recette sur matériel réel pour chaque connecteur avant le statut `Validé`. Un connecteur testé seulement sur simulateur reste `Expérimental`.
 
 ## MVP-06 · Supervision et pilotage

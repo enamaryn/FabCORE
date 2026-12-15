@@ -4,6 +4,8 @@ Guide pas à pas pour brancher une nouvelle famille de machines. Il complète [l
 
 **Périmètre** — Community prend en charge les connexions machine en LAN exclusivement. Le cloud constructeur est réservé à une éventuelle offre Pro. Avant tout développement, appliquer les [conditions de partenariat](PRODUCT.md#community-et-professionnel).
 
+Ajouter le profil au [banc de simulation](SIMULATORS.md) dès son entrée dans le catalogue.
+
 ## Ce qu’un connecteur fait, et ne fait pas
 
 Un connecteur traduit le protocole d’un fabricant vers le contrat commun : lecture d’état, sonde d’identité, commandes déclarées et, si elles existent, fichiers, caméra, terminal et contrôles manuels. Il ne décide ni des droits, ni des confirmations, ni de la persistance : le serveur s’en charge.
