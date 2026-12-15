@@ -60,3 +60,12 @@ test('Moonraker · le formulaire ne promet de conserver la clé que pour la mêm
   assert.match(form(existing.origin), /Vide = valeur enregistrée conservée/);
   assert.doesNotMatch(form('http://192.168.1.20:7126'), /Vide = valeur enregistrée conservée/);
 });
+
+test('Creality OS · saisie manuelle sans identifiant cloud ni port libre', () => {
+  const connector = { kind: 'creality', model: 'Creality OS · LAN', form: 'creality' };
+  const draft = initialDraft('creality', 'creality', { name: 'K1', origin: 'ws://192.168.1.45:9999' });
+  assert.deepEqual(payload(draft, 'creality'), { kind: 'creality', name: 'K1', host: '192.168.1.45' });
+  const html = render(createElement(MachineForm, { api, connector, draft, setDraft() {}, onSaved() {} }));
+  assert.match(html, /9999 sans authentification/);
+  assert.doesNotMatch(html, /type="password"/);
+});

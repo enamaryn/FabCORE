@@ -37,6 +37,7 @@ Gardez un œil sur vos fabrications, ouvrez les caméras en direct et voyez quel
 | --- | --- | --- | --- | --- | --- |
 | Klipper avec Moonraker | Oui | — | — | Oui | Pause, reprise, stop |
 | OctoPrint | Oui | — | — | Oui | Pause, reprise, stop |
+| [Creality OS · LAN](docs/protocols/CREALITY-LAN.md) | Expérimental | MJPEG selon firmware | Bobine manuelle | — | Pause, reprise, annulation sur simulateur |
 | PrusaLink (API v1 avec clé) | Oui | — | — | Oui | Pause, reprise, stop |
 | Bambu Lab P2S | Oui | Oui | AMS | G-code / 3MF tranché à un plateau | Pause, reprise, stop |
 | Elegoo Centauri Carbon (CC1) | Oui | Oui | — | Fichiers envoyés via FabCore | Pause, reprise, stop |

@@ -381,6 +381,12 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Vérifier l’inventaire et les sous-dossiers. Envoyer un nouveau fichier adapté, vérifier que l’impression ne démarre pas, puis comparer les octets téléchargés à l’original. Confirmer le refus d’un doublon. Refaire le test en binaire uniquement si le firmware le prend en charge.
   - Sous supervision, confirmer séparément le lancement, la pause, la reprise et l’annulation du même travail. Comparer les états à l’écran de l’imprimante et dans FabCore. En cas de réponse perdue, contrôler l’état avant toute nouvelle action.
 
+- [ ] **R12.9 · Creality selon firmware**
+  - Consigner dans R16 chaque modèle et version séparément (K1, K1C, K1 Max, K2, K2 Plus et variante exacte d’Ender). Identifier [l’interface disponible](protocols/CREALITY-LAN.md). Utiliser R12.4 pour Moonraker ou R12.7 pour OctoPrint.
+  - Sur Creality OS, comparer état, températures, fichier et progression à l’écran de la machine. Vérifier la déconnexion, la disparition des mesures périmées, la reconnexion et l’absence de commande spontanée.
+  - Contrôler l’aperçu puis le direct MJPEG si disponible. Noter les modèles WebRTC séparément.
+  - Sur une impression de test lancée par l’opérateur et sous sa surveillance, confirmer pause, reprise et annulation. Noter les codes natifs et les délais. En cas de doute, contrôler la machine avant toute autre commande.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**

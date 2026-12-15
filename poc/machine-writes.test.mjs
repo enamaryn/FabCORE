@@ -245,3 +245,42 @@ test('urgence : verrou et débit propres, sans dépendre du débit terminal ni d
   assert.deepEqual(await send(path + '/command', { body: { action: 'emergencyStop', confirm: true }, cookie: admin }), [429, { error: 'rate' }]);
   assert.equal(writes, 8, 'rate rejection sends no ninth request and never replays');
 });
+
+test('Creality · serveur HTTP et WebSocket local, ajout, rôles, pause, reprise et annulation confirmée', async ctx => {
+  const { WebSocket, WebSocketServer } = await import('ws');
+  const ws = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  ctx.after(() => { for (const client of ws.clients) client.terminate(); ws.close(); });
+  await new Promise(resolve => ws.once('listening', resolve));
+  const sent = [];
+  let state = 1;
+  ws.on('connection', socket => {
+    socket.send(JSON.stringify({ state, nozzleTemp: 211, bedTemp0: 62, printProgress: 42 }));
+    socket.on('message', raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.ModeCode === 'heart_beat') return;
+      sent.push(message);
+      state = message.params.stop ? 4 : message.params.pause ? 5 : 1;
+      socket.send(JSON.stringify({ state }));
+    });
+  });
+  const { send, admin, observer } = await start(ctx, { crealityConnect(url) {
+    assert.equal(url, 'ws://192.168.1.45:9999/');
+    return new WebSocket('ws://127.0.0.1:' + ws.address().port);
+  } });
+  const body = { kind: 'creality', name: 'K1 test', host: '192.168.1.45' };
+  const [created, result] = await send('/api/machines', { cookie: admin, body });
+  assert.equal(created, 201);
+  const [, { machines }] = await send('/api/machines', { cookie: admin });
+  assert.equal(machines[0].status, 'printing');
+  assert.equal(machines[0].bed, 62);
+  assert.equal(machines[0].capabilities.files, false);
+  assert.deepEqual(sent, []);
+  const path = '/api/machines/' + result.id + '/command';
+  const command = (action, confirm = false, cookie = admin) => send(path, { cookie, body: { action, confirm } });
+  assert.equal((await command('pause', false, observer))[0], 403);
+  assert.equal((await command('stop'))[0], 400);
+  assert.deepEqual(await command('pause'), [200, { status: 'paused' }]);
+  assert.deepEqual(await command('resume'), [200, { status: 'printing' }]);
+  assert.deepEqual(await command('stop', true), [200, { status: 'ready' }]);
+  assert.deepEqual(sent, [{ pause: 1 }, { pause: 0 }, { stop: 1 }].map(params => ({ method: 'set', params })));
+});

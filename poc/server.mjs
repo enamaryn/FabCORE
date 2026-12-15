@@ -140,7 +140,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000 } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000 } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -204,7 +204,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // LAN uniquement (14 décembre 2026) : comptes cloud, jetons, certificats et journaux cloud effacés au démarrage.
   void removeCloudData({ store, persist, directory }).then(({ accounts }) => { if (accounts) diagnostics.record('server', 'cloud-removed'); }, () => diagnostics.record('server', 'cloud-cleanup-failed'));
   diagnostics.record('server', 'started');
-  const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera });
+  const connectors = createConnectorRegistry({ isCurrent: machine => store.state.machines.includes(machine), directory: resolve(directory ?? '.fabcore'), readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, diagnostics, openCamera });
   const snapshot = monitor(async (machine) => {
     const { serial, fingerprint, jobId, ...telemetry } = await connectors.read(machine.kind ?? 'klipper', machine);
     return telemetry;

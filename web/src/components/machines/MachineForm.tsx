@@ -106,6 +106,7 @@ export function MachineForm({ api, connector, existing, detected, draft, setDraf
         {['xtool-m2', 'longer-ray5'].includes(form) && (existing?.serial || detected?.serial) ? field('serial', t('serial'), { readOnly: true }) : null}
       </>}
     </div>
+    {form === 'creality' && <small>{t('crealityNote')}</small>}
     {form === 'longer-ray5' && <small>{t('ray5Note')}</small>}
     {form === 'xtool-m2' && <small>{t('m2Note')}</small>}
     {extra}

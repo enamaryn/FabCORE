@@ -62,11 +62,11 @@ test('contrat v1 · refus des déclarations incohérentes et des preuves manquan
 
 test('contrat v1 · découverte, événements et lancement selon le modèle', () => {
   const all = connectorManifests();
-  assert.deepEqual(all.filter(m => m.profile.discovery === 'manual').map(m => m.id), ['prusalink']);
+  assert.deepEqual(all.filter(m => m.profile.discovery === 'manual').map(m => m.id), ['creality', 'prusalink']);
   for (const m of all) {
     assert.equal(m.events, 'machine.telemetry');
     assert.equal(m.state, 'read');
-    assert.equal(m.profile.fileStart, m.id !== 'xtool-m2');
+    assert.equal(m.profile.fileStart, !['xtool-m2', 'creality'].includes(m.id));
     assert.equal(m.capabilities.commandActions.includes('start'), m.id === 'xtool-m2');
   }
   const cc2 = all.find(m => m.id === 'elegoo')!;
