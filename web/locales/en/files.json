@@ -50,6 +50,7 @@
   "amsMode": "Use P2S AMS (experimental)",
   "amsTitle": "Filament mapping",
   "amsWarning": "Check spools, colors and profile compatibility before confirming. Project numbers may skip unused filaments.",
+  "binaryPrusa": "BGCODE and BGC files require compatible firmware. The viewer only supports text G-code.",
   "amsLoading": "Reading 3MF plate and slots…",
   "amsMaterial": "Filament {id}",
   "amsChoose": "Choose a slot",

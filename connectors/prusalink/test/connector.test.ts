@@ -67,3 +67,65 @@ test('PrusaLink typé : inventaire des stockages disponibles et téléchargement
   assert.deepEqual(await ops.files.list(machine), [], 'les noms sans extension G-code reconnue sont ignorés');
   await assert.rejects(ops.files.download(machine, 'usb/cube'), /invalid-download/, 'jamais de téléchargement hors de la machine');
 });
+
+test('PrusaLink refuse une tâche disparue, remplacée, terminée ou incompatible avec la commande', async () => {
+  for (const job of [null, { id: -1 }, { id: 8 }, { id: 7, state: 'PAUSED' }, { id: 7, state: 'FINISHED' }]) {
+    const calls: string[] = [];
+    const ops = api.createPrusaOperations(replies({ '/api/v1/job': job ? Response.json(job) : new Response(null, { status: 204 }) }, calls));
+    assert.equal(await ops.command(machine, 'pause', 7), false);
+    assert.deepEqual(calls, ['GET /api/v1/job']);
+  }
+  const changed = await api.readPrusaLink(machine, { fetcher: replies({
+    '/api/v1/status': Response.json({ printer: { state: 'PRINTING' }, job: { id: 7 } }),
+    '/api/v1/job': Response.json({ id: 8, file: { name: 'other.gcode' } }),
+  }) });
+  assert.equal(changed.status, 'connecting');
+  assert.equal(changed.file, '');
+});
+
+test('PrusaLink accepte les deux formats de téléchargement et refuse toute autre ressource', async () => {
+  for (const download of ['/api/files/local/part.gcode/raw', '/local/part.gcode', '/local/other.gcode', 'http://example.org/local/part.gcode', '/api/v1/job']) {
+    const calls: string[] = [];
+    const { files } = api.createPrusaOperations(replies({
+      '/api/v1/files/local/part.gcode': Response.json({ refs: { download } }),
+      [download]: new Response('G4'),
+    }, calls));
+    if (download.startsWith('/api/files/') || download === '/local/part.gcode') {
+      assert.equal(await (await files.download(machine, 'local/part.gcode')).text(), 'G4');
+    } else {
+      await assert.rejects(files.download(machine, 'local/part.gcode'), /invalid-download/);
+      assert.equal(calls.length, 1);
+    }
+  }
+});
+
+test('PrusaLink filtre les dossiers et supports et ne démarre pas après envoi', async () => {
+  const calls: string[] = [];
+  const { files } = api.createPrusaOperations(replies({
+    '/api/v1/storage': Response.json({ storage_list: [
+      { path: '/usb', available: true, read_only: true }, { path: '/local', available: true, read_only: false, free_space: 1 },
+    ] }),
+    '/api/v1/files/usb/': Response.json({ children: [{ name: '..', type: 'FOLDER' }, { name: 'fake.gcode', type: 'FIRMWARE' }] }),
+    '/api/v1/files/local/': Response.json({ children: [{ name: 'real.gcode', type: 'PRINT_FILE', size: 'invalid' }] }),
+  }, calls));
+  assert.deepEqual(await files.list(machine), [{ path: 'local/real.gcode', size: null, modified: null }]);
+  assert.equal(await files.upload(machine, 'part.gcode', 'G4', 2), null);
+  assert.equal(await files.start(machine, '../part.gcode'), false);
+  assert.equal(await files.upload(machine, 'dir/part.gcode', 'G4', 2), null);
+  assert.equal(calls.some(call => !call.startsWith('GET ')), false);
+});
+
+test('PrusaLink ne répète pas un envoi dont le résultat est inconnu', async () => {
+  for (const failure of ['network', 'server']) {
+    let uploads = 0;
+    const { files } = api.createPrusaOperations(async (url, options) => {
+      if (url.endsWith('/storage')) return Response.json({ storage_list: [{ path: '/local', available: true, read_only: false }] });
+      uploads++;
+      assert.equal(options.method, 'PUT');
+      if (failure === 'network') throw new TypeError('connection lost');
+      return new Response(null, { status: 503 });
+    });
+    await assert.rejects(files.upload(machine, 'part.gcode', 'G4', 2), /upload-unknown/);
+    assert.equal(uploads, 1);
+  }
+});

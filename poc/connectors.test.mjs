@@ -34,7 +34,7 @@ test('PrusaLink lit le statut local et le fichier actif sans suivre de redirecti
       ? Response.json({ printer: { state: 'PRINTING', temp_nozzle: 210.4, temp_bed: 60.5 }, job: { id: 7, progress: 63.6 } })
       : Response.json({ file: { display_name: 'support.bgcode' } });
   } });
-  assert.deepEqual(result, { status: 'printing', issue: null, nozzle: 210.4, bed: 60.5, progress: 64, file: 'support.bgcode' });
+  assert.deepEqual(result, { status: 'printing', issue: null, nozzle: 210.4, bed: 60.5, progress: 64, jobId: 7, file: 'support.bgcode' });
   assert.deepEqual(visited, [origin + '/api/v1/status', origin + '/api/v1/job']);
   assert.equal(connectorCatalog.prusalink.temperatures, true);
   assert.equal(connectorCatalog.prusalink.commands, true);

@@ -22,6 +22,19 @@ FabCore isolé et serveur OctoPrint réel en LAN, port `VIRTUAL` sélectionné s
 - Le module Classic Webcam a déclaré une mire MJPEG temporaire hébergée sur le LXC (640 × 360, 10 images/s). FabCore lit son adresse via OctoPrint puis relaie directement la source sans clé API. Le relais a transmis 45 images dont 40 distinctes avec reprise de la boucle. Aperçu JPEG, direct animé et retour à l’aperçu vérifiés dans la fiche machine sous Chromium. Accès anonyme refusé (401).
 - Après essai, suppression du fichier temporaire, déconnexion du port virtuel, restauration du réglage caméra vide et arrêt de la mire. La [recette physique R12.7](../MVP-RECETTE.md) reste ouverte.
 
+### PrusaLink · essais simulés du 15 décembre 2026
+
+Le test [HTTP FabCore](../../poc/prusalink-http.test.mjs) utilise le serveur FabCore local et des réponses PrusaLink simulées. Il couvre un aller-retour d’octets binaires, les confirmations et le changement de travail. Aucun modèle ou firmware validé. Voir la recette R12.8 dans [MVP-RECETTE](../MVP-RECETTE.md).
+
+- Ajouter manuellement une origine LAN avec clé `X-Api-Key`. Une installation qui exige uniquement Digest reste hors périmètre.
+- Inventorier les entrées `PRINT_FILE` des supports disponibles. Le parcours est borné à six niveaux et quarante dossiers. Le serveur affiche au plus 300 fichiers et indique quand un 301e est trouvé.
+- L’envoi choisit le premier support disponible explicitement accessible en écriture et disposant de la place nécessaire si celle-ci est connue. Le PUT demande `Overwrite: ?0` et `Print-After-Upload: ?0`. Un POST distinct lance le fichier après confirmation.
+- Pour lire un fichier, vérifier que `refs.download` désigne exactement son chemin sur la même origine, soit directement sous `/usb/`, `/local/` ou `/sdcard/`, soit via `/api/files/<stockage>/<chemin>/raw`. Aucune redirection.
+- Les fichiers `.bgcode` et `.bgc` sont transmis tels quels, sans conversion ni visualisation texte. Le transfert binaire entre machines est limité à PrusaLink. Vérifier la compatibilité du firmware et du fichier avec la destination.
+- Avant pause, reprise ou annulation, comparer l’identifiant observé à celui de `GET /api/v1/job`. Une réponse 204 signifie qu’il n’y a plus de travail. Refuser toute action si l’identifiant est absent ou a changé. Vérifier ensuite l’état, sans répéter la commande.
+
+Références constructeur · [API v1 PrusaLink](https://github.com/prusa3d/Prusa-Link-Web/blob/master/spec/openapi.yaml) et [G-code binaire](https://help.prusa3d.com/article/binary-g-code_646763).
+
 ### Lecture Moonraker validée le 20 novembre 2026
 
 Depuis le LXC FabCore, exécution des fonctions du connecteur déployé sur deux instances du même Raspberry (7125 et 7126) :

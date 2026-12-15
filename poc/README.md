@@ -211,6 +211,8 @@ FabCore relaie la vidéo RTSPS de la P2S au navigateur sous forme de MJPEG. Vér
 
 ## Fichiers et visualiseur G-code en direct
 
+Sur **PrusaLink**, ajouter manuellement l’adresse LAN et la clé API. Dans **Fichiers**, l’envoi et le lancement sont séparés. Les fichiers binaires BGCODE et BGC peuvent être téléchargés, envoyés et lancés sur un firmware compatible. Leur contenu ne s’affiche pas dans le visualiseur texte. Voir les [limites et essais](../docs/protocols/HTTP-LAN.md#prusalink--essais-simulés-du-15-décembre-2026).
+
 Sur la fiche d’une machine Klipper (Moonraker) ou OctoPrint, le panneau **Fichiers de la machine** liste les fichiers G-code présents sur la machine (dossier `gcodes` de Moonraker, stockage local d’OctoPrint).
 
 - **Visualiser** ouvre le fichier dans le visualiseur par couches : sélection de couche, zoom à la molette ou aux boutons, déplacement par glisser. Le fichier est lu depuis la machine à travers FabCore.

@@ -1,4 +1,4 @@
-import { safeFilePath } from './files.ts';
+import { binaryGcode, safeFilePath } from './files.ts';
 
 /** Visualiseur : fichier de la machine (`path`, suivi éventuel du fichier en cours) ou fichier local du navigateur. */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' };
@@ -18,7 +18,7 @@ export function parseRoute(hash: string): Route | null {
   if (viewer[4]) return { kind: 'viewer', id: viewer[1]!, source: { kind: 'local' } };
   let path: string;
   try { path = decodeURIComponent(viewer[2]!); } catch { return null; }
-  return safeFilePath(path) ? { kind: 'viewer', id: viewer[1]!, source: { kind: 'machine', path, follow: Boolean(viewer[3]) } } : null;
+  return safeFilePath(path) && !binaryGcode(path) ? { kind: 'viewer', id: viewer[1]!, source: { kind: 'machine', path, follow: Boolean(viewer[3]) } } : null;
 }
 
 /** MVP-04.4 : jeton d’un lien d’invitation (#invite=…) ou de réinitialisation (#reset=…), ou `null`. */
