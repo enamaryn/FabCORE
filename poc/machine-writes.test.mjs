@@ -79,6 +79,28 @@ test('machines : ajout, doublon, test, édition, appairage refusé, suppression 
   assert.deepEqual(await send('/api/machines/delete', { method: 'GET', cookie: admin }), [404, { error: 'missing' }], 'GET reste refusé');
 });
 
+test('moonraker-sovol · enregistrement et pause confirmée par relecture', async ctx => {
+  let paused = false, writes = 0;
+  const { admin, send } = await start(ctx, { fetchFiles: async (url) => {
+    if (url.endsWith('/printer/print/pause')) {
+      writes++;
+      paused = true;
+      return Response.json({ result: 'ok' });
+    }
+    const state = paused ? 'paused' : 'printing';
+    return Response.json({ result: { status: { webhooks: { state: 'ready' }, print_stats: { state } } } });
+  } });
+  const body = { kind: 'moonraker-sovol', name: 'LAN', origin: 'http://10.0.0.5:7125', apiKey: 'secret59' };
+  const [created, result] = await send('/api/machines', { cookie: admin, body });
+  assert.equal(created, 201);
+  const [, fleet] = await send('/api/machines', { cookie: admin });
+  assert.equal(fleet.machines[0].kind, body.kind);
+  assert.equal(JSON.stringify(fleet).includes('secret59'), false);
+  assert.equal(writes, 0);
+  assert.deepEqual(await send('/api/machines/' + result.id + '/command', { cookie: admin, body: { action: 'pause' } }), [200, { status: 'paused' }]);
+  assert.equal(writes, 1);
+});
+
 test('bobine manuelle : droits avant origine, machine, type et contenu', async ctx => {
   const { send, admin, observer } = await start(ctx);
   const [, { id }] = await send('/api/machines', { body: klipper(7125), cookie: admin });

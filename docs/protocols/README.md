@@ -8,6 +8,7 @@ Relevé du 19 novembre 2026, base FabCore `7d1e6a4`. Ce dossier décrit le code 
 | Creality | Creality OS selon firmware, K1, K2 et Ender à qualifier | [LAN](CREALITY-LAN.md) |
 | Elegoo | CC1 ; CC2 avec/sans CANVAS, Pause/Stop et chauffe confirmés, inventaire interne proposé | [LAN et commandes](ELEGOO-LAN.md) |
 | Longer | Ray5 Wi-Fi, supervision et lecture SD observées ; pilotage TCP et production SD expérimentaux à qualifier | [Recherche et recette](LONGER-RAY5-LAN.md) |
+| Sovol | SV08 | [LAN](SOVOL-LAN.md) |
 | xTool | M2, identité JS002, protocole WS-V2 | [LAN et caméras](XTOOL-M2-LAN.md) |
 | Klipper, OctoPrint, PrusaLink | Familles d’API ; compatibilité dépend du firmware et du modèle | [API HTTP locales](HTTP-LAN.md) |
 | Résine, autres CNC/lasers et autres fabricants | Aucun connecteur générique validé dans le POC | Pas de capacité déduite de la seule présence sur le réseau |

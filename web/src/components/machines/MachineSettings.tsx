@@ -40,7 +40,7 @@ export function MachineSettings({ machine, api }: { machine: MachineData; api: A
       const networks = await api.networks(signal), host = hostOf(machine), network = networkFor(host, networks);
       if (!network) { setScan({ state: 'done', text: t('noNetwork'), error: true }); return; }
       const devices = await api.discover(network, signal);
-      const same = devices.filter(device => device.kind === (machine.kind ?? 'klipper') && device.detected !== false && (!device.serial || !machine.serial || device.serial.toUpperCase() === machine.serial.toUpperCase()));
+      const same = devices.filter(device => device.kind === (machine.kind?.startsWith('moonraker-') ? 'klipper' : machine.kind ?? 'klipper') && device.detected !== false && (!device.serial || !machine.serial || device.serial.toUpperCase() === machine.serial.toUpperCase()));
       if (same.some(device => device.registered && device.name === machine.name && device.host === host)) { setScan({ state: 'done', text: t('stillThere', { host }) }); return; }
       const candidates = same.filter(device => !device.registered);
       setFound(candidates);

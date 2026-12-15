@@ -51,6 +51,23 @@ async function elegooCamera(machine, output, signal, onFrame, openCamera, identi
   if (!(await streamCamera(url, output, signal, openCamera, onFrame))) return 'invalid-stream';
 }
 
+function moonrakerProfile(manufacturer, model) {
+  return httpConnector(model, 7125, false, async ({ fetchFiles }) => {
+    const mod = await import('./moonraker.mjs');
+    const read = (machine, options) => mod.readMoonraker(machine, fetchFiles, options?.signal);
+    return {
+      read, probe: probeStatus(read, ['print']),
+      command: (machine, action) => mod.commandMoonraker(machine, action, fetchFiles),
+      files: mod.createMoonrakerFiles(fetchFiles),
+      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame)
+    };
+  }, {
+    profile: { manufacturer, protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'manual', fileStart: true,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['API Moonraker accessible requise. Caméra MJPEG déclarée uniquement.'] },
+    verify: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, camera: true
+  });
+}
+
 const definitions = {
   'longer-ray5': localConnector('Longer · Ray5 Wi-Fi', 'longer-ray5', (host, data) => {
     const transport = data.transport ?? 'tcp';
@@ -191,6 +208,7 @@ const definitions = {
       maturity: 'experimental', validatedFirmware: [], limitations: ['Inventaire limité aux copies transférées par FabCore.'] },
     camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true
   }),
+  'moonraker-sovol': moonrakerProfile('Sovol', 'Sovol · SV08 · Moonraker'),
   'xtool-m2': localConnector('xTool · M2', 'xtool-m2', (host, _data, existing) => ({
     origin: `wss://${host}:28900`, serial: existing?.serial, fingerprint: existing?.fingerprint,
     ...(existing?.origin === `wss://${host}:28900` && existing.pairingToken ? { pairingToken: existing.pairingToken } : {})
