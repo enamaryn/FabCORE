@@ -99,27 +99,28 @@ test('alertes : température anormale après avoir atteint la consigne, une fois
     intervalMs: 3_600_000,
   });
   ctx.after(() => monitor.stop());
-  await monitor.tick();
+  const step = async () => { await monitor.tick(); await monitor.settled(); };
+  await step();
   assert.equal(reads, 0, 'premier relevé : référence, aucune lecture des chauffes');
-  await monitor.tick(); await monitor.tick(); await monitor.tick();
+  await step(); await step(); await step();
   assert.equal(sent.length, 0, 'chauffe en cours : consigne jamais atteinte');
   heaters = [{ id: 'nozzle', current: 213, target: 215 }, { id: 'bed', current: 60, target: 60 }];
-  await monitor.tick();
+  await step();
   heaters = [{ id: 'nozzle', current: 180, target: 215 }, { id: 'bed', current: 60, target: 60 }];
-  await monitor.tick();
+  await step();
   assert.equal(sent.length, 0, 'un seul écart : pas encore');
-  await monitor.tick();
+  await step();
   assert.deepEqual(sent.map(alert => [alert.kind, alert.issue, alert.heater]), [['temperature-abnormal', 'temperature-nozzle', { id: 'nozzle', current: 180, target: 215 }]]);
-  await monitor.tick();
+  await step();
   assert.equal(sent.length, 1, 'une alerte par épisode');
   assert.match(alertMessage(sent[0]!).text, /la buse s’écarte de sa consigne pendant la fabrication \(cube\.gcode\) \(180 °C pour 215 °C\)/);
   // Nouvelle consigne : repart de zéro ; hors impression : rien n'est lu.
   heaters = [{ id: 'nozzle', current: 180, target: 240 }, { id: 'bed', current: 60, target: 60 }];
-  await monitor.tick(); await monitor.tick(); await monitor.tick();
+  await step(); await step(); await step();
   assert.equal(sent.length, 1);
   status = 'ready';
   const before = reads;
-  await monitor.tick();
+  await step();
   assert.equal(reads, before);
 });
 

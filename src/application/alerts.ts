@@ -82,6 +82,7 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
     return due;
   }
   let running = false;
+  const heating = new Map<string, Promise<void>>();
 
   async function send(alert: Alert) {
     let delivery: AlertDelivery | null | 'muted' = { ntfy: false, smtp: false };
@@ -128,11 +129,15 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
         const file = typeof raw.file === 'string' && raw.file ? raw.file.slice(0, 200) : null;
         const base = { machineId: machine.id, name: String(machine.name ?? machine.id), file, at: now().toISOString() };
         if (next.status !== 'printing') heat.delete(machine.id);
-        else if (heaters && heaterTick && previous) {
-          let readings: HeaterReading[] | null;
-          try { readings = await heaters(machine); } catch { readings = null; }
-          const due = readings && machines().includes(machine) ? checkHeaters(machine.id, readings) : null;
-          if (due) await send({ ...base, kind: 'temperature-abnormal', issue: 'temperature-' + (/^[a-z][a-z0-9-]{0,30}$/.test(due.id) ? due.id : 'heater'), heater: due });
+        else if (heaters && heaterTick && previous && !heating.has(machine.id)) {
+          // Lecture des chauffes détachée de la boucle : une machine lente ne retarde ni les autres alertes ni le relevé suivant.
+          const pending = (async () => {
+            let readings: HeaterReading[] | null;
+            try { readings = await heaters(machine); } catch { readings = null; }
+            const due = readings && machines().includes(machine) && seen.get(machine.id)?.status === 'printing' ? checkHeaters(machine.id, readings) : null;
+            if (due) await send({ ...base, kind: 'temperature-abnormal', issue: 'temperature-' + (/^[a-z][a-z0-9-]{0,30}$/.test(due.id) ? due.id : 'heater'), heater: due });
+          })().catch(() => {}).finally(() => { heating.delete(machine.id); });
+          heating.set(machine.id, pending);
         }
         if (!alert) return;
         const issue = typeof raw.issue === 'string' && /^[a-z][a-z0-9.-]{0,119}$/.test(raw.issue) ? raw.issue : null;
@@ -143,5 +148,7 @@ export function createAlertMonitor({ machines, read, deliver, record = () => {},
 
   const timer = setInterval(() => { void tick(); }, intervalMs);
   timer.unref();
-  return { tick, stop: () => clearInterval(timer) };
+  /** Attend les lectures de chauffe en cours (tests, arrêt propre). */
+  const settled = async () => { await Promise.all(heating.values()); };
+  return { tick, settled, stop: () => clearInterval(timer) };
 }
