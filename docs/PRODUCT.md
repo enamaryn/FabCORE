@@ -77,9 +77,15 @@ Appliquer recherche par nom/chemin, tris récent/ancien et A–Z, cinq élément
 ## Télécharger et transférer des fichiers
 
 - Le téléchargement restitue le fichier original, pas une version extraite pour le visualiseur. Les droits de lecture restent applicables.
-- Un administrateur peut copier vers une ou plusieurs machines proposant le stockage du format concerné. Afficher le périmètre réel des fichiers disponibles ; ne pas confondre compatibilité de format et fichier tranché pour la destination.
-- Afficher une ligne par destination, avec attente, animation pendant l’opération, réussite verte ou échec rouge et explication. Un échec ne masque pas les autres résultats.
-- Après les copies, proposer « Ne pas lancer », « Tout lancer » ou le lancement de la sélection ; exclure les copies échouées et les machines indisponibles. Vérifier à nouveau les droits et l’état côté serveur. Aucun lancement automatique ou renvoi automatique d’une commande au résultat inconnu.
+- Un administrateur, ou un opérateur ayant le type de commande « fichiers » sur la machine, copie un fichier vers **une seule** machine à la fois proposant le stockage du format concerné. Community n’envoie jamais vers plusieurs machines en une action (décision du 15 décembre 2026). Afficher le périmètre réel des fichiers disponibles ; ne pas confondre compatibilité de format et fichier tranché pour la destination.
+- Afficher l’envoi en cours avec une animation, puis une réussite verte ou un échec rouge avec son explication.
+- Après l’envoi, proposer « Ne pas lancer » ou « Lancer la fabrication » avec confirmation, seulement si la machine est disponible. Vérifier à nouveau les droits et l’état côté serveur. Aucun lancement automatique ou renvoi automatique d’une commande au résultat inconnu.
+
+## Bibliothèque de fichiers
+
+- La bibliothèque garde dans FabCore des fichiers déposés par un administrateur ou un opérateur ayant le type « fichiers ». Tout compte connecté la consulte et télécharge ses fichiers. Un opérateur ne retire que ses propres dépôts.
+- Chaque fichier a un type de machine (impression 3D ou laser) proposé d’après son extension. Seules les machines de ce type qui acceptent son format et sa taille sont proposées.
+- L’envoi part vers une seule machine, comme une copie entre machines : nom modifiable, refus d’un nom déjà présent, aucun lancement sans seconde confirmation.
 
 ## Contrôles manuels
 

@@ -348,9 +348,15 @@ Pour xTool M2 : Lancer agit sur le projet déjà préparé dans la machine ; les
 
 ### Récupérer ou transférer un fichier
 
-Dans la liste, **Télécharger** récupère le fichier original sur votre ordinateur (le `.3mf` reste un `.3mf`). **Transférer**, réservé aux administrateurs, ouvre le choix d’une ou plusieurs destinations proposant ce format et permet de modifier le nom à destination. La progression affiche une ligne par machine, une animation pendant sa copie, puis ✓ ou ✕ avec le résultat.
+Dans la liste, **Télécharger** récupère le fichier original sur votre ordinateur (le `.3mf` reste un `.3mf`). **Transférer** (administrateur, ou opérateur ayant le type « fichiers ») ouvre le choix d’**une** machine de destination proposant ce format et permet de modifier le nom à destination. FabCore Community n’envoie pas vers plusieurs machines à la fois. La progression affiche une animation pendant la copie, puis ✓ ou ✕ avec le résultat.
 
-À la fin, choisissez **Ne pas lancer**, **Tout lancer** sur les destinations disponibles, ou cochez des machines et **Lancer la sélection**. Les copies échouées ne sont jamais proposées. Vérifiez les plateaux, matériaux et le profil machine : FabCore copie le fichier sans le retrancher. Les restrictions AMS/CANVAS et celles des connecteurs restent applicables. Gardez la page ouverte jusqu’au bilan ; un résultat inconnu doit être vérifié sur la machine avant de recommencer.
+À la fin, choisissez **Ne pas lancer** ou cochez la confirmation puis **Lancer la fabrication**, si la machine est disponible. Une copie échouée n’est jamais proposée au lancement. Vérifiez les plateaux, matériaux et le profil machine : FabCore copie le fichier sans le retrancher. Les restrictions AMS/CANVAS et celles des connecteurs restent applicables. Gardez la page ouverte jusqu’au bilan ; un résultat inconnu doit être vérifié sur la machine avant de recommencer.
+
+### Bibliothèque de fichiers
+
+L’écran **Bibliothèque** (menu latéral, ou bouton **Bibliothèque de fichiers** de l’écran Machines sur mobile) garde des fichiers dans FabCore, indépendamment des machines : G-code (`.gcode`, `.gco`, `.g`), G-code binaire Prusa (`.bgcode`, `.bgc`), projet Bambu (`.3mf`) et fichiers GRBL (`.gc`, `.nc`). Un administrateur, ou un opérateur ayant le type de commande « fichiers », dépose un fichier en choisissant son type de machine (impression 3D ou laser, proposé d’après l’extension). Tout compte connecté consulte la liste et télécharge l’original. Un opérateur ne retire que ses propres dépôts ; l’administrateur retire tout.
+
+**Envoyer vers une machine** ouvre la même fenêtre que le transfert : une seule machine compatible (même type, format et taille acceptés ; pour un opérateur, ses machines seulement), nom modifiable, refus d’un nom déjà présent, aucun lancement. Ensuite, **Ne pas lancer** ou confirmation puis **Lancer la fabrication**. L’envoi est tracé dans **Historique** avec son auteur. Limites : 512 Mio par fichier (16 Mio vers la Ray5), 10 Gio pour toute la bibliothèque. Un reverse proxy doit accepter des requêtes de cette taille. Les fichiers sont dans `library/` du dossier de données, inclus dans les sauvegardes ; retirer un fichier de la bibliothèque ne supprime pas les copies déjà envoyées sur les machines.
 
 Les fichiers accessibles dépendent du connecteur : stockage natif sur Bambu, Moonraker, OctoPrint et PrusaLink ; copies des envois FabCore pour Elegoo. Le transfert natif xTool M2, résine et CNC n’est pas ajouté par cette fonction.
 

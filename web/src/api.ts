@@ -33,6 +33,9 @@ export type Diagnostics = {
   events: { at: string; area: string; code: string; id: string | null }[];
   machines?: Record<string, { reportAt?: string | null; frameAt?: string | null }>;
 };
+export type LibraryFamily = 'fdm' | 'laser';
+export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string }
+export interface LibraryList { files: LibraryFile[]; limits: { fileLimit: number; quota: number; used: number }; canUpload: boolean }
 export type JobOutcome = 'running' | 'finished' | 'failed' | 'cancelled' | 'interrupted';
 export type HistoryEventKind = 'status' | 'alert' | 'command';
 export interface HistoryJob { type: 'job'; id: string; at: string; machineId: string; name: string; file: string | null; startedAt: string; endedAt: string | null; durationS: number | null; outcome: JobOutcome; progress: number | null; approximate?: boolean }
@@ -177,6 +180,48 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
           let payload: { path?: unknown; error?: unknown } = {};
           try { payload = JSON.parse(xhr.responseText) ?? {}; } catch { /* A malformed success cannot prove that the upload failed. */ }
           if (xhr.status === 201 && safeFilePath(payload.path)) finish(undefined, payload.path);
+          else finish(new ApiError(typeof payload.error === 'string' ? payload.error : xhr.status === 413 ? 'upload-proxy-limit' : 'upload-unknown', xhr.status));
+        };
+        xhr.onerror = xhr.onabort = xhr.ontimeout = () => finish(new ApiError('upload-unknown', xhr.status));
+        signal?.addEventListener('abort', abort, { once: true });
+        try { xhr.send(file); } catch { finish(new ApiError('upload-unknown', 0)); }
+      });
+    },
+    /** Bibliothèque de fichiers FabCore (MVP-09.2). */
+    async library(signal?: AbortSignal): Promise<LibraryList> {
+      const value = await request('library', undefined, signal);
+      if (!value || typeof value !== 'object' || !('files' in value) || !Array.isArray(value.files) || !('limits' in value)) throw new ApiError('response', 502);
+      return value as LibraryList;
+    },
+    async libraryDelete(id: string, signal?: AbortSignal): Promise<LibraryList> {
+      const value = await request('library/' + encodeURIComponent(id) + '/delete', {}, signal);
+      if (!value || typeof value !== 'object' || !('files' in value) || !Array.isArray(value.files)) throw new ApiError('response', 502);
+      return value as LibraryList;
+    },
+    /** Envoi vers UNE machine, sans lancement ; une seule demande, jamais renvoyée. */
+    async librarySend(id: string, machine: string, name: string, signal?: AbortSignal): Promise<{ path: string; destination: string }> {
+      const value = await request('library/' + encodeURIComponent(id) + '/send', { machine, name, confirm: true }, signal, 900000);
+      if (!value || typeof value !== 'object' || !('path' in value) || !safeFilePath(value.path) || !('destination' in value) || value.destination !== machine) throw new ApiError('upload-unknown', 504);
+      return { path: value.path, destination: machine };
+    },
+    libraryUpload(file: Blob & { name: string }, family: LibraryFamily, progress: (percent: number) => void, signal?: AbortSignal): Promise<LibraryFile> {
+      return new Promise((resolve, reject) => {
+        if (signal?.aborted) { reject(new ApiError('upload-unknown', 0)); return; }
+        const xhr = makeXhr(); let finished = false;
+        const abort = () => xhr.abort();
+        const finish = (error?: ApiError, value?: LibraryFile) => {
+          if (finished) return; finished = true; signal?.removeEventListener('abort', abort);
+          xhr.upload.onprogress = null; xhr.onload = null; xhr.onerror = null; xhr.onabort = null; xhr.ontimeout = null;
+          if (error) reject(error); else resolve(value!);
+        };
+        xhr.open('POST', '/api/library?name=' + encodeURIComponent(file.name) + '&family=' + family);
+        xhr.timeout = 900000; xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.upload.onprogress = event => { if (!finished && event.lengthComputable && event.total > 0) progress(Math.max(0, Math.min(100, Math.floor(event.loaded / event.total * 100)))); };
+        xhr.onload = () => {
+          if (xhr.status === 401) signedOut();
+          let payload: Partial<LibraryFile> & { error?: unknown } = {};
+          try { payload = JSON.parse(xhr.responseText) ?? {}; } catch { /* réponse illisible : issue inconnue */ }
+          if (xhr.status === 201 && typeof payload.id === 'string' && typeof payload.name === 'string') finish(undefined, payload as LibraryFile);
           else finish(new ApiError(typeof payload.error === 'string' ? payload.error : xhr.status === 413 ? 'upload-proxy-limit' : 'upload-unknown', xhr.status));
         };
         xhr.onerror = xhr.onabort = xhr.ontimeout = () => finish(new ApiError('upload-unknown', xhr.status));

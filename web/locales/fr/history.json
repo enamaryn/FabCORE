@@ -2,17 +2,35 @@
   "title": "Historique",
   "description": "Fabrications et événements relevés par FabCore toutes les 15 secondes, navigateur fermé compris. Les machines visibles dépendent de vos droits.",
   "view": "Affichage",
-  "views": { "job": "Fabrications", "event": "Événements" },
+  "views": {
+    "job": "Fabrications",
+    "event": "Événements"
+  },
   "machine": "Machine",
   "allMachines": "Toutes les machines",
   "period": "Période",
-  "periods": { "day": "24 dernières heures", "week": "7 derniers jours", "month": "30 derniers jours", "all": "Tout l’historique" },
+  "periods": {
+    "day": "24 dernières heures",
+    "week": "7 derniers jours",
+    "month": "30 derniers jours",
+    "all": "Tout l’historique"
+  },
   "outcome": "Issue",
   "allOutcomes": "Toutes les issues",
-  "outcomes": { "running": "En cours", "finished": "Terminée", "failed": "En erreur", "cancelled": "Arrêtée", "interrupted": "Interrompue" },
+  "outcomes": {
+    "running": "En cours",
+    "finished": "Terminée",
+    "failed": "En erreur",
+    "cancelled": "Arrêtée",
+    "interrupted": "Interrompue"
+  },
   "kind": "Type",
   "allKinds": "Tous les types",
-  "kinds": { "status": "Changement d’état", "alert": "Alerte", "command": "Commande" },
+  "kinds": {
+    "status": "Changement d’état",
+    "alert": "Alerte",
+    "command": "Commande"
+  },
   "search": "Fichier, machine ou compte",
   "apply": "Filtrer",
   "refresh": "Actualiser",
@@ -28,7 +46,15 @@
     "status": "{from} → {status}",
     "command": "{command} · par {actor}"
   },
-  "command": { "pause": "Pause", "resume": "Reprise", "stop": "Arrêt", "start": "Lancement", "print": "Lancement d’un fichier", "emergencyStop": "Arrêt d’urgence" },
+  "command": {
+    "pause": "Pause",
+    "resume": "Reprise",
+    "stop": "Arrêt",
+    "start": "Lancement",
+    "print": "Lancement d’un fichier",
+    "emergencyStop": "Arrêt d’urgence",
+    "send": "Envoi depuis la bibliothèque"
+  },
   "storage": {
     "memory": "Historique en mémoire seulement : il sera perdu au redémarrage.",
     "unavailable": "Dernière écriture de l’historique impossible : vérifiez l’espace disque du dossier de données."

@@ -21,6 +21,7 @@ function build(view: () => Record<string, unknown> = () => ({ events: [] })) {
     diagnostics: { view, fleet: () => [{ id: 'm1', name: 'P2S' }] },
     audit: { read: () => ({ entries: [], storage: 'memory' }) },
     history: { read: () => ({ entries: [], storage: 'memory' }) },
+    library: { list: () => ({ files: [], limits: { fileLimit: 0, quota: 0, used: 0 }, canUpload: false }), remove: () => ({ files: [], limits: { fileLimit: 0, quota: 0, used: 0 }, canUpload: false }), send: async () => ({ path: '', destination: '' }), upload: () => {}, download: () => {} },
     alerts: { list: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), markRead: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), setPreferences: () => ({ alerts: [], unread: 0, preferences: { kinds: [], muted: [] } }), routing: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }), setRouting: () => ({ ntfy: { kinds: [], muted: [] }, smtp: { kinds: [], muted: [] } }), push: { status: () => ({ publicKey: '', devices: [] }), subscribe: () => ({ publicKey: '', devices: [] }), unsubscribe: () => ({ publicKey: '', devices: [] }), test: async () => ({ sent: 0, failed: 0 }) } },
     health: { storage: () => storage(), uptimeSeconds: () => 42.7 },
     fleet: { list: async () => [] },

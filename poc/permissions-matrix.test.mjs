@@ -15,11 +15,13 @@ const anonymous = new Set(['GET /api/session', 'GET /api/health', 'POST /api/log
   'POST /api/invitations/check', 'POST /api/invitations/accept', 'GET /api/oidc/start', 'GET /api/oidc/test', 'GET /api/oidc/callback']);
 // Lectures et actions personnelles permises à tout compte connecté.
 const everyone = new Set(['GET /api/machines', 'GET /api/events', 'GET /api/version', 'GET /api/projects', 'GET /api/production',
-  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'GET /api/history', 'POST /api/alerts/read', 'POST /api/alerts/preferences',
+  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'GET /api/history', 'GET /api/library', 'GET /api/library/{id}', 'POST /api/alerts/read', 'POST /api/alerts/preferences',
   'GET /api/push', 'POST /api/push/subscribe', 'POST /api/push/unsubscribe', 'POST /api/push/test']);
 // Lectures d'une machine visible (observateur : tout le parc ; opérateur : ses machines).
 const machineReads = new Set(['GET /api/machines/{id}/camera', 'GET /api/machines/{id}/camera/{view}', 'GET /api/machines/{id}/camera/preview',
   'GET /api/machines/{id}/camera/preview/{view}', 'GET /api/machines/{id}/controls', 'GET /api/machines/{id}/files', 'GET /api/machines/{id}/file']);
+// Écritures hors machine permises à l'opérateur (bibliothèque MVP-09.2 : dépôt, retrait de ses fichiers, envoi vers ses machines).
+const operatorWrites = new Set(['POST /api/library', 'POST /api/library/{id}/delete', 'POST /api/library/{id}/send']);
 // Pilotage d'une machine attribuée (opérateur).
 const machineWrites = new Set(['POST /api/machines/{id}/command', 'POST /api/machines/{id}/controls', 'POST /api/machines/{id}/files',
   'POST /api/machines/{id}/transfer', 'POST /api/machines/{id}/print']);
@@ -89,7 +91,7 @@ test('matrice des permissions (MVP-04.6) : toutes les routes, lectures filtrées
     if (readable ? [401, 403].includes(seen) : seen !== 403) denied.push(`${route} observateur : ${seen}`);
     // Opérateur sur une machine non attribuée : introuvable ou interdit, jamais traité.
     const other = (await call(method, fill(path, b), body, operator)).status;
-    if (machineRoute ? ![403, 404].includes(other) : (everyone.has(route) ? [401, 403].includes(other) : other !== 403)) denied.push(`${route} opérateur hors portée : ${other}`);
+    if (machineRoute ? ![403, 404].includes(other) : (everyone.has(route) || operatorWrites.has(route) ? [401, 403].includes(other) : other !== 403)) denied.push(`${route} opérateur hors portée : ${other}`);
     // Opérateur sur sa machine : lectures et pilotage admis (la requête vide est refusée par validation, pas par les droits).
     if (machineRoute) {
       const own = (await call(method, fill(path, a), body, operator)).status;

@@ -395,7 +395,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : après R12.2, ouvrir **Historique**. Vue **Fabrications** : filtrer par machine, période et issue. Vue **Événements** : filtrer sur **Commande** et sur **Alerte**. Redémarrer le service FabCore pendant une impression d’essai, puis rouvrir **Historique** une fois la fabrication finie. Se connecter avec un compte opérateur limité à une machine.
   - Attendu : chaque fabrication observée apparaît avec machine, fichier, début, fin, durée et issue (terminée, en erreur, arrêtée, interrompue). La pause, la reprise et l’arrêt envoyés depuis FabCore apparaissent avec le compte qui les a demandés. Après le redémarrage, la fabrication reste suivie jusqu’à sa fin. L’opérateur ne voit que sa machine. Aucune commande n’est envoyée par l’écran Historique.
 
-## R13 · Exploitation
+- [ ] **R12.11 · Bibliothèque et envoi vers une machine**
+  - Action : ouvrir **Bibliothèque**, déposer un petit G-code d’essai adapté à une machine disponible, le télécharger et comparer sa taille. **Envoyer vers une machine** : choisir une seule machine, garder ou modifier le nom, envoyer. Choisir **Ne pas lancer**, vérifier le fichier dans **Fichiers** de la machine, puis le renvoyer sous le même nom. Avec un compte opérateur, vérifier la liste des machines proposées et le retrait d’un fichier déposé par l’administrateur. Sur une copie entre machines (**Transférer**), vérifier qu’une seule destination est proposée.
+  - Attendu : téléchargement identique à l’original ; envoi vers une seule machine, aucune fabrication lancée ; second envoi refusé « Un fichier porte déjà ce nom » ; l’opérateur ne voit que ses machines et ne peut pas retirer le fichier de l’administrateur ; l’envoi apparaît dans **Historique → Événements** avec son auteur.
+
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.
