@@ -376,6 +376,11 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Vérifier l’aperçu, le direct et le retour à l’aperçu avec la caméra de la machine. Contrôler les températures et l’état après reconnexion.
   - Sous supervision, reprendre R12.1 et R12.2 avec un fichier adapté. Comparer les changements sur la machine et la fiche FabCore, notamment la fin de la mise en pause. Reporter les résultats dans R16.
 
+- [ ] **R12.8 · PrusaLink**
+  - Consigner le modèle, le firmware, la version de PrusaLink, le stockage et le mode d’authentification dans R16. Tester une instance LAN avec clé API. Les [essais simulés](protocols/HTTP-LAN.md#prusalink--essais-simulés-du-15-décembre-2026) ne valident aucun modèle.
+  - Vérifier l’inventaire et les sous-dossiers. Envoyer un nouveau fichier adapté, vérifier que l’impression ne démarre pas, puis comparer les octets téléchargés à l’original. Confirmer le refus d’un doublon. Refaire le test en binaire uniquement si le firmware le prend en charge.
+  - Sous supervision, confirmer séparément le lancement, la pause, la reprise et l’annulation du même travail. Comparer les états à l’écran de l’imprimante et dans FabCore. En cas de réponse perdue, contrôler l’état avant toute nouvelle action.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**

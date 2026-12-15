@@ -1,4 +1,5 @@
 import type { MachineData } from './types.ts';
+import { binaryGcode } from './files.ts';
 import { canPilot } from './roles.ts';
 
 export type BatchPhase = 'queued' | 'running' | 'success' | 'error';
@@ -8,7 +9,8 @@ export const connectionSignature = (machine: MachineData) => JSON.stringify([mac
 export const safetySignature = (machine: MachineData) => JSON.stringify([connectionSignature(machine), fileFamily(machine), !!machine.capabilities?.externalFilament]);
 export function transferCandidates(source: MachineData, path: string, machines: MachineData[]) {
   return machines.filter(machine => machine.id !== source.id && machine.capabilities?.files === true &&
-    fileFamily(machine) === fileFamily(source) && (!/\.3mf$/i.test(path) || machine.capabilities?.projects === true));
+    fileFamily(machine) === fileFamily(source) && (!binaryGcode(path) || machine.kind === 'prusalink') &&
+    (!/\.3mf$/i.test(path) || machine.capabilities?.projects === true));
 }
 export function canCopy(source: MachineData | undefined, destination: MachineData | undefined, path: string, role: string) {
   return canPilot(role, 'files') && !!source && !!destination && source.capabilities?.files === true &&

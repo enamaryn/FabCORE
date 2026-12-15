@@ -14,6 +14,8 @@ const source = machine('source');
 
 test('Candidates require storage, same family and explicit project support for .3mf', () => {
   const candidates = [source, machine('plain'), machine('project', { capabilities: { files: true, projects: true } }), machine('laser', { capabilities: { files: true, fileFamily: 'laser', projects: true } }), machine('none', { capabilities: { files: false } })];
+  const prusa = machine('mk4', { kind: 'prusalink' });
+  assert.deepEqual(transferCandidates(source, 'part.bgcode', [...candidates, prusa]), [prusa]);
   assert.deepEqual(transferCandidates(source, 'folder/model.gcode', candidates).map(m => m.id), ['plain', 'project']);
   assert.deepEqual(transferCandidates(source, 'folder/model.3MF', candidates).map(m => m.id), ['project']);
   assert.deepEqual(transferCandidates(candidates[3], 'job.gcode', candidates).map(m => m.id), []);

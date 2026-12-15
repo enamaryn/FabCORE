@@ -50,6 +50,7 @@
   "amsMode": "Utiliser l’AMS de la P2S (expérimental)",
   "amsTitle": "Association des filaments",
   "amsWarning": "Vérifiez les bobines, les couleurs et la compatibilité du profil avant de confirmer. Les numéros du projet peuvent être discontinus.",
+  "binaryPrusa": "Les fichiers BGCODE et BGC nécessitent un firmware compatible. Le visualiseur accepte uniquement le G-code texte.",
   "amsLoading": "Lecture du plateau 3MF et des emplacements…",
   "amsMaterial": "Filament {id}",
   "amsChoose": "Choisir un emplacement",
