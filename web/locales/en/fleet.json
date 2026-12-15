@@ -7,7 +7,6 @@
   "viewFleet": "View fleet",
   "recentActivity": "Recent activity",
   "viewHistory": "View history",
-  "historyDescription": "Status changes received during this session.",
   "emptyAdmin": "Your fleet is empty. Add a machine to get started.",
   "emptyObserver": "No machines in your fleet.",
   "noEvents": "No events received during this session.",

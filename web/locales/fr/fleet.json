@@ -7,7 +7,6 @@
   "viewFleet": "Tout le parc",
   "recentActivity": "Activité récente",
   "viewHistory": "Voir l’historique",
-  "historyDescription": "Changements d’état reçus pendant cette session.",
   "emptyAdmin": "Le parc est vide. Ajoutez une machine pour commencer.",
   "emptyObserver": "Aucune machine dans votre parc.",
   "noEvents": "Aucun événement reçu pendant cette session.",

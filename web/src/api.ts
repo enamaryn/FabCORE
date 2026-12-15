@@ -33,6 +33,13 @@ export type Diagnostics = {
   events: { at: string; area: string; code: string; id: string | null }[];
   machines?: Record<string, { reportAt?: string | null; frameAt?: string | null }>;
 };
+export type JobOutcome = 'running' | 'finished' | 'failed' | 'cancelled' | 'interrupted';
+export type HistoryEventKind = 'status' | 'alert' | 'command';
+export interface HistoryJob { type: 'job'; id: string; at: string; machineId: string; name: string; file: string | null; startedAt: string; endedAt: string | null; durationS: number | null; outcome: JobOutcome; progress: number | null; approximate?: boolean }
+export interface HistoryEvent { type: 'event'; id: string; at: string; machineId: string; name: string; kind: HistoryEventKind; status?: string; from?: string; alert?: AlertKind; command?: string; actor?: string; file?: string | null }
+export type HistoryEntry = HistoryJob | HistoryEvent;
+export type HistoryFilter = { type: 'job' | 'event'; machine?: string; from?: string; outcome?: JobOutcome; kind?: HistoryEventKind; text?: string; before?: string };
+export type HistoryPage = { entries: HistoryEntry[]; storage: 'file' | 'memory' | 'unavailable' };
 export type AuditOutcome = 'ok' | 'refused' | 'failed';
 export type AuditEntry = { at: string; actor: string | null; role: string | null; action: string; status: number; outcome: AuditOutcome; subject?: string; machine?: string; detail?: string; requestId?: string };
 export type AuditFilter = { actor?: string; machine?: string; outcome?: AuditOutcome; text?: string };
@@ -268,6 +275,14 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('alerts/read', {}, signal);
       if (!value || typeof value !== 'object' || !('alerts' in value) || !Array.isArray(value.alerts)) throw new ApiError('response', 502);
       return value as AlertList;
+    },
+    /** Historique des fabrications et événements (MVP-09.1), 100 entrées par page, plus récentes d'abord. */
+    async history(filter: HistoryFilter, signal?: AbortSignal): Promise<HistoryPage> {
+      const query = new URLSearchParams({ type: filter.type, limit: '100' });
+      for (const key of ['machine', 'from', 'outcome', 'kind', 'text', 'before'] as const) { const value = filter[key]?.trim(); if (value) query.set(key, value); }
+      const value = await request('history?' + query.toString(), undefined, signal);
+      if (!value || typeof value !== 'object' || !('entries' in value) || !Array.isArray(value.entries)) throw new ApiError('response', 502);
+      return value as HistoryPage;
     },
     /** Journal d'audit (MVP-04.5), administrateur ; 300 entrées au plus, plus récentes d'abord. */
     async audit(filter: AuditFilter = {}, signal?: AbortSignal): Promise<{ entries: AuditEntry[]; storage: 'file' | 'memory' | 'unavailable' }> {

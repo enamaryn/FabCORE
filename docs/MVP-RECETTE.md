@@ -385,6 +385,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Vérifier l’inventaire et les sous-dossiers. Envoyer un nouveau fichier adapté, vérifier que l’impression ne démarre pas, puis comparer les octets téléchargés à l’original. Confirmer le refus d’un doublon. Refaire le test en binaire uniquement si le firmware le prend en charge.
   - Sous supervision, confirmer séparément le lancement, la pause, la reprise et l’annulation du même travail. Comparer les états à l’écran de l’imprimante et dans FabCore. En cas de réponse perdue, contrôler l’état avant toute nouvelle action.
 
+- [ ] **R12.9 · Historique des fabrications et événements**
+  - Action : après R12.2, ouvrir **Historique**. Vue **Fabrications** : filtrer par machine, période et issue. Vue **Événements** : filtrer sur **Commande** et sur **Alerte**. Redémarrer le service FabCore pendant une impression d’essai, puis rouvrir **Historique** une fois la fabrication finie. Se connecter avec un compte opérateur limité à une machine.
+  - Attendu : chaque fabrication observée apparaît avec machine, fichier, début, fin, durée et issue (terminée, en erreur, arrêtée, interrompue). La pause, la reprise et l’arrêt envoyés depuis FabCore apparaissent avec le compte qui les a demandés. Après le redémarrage, la fabrication reste suivie jusqu’à sa fin. L’opérateur ne voit que sa machine. Aucune commande n’est envoyée par l’écran Historique.
+
 ## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
