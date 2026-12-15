@@ -37,6 +37,23 @@
     ]
   },
   {
+    "id": "moonraker-profiles",
+    "title": "Profils constructeur Moonraker",
+    "files": [
+      "poc/connectors.mjs",
+      "connectors/moonraker/src/index.ts"
+    ],
+    "symbols": [
+      "moonrakerProfile"
+    ],
+    "tests": [
+      "poc/moonraker-profiles.test.mjs"
+    ],
+    "docs": [
+      "poc/CONNECTORS.md"
+    ]
+  },
+  {
     "id": "bambu",
     "title": "P2S LAN (mode Développeur) : suivi, fichiers et commandes",
     "files": [

@@ -4,6 +4,7 @@ Relevé du 19 novembre 2026, base FabCore `7d1e6a4`. Ce dossier décrit le code 
 
 | Fabricant / famille | Modèles ou accès couverts | Dossier |
 | --- | --- | --- |
+| Anycubic | Kobra S1 · Rinkhals | [LAN](ANYCUBIC-LAN.md) |
 | Bambu Lab | P2S ; autres modèles non validés dans FabCore | [LAN](BAMBU-LAN.md), [recherche cloud](BAMBU-CLOUD.md) |
 | Creality | Creality OS selon firmware, K1, K2 et Ender à qualifier | [LAN](CREALITY-LAN.md) |
 | Elegoo | CC1 ; CC2 avec/sans CANVAS, Pause/Stop et chauffe confirmés, inventaire interne proposé | [LAN et commandes](ELEGOO-LAN.md) |
