@@ -22,7 +22,7 @@ test('HTTP catalogue des types de machines : administrateur seulement, sans comp
   assert.equal((await call('/api/connectors', undefined, observer)).status, 403);
   const { body } = await call('/api/connectors', undefined, admin);
   const kinds = body.connectors.map(item => item.kind);
-  for (const kind of ['klipper', 'octoprint', 'prusalink', 'bambu', 'elegoo', 'elegoo-cc1', 'xtool-m2', 'longer-ray5']) assert.ok(kinds.includes(kind), kind);
+  for (const kind of ['klipper', 'octoprint', 'prusalink', 'creality', 'bambu', 'elegoo', 'elegoo-cc1', 'xtool-m2', 'longer-ray5']) assert.ok(kinds.includes(kind), kind);
   assert.ok(!kinds.includes('bambu-cloud'));
   assert.deepEqual(body.connectors.find(item => item.kind === 'klipper'), { kind: 'klipper', model: 'Klipper · Moonraker', form: 'http', port: 7125, required: false });
   assert.deepEqual(Object.keys(body.connectors[0]).sort(), ['form', 'kind', 'model', 'port', 'required']);

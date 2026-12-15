@@ -1,5 +1,9 @@
 {
   "issue": {
+    "creality-connection": "Creality OS injoignable ou rapports interrompus. Vérifiez le réseau local et le port 9999.",
+    "creality-report": "Aucun rapport Creality OS compatible reçu.",
+    "creality-error": "La machine Creality signale une erreur.",
+    "creality-state": "État Creality transitoire ou non confirmé.",
     "ray5-address": "Adresse Ray5 invalide. Utilisez une IPv4 privée et des ports valides.",
     "ray5-connection": "Ray5 injoignable ou connexion interrompue. Vérifiez son adresse, son Wi-Fi et le mode TCP/ESP3D.",
     "ray5-report": "Aucun état GRBL exploitable reçu. Un port ouvert ou une réponse HTTP ne suffit pas ; vérifiez le mode et les ports du firmware.",

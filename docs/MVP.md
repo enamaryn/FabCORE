@@ -26,6 +26,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | À faire |
 | MVP-13 | Open source et documentation | À faire |
+| MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
 
 ## MVP-00 · Cadrage
@@ -157,7 +158,7 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
 - [ ] MVP-05.5 Elegoo · commandes et fichiers CC1/CC2 testés sur simulateurs. [CANVAS individuel expérimental et relevé des deux CC2](protocols/ELEGOO-LAN.md#recette-du-14-décembre-2026). Recette supervisée R12.6 à terminer.
 - [ ] MVP-05.6 OctoPrint · développement et [recette virtuelle](protocols/HTTP-LAN.md#octoprint-203--recette-virtuelle-du-14-décembre-2026) réalisés sur OctoPrint 2.0.3, événements SSE, MJPEG, fichiers et commandes. Validation physique R12.7 en attente.
 - [ ] MVP-05.7 PrusaLink · fichiers texte et binaires, commandes liées au travail et [essais simulés](protocols/HTTP-LAN.md#prusalink--essais-simulés-du-15-décembre-2026) réalisés. Recette sur imprimante R12.8 en attente.
-- [ ] MVP-05.8 Creality : K1, K1C, K1 Max, K2, K2 Plus, Ender selon firmware.
+- [ ] MVP-05.8 Creality · [connecteur LAN expérimental](protocols/CREALITY-LAN.md) testé sur simulateur, supervision, commandes et MJPEG. Recette R12.9 à faire séparément sur K1, K1C, K1 Max, K2, K2 Plus et Ender selon firmware. Fichiers natifs et WebRTC à qualifier.
 - [ ] MVP-05.9 Anycubic, QIDI Tech, Sovol, Flashforge : étude des protocoles, puis connecteurs.
 - [ ] MVP-05.10 Longer (laser) : supervision, sans lancement à distance.
 - [ ] MVP-05.11 Simulateurs de toutes les marques visées (Bambu Lab, Elegoo, Creality, Prusa, Anycubic, QIDI Tech, Sovol, Flashforge, Longer, xTool, Klipper, OctoPrint) pour développer et tester sans matériel. Décidé le 17 novembre 2026 ([POC-11.9](POC.md#poc-11--clôture-du-poc-et-passage-au-mvp)).
@@ -195,9 +196,9 @@ Développement terminé, recette sur site à faire (R9.3 à R9.10). MVP-08.1 env
 
 ## MVP-09 · Historique et fichiers
 
-En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) : ouvert, recette R12.9 à faire.
+En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) : ouvert, recette R12.10 à faire.
 
-- [ ] MVP-09.1 Historique persistant des fabrications et événements, filtrable. **Ouvert** : écran Historique (fabrications avec issue et durée, changements d’état, alertes, commandes envoyées avec leur auteur), filtres machine, période, issue ou type et recherche, droits du compte appliqués côté serveur, stockage `history/` avec reprise après redémarrage. Recette R12.9 à faire.
+- [ ] MVP-09.1 Historique persistant des fabrications et événements, filtrable. **Ouvert** : écran Historique (fabrications avec issue et durée, changements d’état, alertes, commandes envoyées avec leur auteur), filtres machine, période, issue ou type et recherche, droits du compte appliqués côté serveur, stockage `history/` avec reprise après redémarrage. Recette R12.10 à faire.
 - [ ] MVP-09.2 Bibliothèque de fichiers FabCore et transfert vers plusieurs machines.
 - [ ] MVP-09.3 Visualiseur : fichiers de la carte SD et des autres connecteurs lorsque leur contenu est lisible.
 - [ ] MVP-09.4 Inventaire natif des fichiers pour chaque connecteur compatible : interne/cache/SD/USB, dossiers et fichiers préinstallés, indépendamment de l’émetteur. Séparer cet inventaire des copies FabCore et afficher une indisponibilité explicite si la lecture native manque. Première étude à poursuivre : CC2, dont GET_FILE_LIST/1044 reste commenté dans elegoo-link.
@@ -262,10 +263,21 @@ Les anciens lots MVP-10b.1 à MVP-10b.9 sont [archivés dans l’historique](htt
 - [ ] MVP-13.5 Documentation développeur et guide des connecteurs.
 - [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique.
 
+## MVP-13b · Slicer local Community
+
+À développer en fin de MVP, avant la recette de sortie. Priorité basse. Community doit pouvoir préparer une impression FDM entièrement hors ligne. Cette première version servira de base à FabCore Cloud pour les professionnels.
+
+- [ ] MVP-13b.1 Évaluer OrcaSlicer en ligne de commande. Mesurer mémoire, temps de calcul et taille des fichiers sur les installations prises en charge. Prévoir un processus local isolé, des limites de ressources et l’annulation sans bloquer la supervision.
+- [ ] MVP-13b.2 Importer un STL ou un 3MF contenant un maillage exploitable. Si l’archive contient uniquement du G-code déjà tranché, expliquer pourquoi il faut le modèle source. Ne pas exécuter les scripts embarqués.
+- [ ] MVP-13b.3 Choisir machine, buse, matière et profil d’impression. Permettre de régler qualité, remplissage et supports. Conserver le modèle source pour préparer des variantes par machine.
+- [ ] MVP-13b.4 Prévisualiser le résultat, présenter les estimations de durée et de matière disponibles puis enregistrer le fichier compatible dans la bibliothèque. Vérifier les droits et séparer tranchage, transfert et lancement confirmé.
+- [ ] MVP-13b.5 Isoler le code réutilisable de gestion des profils et des travaux de tranchage derrière une interface versionnée. Documenter les formats, erreurs et tests pour la reprise dans FabCore Cloud. Aucune dépendance de Community au service Cloud.
+- [ ] MVP-13b.6 Tester hors ligne un STL, un 3MF avec géométrie, une archive sans maillage et un profil incompatible. Vérifier l’annulation, le nettoyage des fichiers temporaires et l’absence de lancement automatique.
+
 ## MVP-14 · Bêta et recette de sortie
 
 À faire.
 
 - [ ] MVP-14.1 Bêta Community sur une instance auto-hébergée et un seul atelier, avec des machines en LAN et sans compte cloud constructeur. Valider les droits, les parcours dégradés et la restauration.
-- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp) et joindre les preuves de la [recette](MVP-RECETTE.md).
+- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp), y compris le tranchage local de MVP-13b, et joindre les preuves de la [recette](MVP-RECETTE.md).
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).

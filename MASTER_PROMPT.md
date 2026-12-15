@@ -44,6 +44,8 @@ Relier le [Kanban de projets](docs/protocols/PROJECT-KANBAN.md) au [planning de 
 
 Déplacer une carte, modifier un créneau ou transférer un fichier ne lance jamais une fabrication. Séparer préparation, visualisation, transfert, confirmation et démarrage. Tenir compte du stockage réel, de la compatibilité des fichiers et des droits de la personne. Ne pas annoncer une production terminée sur le seul retour à un état disponible.
 
+En fin de MVP, développer le [slicer local Community](docs/MVP.md#mvp-13b--slicer-local-community) en priorité basse. Préparer hors ligne un modèle STL ou 3MF avec géométrie pour une machine donnée. Réutiliser ensuite cette base de code dans FabCore Cloud pour les usages professionnels, sans imposer de compte ni de service distant à Community.
+
 ## 5. Identité et accès
 
 - Proposer les modes local, OIDC et hybride. Préserver l’assistant Pocket ID, la découverte, la vérification des groupes et l’association par identité stable du fournisseur. Garder les secrets côté serveur.
@@ -74,7 +76,7 @@ La cible principale reste un LXC Debian dédié sur Proxmox. Docker Compose est 
 
 Sur une installation neuve, l’utilisateur doit pouvoir franchir les huit étapes de l’assistant, reprendre après interruption et vérifier que le premier compte verrouille le bootstrap. Il peut configurer ses accès, tester les notifications, découvrir ou ajouter les machines en LAN et nommer deux modèles identiques.
 
-Dans l’atelier, il doit pouvoir limiter les droits d’un opérateur, préparer un projet, planifier un travail, consulter l’état et la caméra disponibles, transférer un fichier et confirmer séparément son lancement. La recette vérifie aussi les refus, les incidents, les alertes, l’historique et la restauration. Distinguer un test d’envoi SMTP ou ntfy d’une alerte automatique réellement déclenchée.
+Dans l’atelier, il doit pouvoir limiter les droits d’un opérateur, préparer un projet, trancher un modèle en local, planifier un travail, consulter l’état et la caméra disponibles, transférer un fichier et confirmer séparément son lancement. La recette vérifie aussi les refus, les incidents, les alertes, l’historique et la restauration. Distinguer un test d’envoi SMTP ou ntfy d’une alerte automatique réellement déclenchée.
 
 La [recette MVP](docs/MVP-RECETTE.md) précise les preuves attendues. La bêta Community doit pouvoir être validée sans compte constructeur, sans abonnement et sans dépendre d’une fonction Pro.
 

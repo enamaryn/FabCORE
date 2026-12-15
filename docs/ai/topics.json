@@ -103,6 +103,30 @@
     ]
   },
   {
+    "id": "creality",
+    "title": "Creality OS en LAN · supervision, commandes et caméra",
+    "files": [
+      "connectors/creality/src/index.ts",
+      "poc/creality.mjs",
+      "poc/connectors.mjs"
+    ],
+    "symbols": [
+      "createCrealityMonitor",
+      "createCreality"
+    ],
+    "tests": [
+      "connectors/creality/test/monitor.test.ts",
+      "poc/creality.test.mjs",
+      "src/application/connector-conformance-creality.test.ts",
+      "poc/machine-writes.test.mjs",
+      "web/test/machine-admin.test.mjs"
+    ],
+    "docs": [
+      "docs/protocols/CREALITY-LAN.md",
+      "poc/CONNECTORS.md"
+    ]
+  },
+  {
     "id": "octoprint-prusalink",
     "title": "OctoPrint et PrusaLink : supervision, fichiers et commandes",
     "files": [
