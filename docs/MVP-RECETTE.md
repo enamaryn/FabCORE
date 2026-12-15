@@ -403,6 +403,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : sur une Prusa (PrusaLink), ouvrir **Fichiers** et cliquer **Visualiser** sur un `.bgcode` tranché par PrusaSlicer. Faire de même avec un `.bgcode` déposé dans **Bibliothèque**, puis avec un G-code texte de la bibliothèque. Sur un ordinateur, ouvrir **Visualiser un fichier local** et choisir un `.bgcode`.
   - Attendu : couches et trajectoires identiques à l’aperçu de PrusaSlicer ; aucun fichier modifié ni lancé ; le bouton de retour ramène à la bibliothèque ; un `.bgcode` abîmé affiche « G-code binaire illisible » sans bloquer la page.
 
+- [ ] **R12.13 · Parc en liste, durée écoulée et temps restant**
+  - Action : ouvrir **Machines**, choisir **Liste** puis **Cartes**, recharger la page. Pendant une impression lancée après la mise à jour, relever la durée écoulée sur la carte, dans la liste et sur la fiche, puis la comparer à l’écran de la machine. Mettre en pause et observer.
+  - Attendu : le choix d’affichage est gardé ; la durée écoulée suit l’horloge (à la minute près) ; le restant « ≈ » apparaît après 5 % et reste dans l’ordre de grandeur de la machine ; en pause, seule la durée écoulée reste ; une impression déjà en cours au démarrage de FabCore affiche « au moins » sans estimation.
+
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.

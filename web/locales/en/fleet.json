@@ -44,5 +44,20 @@
   "staleFilament": "Last readings, offline",
   "manualSpool": "Manual entry · informational",
   "equipmentUnknown": "Equipment not reported",
-  "moduleCount": "{count, plural, one {# {system}} other {# {system}}}"
+  "moduleCount": "{count, plural, one {# {system}} other {# {system}}}",
+  "elapsed": "Elapsed {time}",
+  "elapsedApprox": "Elapsed at least {time}",
+  "remaining": "≈ {time} left",
+  "remainingHelp": "Estimate based on progress and elapsed time, not a duration reported by the machine.",
+  "view": "Display",
+  "cards": "Cards",
+  "list": "List",
+  "columns": {
+    "machine": "Machine",
+    "status": "Status",
+    "job": "Job",
+    "progress": "Progress",
+    "times": "Time",
+    "temperatures": "Temperatures"
+  }
 }

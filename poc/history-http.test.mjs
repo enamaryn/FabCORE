@@ -46,6 +46,10 @@ test('historique (MVP-09.1) : fabrications, événements et commandes, filtrés 
   status['192.168.1.40'] = 'printing'; status['192.168.1.41'] = 'printing';
   await until(async () => (await jobs()).length === 2, 'deux fabrications en cours');
   assert.deepEqual((await jobs()).map(job => job.outcome), ['running', 'running']);
+  // MVP-06.1 : le parc expose le début observé de la fabrication en cours, pour la durée écoulée.
+  const listed = (await call('/api/machines', undefined, admin)).body.machines.find(machine => machine.id === voron);
+  const running = (await jobs()).find(job => job.machineId === voron);
+  assert.deepEqual(listed.job, { startedAt: running.startedAt, approximate: false });
 
   // Pause envoyée par FabCore : tracée comme commande avec son auteur.
   assert.equal((await call('/api/machines/' + prusa + '/command', { action: 'pause', confirm: true }, admin)).status, 200);

@@ -32,6 +32,22 @@ test('React parc : toutes les machines, inconnus explicites, texte échappé, au
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /onerror="|<img|<video|camera\/|screen=add/);
   assert.match(html, /Non communiqué/); assert.doesNotMatch(html, /0 °C/);
 });
+test('React parc (MVP-06.1, 06.5) : liste par ligne, temps écoulé et restant estimé, noms échappés', async () => {
+  const { MachineList } = await server.ssrLoadModule('/src/components/FleetPage.tsx');
+  const { JobTimes } = await server.ssrLoadModule('/src/components/JobTimes.tsx');
+  const printing = { ...machine, id: 'p', status: 'printing', progress: 50, file: 'cube.gcode', nozzle: 210, bed: 60, job: { startedAt: new Date(Date.now() - 3600_000).toISOString(), approximate: false } };
+  const html = render(MachineList, { machines: [machine, printing] });
+  assert.equal((html.match(/<tr>/g) ?? []).length, 3);
+  assert.match(html, /&lt;img/); assert.doesNotMatch(html, /<img|onerror="/);
+  assert.match(html, /href="#machine\/p"/); assert.match(html, /cube\.gcode/); assert.match(html, /50 %/);
+  const now = Date.parse(printing.job.startedAt) + 3600_000;
+  assert.match(render(JobTimes, { machine: printing, now }), /Écoulé 1 h 00 · <span[^>]*>reste ≈ 1 h 00/);
+  assert.match(render(JobTimes, { machine: { ...printing, job: { ...printing.job, approximate: true } }, now }), /Écoulé au moins 1 h 00<\/small>/);
+  assert.equal(render(JobTimes, { machine, now }), '');
+  // La page propose les deux affichages ; les cartes restent l'affichage par défaut.
+  const page = render(FleetPage, { machines: [printing], overview: false, role: 'observer', events: [] });
+  assert.match(page, /aria-pressed="true"[^>]*>Cartes/); assert.match(page, />Liste</); assert.match(page, /<article/);
+});
 test('React pastilles : priorité des modules réels, actif, multi-module compact et couleur confinée', () => {
   const data = { ...machine, manualSpool: { material: 'ABS', color: '#FF00FF' }, filaments: [
     { id: 0, slots: [{ id: 0, occupied: true, color: '#FFFFFF' }] },

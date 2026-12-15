@@ -373,15 +373,21 @@
       "poc/filaments.mjs",
       "poc/manual-spool.mjs",
       "web/src/components/machine/MachineDetail.tsx",
-      "web/src/components/FleetPage.tsx"
+      "web/src/components/FleetPage.tsx",
+      "web/src/components/JobTimes.tsx",
+      "web/src/job-time.ts"
     ],
     "symbols": [
       "MachineDetail",
-      "FleetPage"
+      "FleetPage",
+      "MachineList",
+      "jobTime"
     ],
     "tests": [
       "poc/manual-spool.test.mjs",
-      "web/test/cockpit.test.mjs"
+      "web/test/cockpit.test.mjs",
+      "web/test/components.test.mjs",
+      "web/test/job-time.test.ts"
     ],
     "docs": [
       "docs/PRODUCT.md"

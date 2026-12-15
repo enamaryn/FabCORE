@@ -163,6 +163,11 @@ export function createHistory({ directory, now = () => new Date() }: { directory
     command(machine: Machine, command: string, actor: string | null, file?: string | null) {
       return event(machine, { kind: 'command', command: clip(command, 40) ?? 'command', ...(actor ? { actor: clip(actor, 128)! } : {}), ...(file ? { file: clip(file, 200) } : {}) });
     },
+    /** Fabrication en cours d'une machine (MVP-06.1) : début observé par FabCore, approximatif si déjà lancée à la première lecture. */
+    current(machineId: string): { startedAt: string; approximate: boolean } | null {
+      const job = running.get(machineId);
+      return job ? { startedAt: job.startedAt, approximate: job.approximate === true } : null;
+    },
     /** Machine retirée : sa fabrication ouverte est close, son historique conservé. */
     forget(machineId: string) { if (running.has(machineId)) close(machineId, 'interrupted'); },
     /** Plus récentes d'abord ; fabrications en cours en tête (sans `before`). */

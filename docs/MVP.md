@@ -170,13 +170,13 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
 
 ## MVP-06 · Supervision et pilotage
 
-En cours. Le cockpit React intègre la console G-code ([#162](https://github.com/enamaryn/FabCORE/pull/162)). La recette matérielle reste ouverte.
+En cours. Le cockpit React intègre la console G-code ([#162](https://github.com/enamaryn/FabCORE/pull/162)). La recette matérielle reste ouverte. Tri du 15 décembre 2026 : l’arrêt avec confirmation (06.2) et les commandes de chauffe, ventilateurs et axes (06.3) existent dans la fiche machine selon les capacités ; leur recette matérielle reste à faire. 06.1 et 06.5 : ouverts, recette R12.13 à faire. 06.4 dépend des connecteurs (MVP-05).
 
-- [ ] MVP-06.1 Durée écoulée, temps restant et travail en cours pour tous les connecteurs qui les fournissent.
+- [ ] MVP-06.1 Durée écoulée, temps restant et travail en cours pour tous les connecteurs qui les fournissent. **Ouvert** : aucun connecteur ne remonte encore de durée native ; FabCore affiche sur les cartes, la liste et la fiche la durée écoulée depuis le début qu’il a observé (historique MVP-09.1, « au moins » si la fabrication tournait déjà à sa première lecture) et un temps restant **estimé** d’après la progression (à partir de 5 %, jamais en pause ni avec un début approximatif). Durées natives des connecteurs (Moonraker, Bambu, OctoPrint, PrusaLink) à ajouter après MVP-05.
 - [ ] MVP-06.2 Annulation d’une fabrication avec confirmation.
 - [ ] MVP-06.3 Températures, ventilateurs et déplacements d’axes selon capacités, avec confirmations.
 - [ ] MVP-06.4 Terminal G-code étendu aux autres connecteurs compatibles après validation.
-- [ ] MVP-06.5 Vues grille et liste du parc.
+- [ ] MVP-06.5 Vues grille et liste du parc. **Ouvert** : boutons **Cartes** et **Liste** sur le parc et la vue d’ensemble ; la liste montre machine, état, fichier, progression, temps et températures ; choix gardé par le navigateur.
 
 ## MVP-07 · Caméras
 
@@ -200,11 +200,11 @@ Développement terminé, recette sur site à faire (R9.3 à R9.10). MVP-08.1 env
 
 ## MVP-09 · Historique et fichiers
 
-En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) et MVP-09.2 (bibliothèque, envoi vers une machine) : fusionnés, recettes R12.10 et R12.11 à faire. MVP-09.3 (visualiseur pour G-code binaire et bibliothèque) : ouvert, recette R12.12 à faire.
+En cours. Les fichiers et transferts sont intégrés dans React. Voir la [matrice de parité](MIG-06-PARITY.md) pour la recette des parcours. MVP-09.1 (historique persistant) et MVP-09.2 (bibliothèque, envoi vers une machine) : fusionnés, recettes R12.10 et R12.11 à faire. MVP-09.3 (visualiseur pour G-code binaire et bibliothèque) : fusionné, recette R12.12 à faire.
 
 - [ ] MVP-09.1 Historique persistant des fabrications et événements, filtrable. **Fusionné** ([#211](https://github.com/enamaryn/FabCORE/pull/211)) : écran Historique (fabrications avec issue et durée, changements d’état, alertes, commandes envoyées avec leur auteur), filtres machine, période, issue ou type et recherche, droits du compte appliqués côté serveur, stockage `history/` avec reprise après redémarrage. Recette R12.10 à faire.
 - [ ] MVP-09.2 Bibliothèque de fichiers FabCore et envoi vers une machine. **Fusionné** ([#212](https://github.com/enamaryn/FabCORE/pull/212)) : écran **Bibliothèque** (dépôt, téléchargement, retrait, envoi vers une seule machine sans lancement, puis lancement facultatif confirmé), stockage `library/` du dossier de données (512 Mio par fichier, 10 Gio au total), type de machine par fichier, droits vérifiés côté serveur, envoi tracé dans l’historique. L’envoi vers plusieurs machines est retiré de Community (décision du 15 décembre 2026) : la copie entre machines ne propose plus qu’une destination. Recette R12.11 à faire.
-- [ ] MVP-09.3 Visualiseur : fichiers de la carte SD et des autres connecteurs lorsque leur contenu est lisible. **Ouvert** : le G-code binaire Prusa (`.bgcode`, `.bgc`) s’ouvre dans le visualiseur depuis la machine, la bibliothèque ou l’appareil ; il est demandé tel quel au serveur et décodé dans le navigateur (Deflate, Heatshrink, MeatPack, sommes de contrôle vérifiées). Les fichiers de la bibliothèque (sauf projets `.3mf`) ont un bouton **Visualiser**, en mode laser pour les fichiers déclarés laser. Le suivi en direct reste réservé au G-code texte, dont la position de lecture est connue. Restent hors de portée sans connecteur : carte SD d’OctoPrint (non lisible par l’API), fichiers natifs Creality et xTool (MVP-09.4). Recette R12.12 à faire.
+- [ ] MVP-09.3 Visualiseur : fichiers de la carte SD et des autres connecteurs lorsque leur contenu est lisible. **Fusionné** ([#213](https://github.com/enamaryn/FabCORE/pull/213)) : le G-code binaire Prusa (`.bgcode`, `.bgc`) s’ouvre dans le visualiseur depuis la machine, la bibliothèque ou l’appareil ; il est demandé tel quel au serveur et décodé dans le navigateur (Deflate, Heatshrink, MeatPack, sommes de contrôle vérifiées). Les fichiers de la bibliothèque (sauf projets `.3mf`) ont un bouton **Visualiser**, en mode laser pour les fichiers déclarés laser. Le suivi en direct reste réservé au G-code texte, dont la position de lecture est connue. Restent hors de portée sans connecteur : carte SD d’OctoPrint (non lisible par l’API), fichiers natifs Creality et xTool (MVP-09.4). Recette R12.12 à faire.
 - [ ] MVP-09.4 Inventaire natif des fichiers pour chaque connecteur compatible : interne/cache/SD/USB, dossiers et fichiers préinstallés, indépendamment de l’émetteur. Séparer cet inventaire des copies FabCore et afficher une indisponibilité explicite si la lecture native manque. Première étude à poursuivre : CC2, dont GET_FILE_LIST/1044 reste commenté dans elegoo-link.
 - [ ] MVP-09.5 Appliquer le même contrat aux futures familles résine, CNC et laser, avec formats et commandes propres ; ne pas déduire la visualisation ou le lancement d’un fichier natif du seul support G-code. Recherche, tri et pagination communs ; source du stockage et limites de chargement visibles.
 

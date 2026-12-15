@@ -25,3 +25,4 @@
 .alert-preferences>summary{cursor:pointer;font-weight:600}.alert-preferences{display:grid;gap:12px}.alert-filter{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:12px;margin:0}.alert-filter legend{font-weight:600;padding:0 6px}.alert-filter-group{display:grid;gap:6px}.alert-filter-group label{gap:8px;align-items:center}.alert-filter-group input{width:auto;min-height:20px}.alert-routing-channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .push-devices{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
 .push-devices li{border-top:1px solid var(--line);padding-top:6px}
+.job-times{color:var(--dim)}.fleet-list th[scope=row]{text-align:left}.fleet-list-name{display:grid;gap:2px}.fleet-list-name small{color:var(--dim);font-weight:400}.fleet-list-file{max-width:28ch;overflow-wrap:anywhere}
