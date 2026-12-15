@@ -210,6 +210,7 @@ const definitions = {
       maturity: 'experimental', validatedFirmware: [], limitations: ['Inventaire limité aux copies transférées par FabCore.'] },
     camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true
   }),
+  'moonraker-sovol': moonrakerProfile('Sovol', 'Sovol · SV08 · Moonraker'),
   'xtool-m2': localConnector('xTool · M2', 'xtool-m2', (host, _data, existing) => ({
     origin: `wss://${host}:28900`, serial: existing?.serial, fingerprint: existing?.fingerprint,
     ...(existing?.origin === `wss://${host}:28900` && existing.pairingToken ? { pairingToken: existing.pairingToken } : {})
