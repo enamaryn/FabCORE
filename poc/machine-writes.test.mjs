@@ -74,6 +74,28 @@ test('machines : origine avant droits, droits avant corps, corps et configuratio
   assert.deepEqual(await send('/api/machines/delete', { raw: '[]', cookie: admin }), [401, { error: 'sign-in' }], 'session d’un autre serveur inconnue');
 });
 
+test('moonraker-qidi · enregistrement et pause confirmée par relecture', async ctx => {
+  let paused = false, writes = 0;
+  const { admin, send } = await start(ctx, { fetchFiles: async (url) => {
+    if (url.endsWith('/printer/print/pause')) {
+      writes++;
+      paused = true;
+      return Response.json({ result: 'ok' });
+    }
+    const state = paused ? 'paused' : 'printing';
+    return Response.json({ result: { status: { webhooks: { state: 'ready' }, print_stats: { state } } } });
+  } });
+  const body = { kind: 'moonraker-qidi', name: 'LAN', origin: 'http://10.0.0.5:7125', apiKey: 'secret59' };
+  const [created, result] = await send('/api/machines', { cookie: admin, body });
+  assert.equal(created, 201);
+  const [, fleet] = await send('/api/machines', { cookie: admin });
+  assert.equal(fleet.machines[0].kind, body.kind);
+  assert.equal(JSON.stringify(fleet).includes('secret59'), false);
+  assert.equal(writes, 0);
+  assert.deepEqual(await send('/api/machines/' + result.id + '/command', { cookie: admin, body: { action: 'pause' } }), [200, { status: 'paused' }]);
+  assert.equal(writes, 1);
+});
+
 test('machines : ajout, doublon, test, édition, appairage refusé, suppression et limite', async ctx => {
   const { send, admin, reads } = await start(ctx);
   assert.deepEqual(await send('/api/machines', { raw: '{', cookie: admin }), [400, { error: 'invalid' }]);

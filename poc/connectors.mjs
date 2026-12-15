@@ -117,6 +117,7 @@ const definitions = {
         maturity: 'experimental', validatedFirmware: [], limitations: ['Firmware LAN compatible requis. Caméra MJPEG uniquement, sans WebRTC.'] },
       live: true, verify: true, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop']
     }),
+  'moonraker-qidi': moonrakerProfile('QIDI Tech', 'QIDI Tech · Plus4 · Moonraker'),
   prusalink: httpConnector('PrusaLink', 80, true, async ({ readPrusa, fetchFiles }) => {
     const mod = await import('./prusalink.mjs');
     const read = readPrusa ?? mod.readPrusaLink;
