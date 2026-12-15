@@ -51,6 +51,23 @@ async function elegooCamera(machine, output, signal, onFrame, openCamera, identi
   if (!(await streamCamera(url, output, signal, openCamera, onFrame))) return 'invalid-stream';
 }
 
+function moonrakerProfile(manufacturer, model) {
+  return httpConnector(model, 7125, false, async ({ fetchFiles }) => {
+    const mod = await import('./moonraker.mjs');
+    const read = (machine, options) => mod.readMoonraker(machine, fetchFiles, options?.signal);
+    return {
+      read, probe: probeStatus(read, ['print']),
+      command: (machine, action) => mod.commandMoonraker(machine, action, fetchFiles),
+      files: mod.createMoonrakerFiles(fetchFiles),
+      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame)
+    };
+  }, {
+    profile: { manufacturer, protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'manual', fileStart: true,
+      maturity: 'experimental', validatedFirmware: [], limitations: ['API Moonraker accessible requise. Caméra MJPEG déclarée uniquement.'] },
+    verify: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, camera: true
+  });
+}
+
 const definitions = {
   'longer-ray5': localConnector('Longer · Ray5 Wi-Fi', 'longer-ray5', (host, data) => {
     const transport = data.transport ?? 'tcp';
@@ -99,6 +116,7 @@ const definitions = {
         maturity: 'experimental', validatedFirmware: [], limitations: ['Firmware LAN compatible requis. Caméra MJPEG uniquement, sans WebRTC.'] },
       live: true, verify: true, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop']
     }),
+  'moonraker-qidi': moonrakerProfile('QIDI Tech', 'QIDI Tech · Plus4 · Moonraker'),
   prusalink: httpConnector('PrusaLink', 80, true, async ({ readPrusa, fetchFiles }) => {
     const mod = await import('./prusalink.mjs');
     const read = readPrusa ?? mod.readPrusaLink;

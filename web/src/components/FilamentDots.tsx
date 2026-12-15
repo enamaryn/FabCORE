@@ -11,7 +11,7 @@ export function filamentInk(color: string): string {
 }
 export function FilamentDots({ machine }: { machine: MachineData }) {
   const { t } = useTranslation('fleet');
-  if (!filamentKinds.has(machine.kind)) return null;
+  if (!machine.kind?.startsWith('moonraker-') && !filamentKinds.has(machine.kind)) return null;
   const system = machine.kind === 'elegoo' ? 'CANVAS' : machine.kind.startsWith('bambu') ? 'AMS' : null;
   const units = Array.isArray(machine.filaments) ? machine.filaments.filter(unit => unit && Array.isArray(unit.slots)).map(unit => ({ ...unit, slots: unit.slots.filter(slot => slot && Number.isFinite(slot.id)) })) : null;
   const shown = units?.find(unit => unit.slots.some(slot => slot.active && slot.occupied !== false)) ?? units?.[0];
