@@ -151,6 +151,11 @@
     "liveAll": "Tout en direct",
     "stopAll": "Arrêter le direct",
     "limit": "FabCore relaie au plus {count} flux en direct à la fois : « Tout en direct » ouvre les {count} premiers.",
-    "empty": "Aucune caméra disponible pour votre compte."
+    "empty": "Aucune caméra disponible pour votre compte.",
+    "lightOn": "Éclairer",
+    "lightOff": "Éteindre",
+    "lightAll": "Tout éclairer",
+    "lightAllOff": "Tout éteindre",
+    "lightFailed": "Éclairage non confirmé par la machine : vérifiez sur la fiche."
   }
 }

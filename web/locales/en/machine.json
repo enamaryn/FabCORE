@@ -151,6 +151,11 @@
     "liveAll": "All live",
     "stopAll": "Stop live view",
     "limit": "FabCore relays at most {count} live streams at once: “All live” opens the first {count}.",
-    "empty": "No camera available for your account."
+    "empty": "No camera available for your account.",
+    "lightOn": "Light on",
+    "lightOff": "Light off",
+    "lightAll": "All lights on",
+    "lightAllOff": "All lights off",
+    "lightFailed": "Light change not confirmed by the machine: check the machine page."
   }
 }

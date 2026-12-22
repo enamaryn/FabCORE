@@ -27,6 +27,7 @@ Le [prompt maître V3](../MASTER_PROMPT.md) fixe le périmètre des éditions. C
 - Le flux est relayé par le serveur et partagé entre spectateurs, pour ne pas multiplier les connexions vers la machine.
 - xTool M2 : vues angle, centrale et outil sélectionnables, angle par défaut. Ne pas présenter une succession de captures comme une vidéo.
 - Écran **Caméras** : toutes les caméras permises au compte, aperçu rafraîchi hors direct ; le direct reste une action explicite (par caméra ou « Tout en direct »), dans la limite des flux relayés par le serveur.
+- Sur l'écran **Caméras**, un compte autorisé aux réglages allume ou éteint l'éclairage pilotable de chaque machine filmée, ou de toutes (« Tout éclairer », « Tout éteindre »). Aucune commande sans clic, aucun nouvel essai automatique.
 - Plein écran du navigateur sur la fiche et le mur ; sans plein écran (iPhone), « Pleine page ». Le direct se reconnecte seul après une coupure ou un gel, et reprend au retour en ligne de la machine ; un refus de droits n’est jamais réessayé.
 - Par compte, l’administrateur peut limiter les caméras visibles (par défaut : toutes celles des machines du compte). Une caméra non permise s’affiche comme telle, distincte d’une caméra non prise en charge ou indisponible.
 
