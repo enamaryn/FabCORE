@@ -2,8 +2,9 @@
 // MVP-07.3). Hors direct, un aperçu rafraîchi toutes les 30 s ; le direct est demandé caméra par caméra ou pour
 // toutes à la fois, dans la limite de flux simultanés du serveur. Rien n'est ouvert sur l'écran Parc.
 // Éclairage : bouton par caméra et « Tout éclairer » / « Tout éteindre » pour les comptes autorisés aux réglages,
-// sur les éclairages que la machine déclare pilotables. Aucune commande n'est envoyée sans clic.
-import { useState } from 'react';
+// sur les éclairages que la machine déclare pilotables. Aucune commande n'est envoyée sans clic. Allumer ouvre
+// aussi le direct ; le bouton prend l'état demandé dès le clic, puis l'état confirmé par la machine.
+import { useEffect, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { MachineData } from '../../types.js';
@@ -57,36 +58,61 @@ export function CamerasPage({ machines, api, role }: { machines: MachineData[]; 
   const [live, setLive] = useState<ReadonlySet<string>>(new Set());
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  // État demandé affiché aussitôt au clic, jusqu'à la confirmation de la machine (ou retiré en cas d'échec).
+  // `since` : moment où la machine a accepté la commande (Infinity pendant l'envoi) ; seule une lecture plus récente confirme.
+  const [wanted, setWanted] = useState<ReadonlyMap<string, { value: boolean; since: number }>>(new Map());
   const ready = shown.filter(machine => cameraAvailability(machine) === 'ready');
   const lit = ready.filter(machine => machine.capabilities?.controls === true);
   // Réglages relus toutes les 15 s, seulement pour les comptes qui peuvent piloter l'éclairage.
   const controls = useQueries({ queries: lit.map(machine => ({
     queryKey: ['camera-lights', machine.id, role], queryFn: ({ signal }: { signal: AbortSignal }) => api.controls(machine.id, signal),
-    enabled: canPilot(role, 'controls'), retry: false, refetchInterval: 15_000, staleTime: 5_000,
+    enabled: canPilot(role, 'controls'), retry: false, refetchInterval: wanted.has(machine.id) ? 2_000 : 15_000, staleTime: 1_000,
   })) });
-  const lights = new Map(lit.map((machine, index) => [machine.id, { machine, controls: controls[index]?.data ?? null, ...tileLight(machine, controls[index]?.data ?? null, role) }]));
+  // Une lecture qui montre l'état demandé le confirme : l'affichage reprend alors l'état lu.
+  const confirmed = lit.filter((machine, index) => {
+    const request = wanted.get(machine.id), query = controls[index];
+    return request && query && query.dataUpdatedAt > request.since && lightOn(query.data) === request.value;
+  }).map(machine => machine.id).join(',');
+  useEffect(() => { if (confirmed) setWanted(current => new Map([...current].filter(([id]) => !confirmed.split(',').includes(id)))); }, [confirmed]);
+  const lights = new Map(lit.map((machine, index) => {
+    const state = tileLight(machine, controls[index]?.data ?? null, role);
+    return [machine.id, { machine, controls: controls[index]?.data ?? null, ...state, on: wanted.get(machine.id)?.value ?? state.on }];
+  }));
   const anyLive = shown.some(machine => live.has(machine.id));
   const usable = [...lights.values()].filter(entry => entry.usable);
   const flip = (set: ReadonlySet<string>, id: string, value: boolean) => { const next = new Set(set); if (value) next.add(id); else next.delete(id); return next; };
   const change = (id: string, value: boolean) => setLive(current => flip(current, id, value));
+  const want = (id: string, value: boolean | null, since = Infinity) => setWanted(current => { const next = new Map(current); if (value === null) next.delete(id); else next.set(id, { value, since }); return next; });
+  /** Allumer ouvre aussi le direct (pour voir la machine éclairée), dans la limite des flux relayés. */
+  const watch = (ids: string[]) => setLive(current => {
+    const next = new Set(current);
+    for (const id of ids) if (next.size < liveLimit) next.add(id);
+    return next;
+  });
   async function light(id: string, value: boolean) {
     const entry = lights.get(id);
     if (!entry?.usable || sending.has(id)) return;
-    setSending(current => flip(current, id, true)); setFailed(current => flip(current, id, false));
+    setSending(current => flip(current, id, true)); setFailed(current => flip(current, id, false)); want(id, value);
     const duringPrint = ['printing', 'paused'].includes(entry.machine.status);
-    try { for (const command of lightCommands(entry.controls, value)) await api.control(id, { ...command, confirm: true, duringPrint }); }
-    catch { setFailed(current => flip(current, id, true)); } // jamais de nouvel essai automatique
-    finally { setSending(current => flip(current, id, false)); await client.invalidateQueries({ queryKey: ['camera-lights', id] }); }
+    try {
+      for (const command of lightCommands(entry.controls, value)) await api.control(id, { ...command, confirm: true, duringPrint });
+      // Accepté : certaines machines (P2S) rapportent le nouvel état avec retard. L'état demandé reste affiché
+      // jusqu'à ce qu'une lecture le confirme, au plus 30 s, sans nouvelle commande.
+      const since = Date.now();
+      want(id, value, since);
+      setTimeout(() => setWanted(current => current.get(id)?.since === since ? new Map([...current].filter(([key]) => key !== id)) : current), 30_000);
+    } catch { want(id, null); setFailed(current => flip(current, id, true)); } // jamais de nouvel essai automatique
+    finally { setSending(current => flip(current, id, false)); void client.invalidateQueries({ queryKey: ['camera-lights', id] }); }
   }
   const allLit = usable.length > 0 && usable.every(entry => entry.on === true);
   return <>
     <div className="hero"><div><h1 tabIndex={-1}>{t('cameras.title')}</h1><p>{t('cameras.description')}</p></div>
       {ready.length > 0 && <div className="row wrap">
-        {usable.length > 0 && <button type="button" disabled={usable.some(entry => sending.has(entry.machine.id))} onClick={() => { for (const entry of usable) void light(entry.machine.id, !allLit); }}>{t(allLit ? 'cameras.lightAllOff' : 'cameras.lightAll')}</button>}
+        {usable.length > 0 && <button type="button" disabled={usable.some(entry => sending.has(entry.machine.id))} onClick={() => { if (!allLit) watch(usable.map(entry => entry.machine.id)); for (const entry of usable) void light(entry.machine.id, !allLit); }}>{t(allLit ? 'cameras.lightAllOff' : 'cameras.lightAll')}</button>}
         <button type="button" className="primary" onClick={() => setLive(anyLive ? new Set() : new Set(ready.slice(0, liveLimit).map(machine => machine.id)))}>{t(anyLive ? 'cameras.stopAll' : 'cameras.liveAll')}</button></div>}</div>
     {ready.length > liveLimit && <p className="notice" role="note">{t('cameras.limit', { count: liveLimit })}</p>}
     {shown.length ? <div className="camera-wall">{shown.map(machine => <CameraTile key={machine.id} machine={machine} api={api} live={live.has(machine.id)} onLive={value => change(machine.id, value)}
-      light={lights.get(machine.id) ?? { on: null, usable: false }} sending={sending.has(machine.id)} failed={failed.has(machine.id)} onLight={value => { void light(machine.id, value); }} />)}</div>
+      light={lights.get(machine.id) ?? { on: null, usable: false }} sending={sending.has(machine.id)} failed={failed.has(machine.id)} onLight={value => { if (value) watch([machine.id]); void light(machine.id, value); }} />)}</div>
       : <p className="panel">{t('cameras.empty')}</p>}
   </>;
 }
