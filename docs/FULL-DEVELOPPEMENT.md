@@ -20,6 +20,7 @@ Même convention que le [POC](POC.md#lire-ce-plan) : étapes `FD-xx`, sous-étap
 | FD-08 | Intégrations et API publique | À faire |
 | FD-09 | Visualisation avancée | À faire |
 | FD-10 | Assistance IA optionnelle | À faire |
+| FD-11 | [Reverse Engineering Studio](architecture/reverse-engineering-studio.md) | Cadrage à valider |
 
 ## FD-00 · Cadrage et priorisation
 
@@ -105,3 +106,9 @@ Demande utilisateur du 18 novembre 2026 : réunir planification de production et
 ## FD-10 · Assistance IA optionnelle
 
 - [ ] FD-10.1 Cas d’usage à définir (diagnostic d’erreur, détection d’échec caméra), désactivés par défaut, sans envoi de données sans accord explicite.
+
+## FD-11 · Reverse Engineering Studio
+
+- [ ] FD-11.0 Valider le [dossier de conception et les tickets R1 à R18](architecture/reverse-engineering-studio.md) pendant la priorisation FD-00.
+- [ ] FD-11.1 Relier les pièces aux projets, importer et inspecter les versions STL, OBJ et PLY, mesurer puis préparer un travail depuis la version approuvée. Réutiliser la bibliothèque, FD-09 et le contrat du slicer MVP-13b dès sa disponibilité.
+- [ ] FD-11.2 Qualifier ensuite les sessions photo et workers locaux ou LAN, la simulation de capture, la reprise CAO, le contrôle qualité et le passeport pièce avec FD-05 à FD-07. Toute campagne matérielle nécessite une autorisation distincte.
