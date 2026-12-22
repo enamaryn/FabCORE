@@ -13,6 +13,10 @@ export function lightOn(controls: ControlState | null | undefined): boolean | nu
   return lights.some(light => light.value === true);
 }
 
-/** Commandes pour mettre tous les éclairages pilotables à `value` (ceux déjà dans cet état sont laissés). */
+/**
+ * Commandes pour mettre tous les éclairages pilotables à `value`. Chacun reçoit la commande, même s'il semble
+ * déjà dans cet état : certaines machines (P2S) rapportent leur éclairage avec retard, et une lecture périmée ne
+ * doit pas empêcher d'éteindre. La commande est idempotente.
+ */
 export const lightCommands = (controls: ControlState | null | undefined, value: boolean) =>
-  writableLights(controls).filter(light => light.value !== value).map(light => ({ action: 'light' as const, id: light.id, value }));
+  writableLights(controls).map(light => ({ action: 'light' as const, id: light.id, value }));

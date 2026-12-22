@@ -61,8 +61,8 @@ test('éclairage du mur : bouton selon le rôle, l’état de la machine et les 
   const controls = (lights, status = 'ready') => ({ status, heaters: [], fans: [], lights });
   const two = controls([{ id: 'chamber_light', value: false, writable: true }, { id: 'aux', value: true, writable: true }, { id: 'ro', value: false, writable: false }]);
   assert.equal(lightOn(two), true);
-  assert.deepEqual(lightCommands(two, true), [{ action: 'light', id: 'chamber_light', value: true }]);
-  assert.deepEqual(lightCommands(two, false), [{ action: 'light', id: 'aux', value: false }], 'éclairage en lecture seule jamais commandé');
+  assert.deepEqual(lightCommands(two, true), [{ action: 'light', id: 'chamber_light', value: true }, { action: 'light', id: 'aux', value: true }]);
+  assert.deepEqual(lightCommands(two, false), [{ action: 'light', id: 'chamber_light', value: false }, { action: 'light', id: 'aux', value: false }], 'lecture périmée ignorée, éclairage en lecture seule jamais commandé');
   assert.equal(lightOn(controls([{ id: 'x', value: null, writable: true }])), null);
   const lit = machine('1', { capabilities: { camera: true, controls: true } });
   const off = controls([{ id: 'chamber_light', value: false, writable: true }]);
