@@ -33,7 +33,7 @@ Les deux CC2 ont changé de firmware depuis le premier relevé. Sélectionner le
 | CC2 Canva | Elegoo officiel, LAN actif, OTA `02.02.00.03`, protocole `1.0.0` | Identité HTTP conforme à la fiche, état prêt dans les journaux FabCore. Deux ouvertures de `/video` sur 8080 refusées avant toute réponse HTTP (`ECONNREFUSED`). Voir [#170](https://github.com/enamaryn/FabCORE/issues/170). |
 | CC2 | OpenCentauri, Moonraker, Klipper `Release - 26.11.0` | État prêt, températures disponibles, configuration lisible, inventaire vide. Une webcam déclarée, réponse MJPEG 200 et trame JPEG reçue. |
 
-La caméra de la Canva est indisponible indépendamment de la supervision. Le refus ne permet pas de conclure à une panne matérielle ni à un lien avec le timelapse. Aucune modification de paramètre, seconde connexion MQTT ou commande de fabrication pendant ces vérifications.
+La caméra de la Canva est indisponible indépendamment de la supervision. Le refus ne permet pas de conclure à une panne matérielle ni à un lien avec le timelapse. Suite : la caméra restait muette aussi sous COSMOS, une panne matérielle a été constatée puis réparée (22 décembre 2026). Refaire l’aperçu et le direct en recette R12.14. Aucune modification de paramètre, seconde connexion MQTT ou commande de fabrication pendant ces vérifications.
 
 ## Association CANVAS expérimentale
 

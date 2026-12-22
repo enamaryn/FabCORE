@@ -18,7 +18,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-04 | Comptes, rôles et permissions | Fusionné (recette à faire) |
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
 | MVP-06 | Supervision et pilotage | En cours |
-| MVP-07 | Caméras | 07.1 à 07.3 en revue, 07.4 à faire |
+| MVP-07 | Caméras | 07.1 à 07.3 fusionnés, recette R12.14 à faire ; 07.4 à faire |
 | MVP-08 | Notifications et alertes | Développement terminé, recette R9 à faire |
 | MVP-09 | Historique et fichiers | En cours |
 | MVP-10 | Agent local et FabCore Cloud | Piste Pro à cadrer |
@@ -180,11 +180,11 @@ En cours. Le cockpit React intègre la console G-code ([#162](https://github.com
 
 ## MVP-07 · Caméras
 
-En cours. Diagnostics CC2 fusionnés dans [#166](https://github.com/enamaryn/FabCORE/pull/166) et en-têtes MJPEG dans [#169](https://github.com/enamaryn/FabCORE/pull/169) ; [suivi #170](https://github.com/enamaryn/FabCORE/issues/170) clos. La caméra de la CC2 Canvas de l’atelier ne fournit aucune image, ni sous le firmware d’origine ni sous COSMOS : panne matérielle probable, hors FabCore. 07.1 à 07.3 : PR ouverte, recette R12.14 à faire.
+En cours. Diagnostics CC2 fusionnés dans [#166](https://github.com/enamaryn/FabCORE/pull/166) et en-têtes MJPEG dans [#169](https://github.com/enamaryn/FabCORE/pull/169) ; [suivi #170](https://github.com/enamaryn/FabCORE/issues/170) clos. La caméra de la CC2 Canvas de l’atelier, en panne matérielle (aucune image ni sous le firmware d’origine ni sous COSMOS), est réparée depuis le 22 décembre 2026 : elle peut servir à la recette. 07.1 à 07.3 fusionnés dans [#222](https://github.com/enamaryn/FabCORE/pull/222), recette R12.14 à faire.
 
-- [x] MVP-07.1 Vue globale de toutes les caméras : écran **Caméras** (`#cameras`), aperçu rafraîchi toutes les 30 s, direct caméra par caméra ou « Tout en direct » dans la limite des 8 flux relayés par le serveur. *Ouvert.*
-- [x] MVP-07.2 Plein écran du navigateur (repli « Pleine page » sans plein écran, iPhone) et reconnexion automatique : flux lu par `fetch`, gel détecté après 15 s sans image, nouvel essai à 2, 4, 8, 16 puis 30 s, reprise au retour en ligne de la machine ; aucun essai après un refus de droits. *Ouvert.*
-- [x] MVP-07.3 Permissions par caméra : par compte, toutes les caméras de ses machines (par défaut) ou seulement celles cochées dans **Comptes et accès** ; refus `403 camera-forbidden` côté serveur, flux ouverts coupés au retrait. *Ouvert.*
+- [x] MVP-07.1 Vue globale de toutes les caméras : écran **Caméras** (`#cameras`), aperçu rafraîchi toutes les 30 s, direct caméra par caméra ou « Tout en direct » dans la limite des 8 flux relayés par le serveur. *Fusionné ([#222](https://github.com/enamaryn/FabCORE/pull/222)).*
+- [x] MVP-07.2 Plein écran du navigateur (repli « Pleine page » sans plein écran, iPhone) et reconnexion automatique : flux lu par `fetch`, gel détecté après 15 s sans image, nouvel essai à 2, 4, 8, 16 puis 30 s, reprise au retour en ligne de la machine ; aucun essai après un refus de droits. *Fusionné ([#222](https://github.com/enamaryn/FabCORE/pull/222)).*
+- [x] MVP-07.3 Permissions par caméra : par compte, toutes les caméras de ses machines (par défaut) ou seulement celles cochées dans **Comptes et accès** ; refus `403 camera-forbidden` côté serveur, flux ouverts coupés au retrait. *Fusionné ([#222](https://github.com/enamaryn/FabCORE/pull/222)).*
 - [ ] MVP-07.4 Étude WebRTC pour réduire la latence et éviter le transcodage.
 
 ## MVP-08 · Notifications et alertes
