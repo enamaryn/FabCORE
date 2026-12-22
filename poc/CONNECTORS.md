@@ -17,6 +17,8 @@ Contrat typé (MIG-02) : chaque définition doit produire un manifeste valide (`
 
 Utiliser des tests de réponses simulées et vérifier le parcours d’ajout dans FabCore. [PrusaLink](prusalink.mjs) illustre un adaptateur HTTP avec des capacités explicites.
 
+`files.list` renvoie l’inventaire natif complet des supports lus, fichiers préinstallés ou envoyés sans FabCore compris, avec `{ path, size, modified, storage }`. Une lecture qui échoue lève une erreur (« Lecture des fichiers impossible ») ; elle ne renvoie jamais une liste vide ni d’anciennes copies à la place. `GET /api/machines/{id}/files` garde les 300 fichiers les plus récents et renvoie `limit` et `truncated`. Le visualiseur n’est proposé que pour les familles `fdm` et `laser` et les formats dont FabCore a le lecteur (MVP-09.5) : une nouvelle famille (résine, CNC…) déclare sa `fileFamily`, ses formats et sa méthode de lancement, sans hériter de la visualisation ni du lancement G-code.
+
 `files.download` fournit le contenu pour la prévisualisation. Lorsqu’un connecteur transforme un conteneur (extraction du G-code d’un 3MF), il doit aussi fournir `downloadOriginal(machine, path, signal)` pour restituer ses octets originaux au téléchargement et au transfert. Sans cette méthode, le contenu de `download` est utilisé tel quel. Un transfert appelle uniquement `upload` ; le lancement reste une action séparée et confirmée via `start`. Le chemin retourné par `upload` est la cible réelle du lancement, pas nécessairement le nom envoyé.
 
 ### Fichiers et commandes de production
@@ -42,6 +44,7 @@ MVP-05.2 versionne le manifeste interne indépendamment des paquets npm. Le serv
 | `state` et `events` | Lecture par `read`, sonde par `probe`. Le serveur publie `machine.telemetry` sur changement via [la supervision](../src/application/fleet-events.ts). Aucune obligation de flux natif du fabricant. |
 | `capabilities.camera` | Présence de la méthode de flux. Une caméra déclarée peut être injoignable indépendamment de l’impression. |
 | `capabilities.files` | Liste, téléchargement et transfert. `retainedOnly` limite la liste aux copies conservées. Les projets exigent aussi le téléchargement de l’original. |
+| `capabilities.storages` et `unreadStorages` | Inventaire MVP-09.4. `storages` : supports dont `files.list` lit le contenu (`internal`, `sd`, `usb`, `cache`, `machine` si le support exact est inconnu), ou `['fabcore']` seul avec `retainedOnly`. `unreadStorages` : supports présents sur la machine mais non lus, affichés comme tels. Sans `files`, `storages` est vide et `unreadStorages` vaut `['machine']` : l’interface affiche « Inventaire indisponible ». Chaque entrée de `files.list` porte `storage`, choisi parmi `storages` ; `fabcore` est réservé aux copies gardées par FabCore. Le manifeste est refusé si ces règles ne sont pas tenues. |
 | `profile.fileStart` | Lancement explicite par `files.start` pour un fichier. Impossible sans fichiers. Un transfert seul ne lance rien. |
 | `capabilities.commandActions` | Liste fermée des actions autorisées. `start` vise un projet déjà préparé (M2). `pause`, `resume`, `stop` (annulation) et `emergencyStop` sont indépendantes. La CC2 exclut `resume`. |
 | `capabilities.controls` et `terminal` | Contrôles manuels par `control.read` et `control.execute`, terminal par `gcode`. |

@@ -30,7 +30,7 @@ export function createP2SFiles(send: Send, { ca, productionPath }: P2SFilePorts,
           try { files = await client.list(directory); } catch (error) { if (directory === '/') throw error; else continue; }
           for (const file of files) {
             const path = (directory === '/' ? '' : 'cache/') + file.name;
-            if (file.isFile && !file.name.includes('/') && valid(path)) entries.push({ path, size: file.size, modified: file.modifiedAt?.getTime() ?? null });
+            if (file.isFile && !file.name.includes('/') && valid(path)) entries.push({ path, size: file.size, modified: file.modifiedAt?.getTime() ?? null, storage: directory === '/' ? 'machine' : 'cache' });
           }
         }
         return entries;

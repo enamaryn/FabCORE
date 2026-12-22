@@ -30,7 +30,7 @@ test('OctoPrint : liste à plat des fichiers machine et sélection avec lancemen
     return new Response(null, { status: 204 });
   });
   const machine = { origin: 'http://192.168.1.42:5000', apiKey: 'octo-key' };
-  assert.deepEqual(await files.list(machine), [{ path: 'pieces/cube.gcode', size: 12, modified: 1700000000000 }]);
+  assert.deepEqual(await files.list(machine), [{ path: 'pieces/cube.gcode', size: 12, modified: 1700000000000, storage: 'internal' }]);
   assert.equal(await files.start(machine, 'pieces/cube.gcode'), true);
   assert.deepEqual(requests.at(-1), ['http://192.168.1.42:5000/api/files/local/pieces/cube.gcode', 'POST', 'octo-key', JSON.stringify({ command: 'select', print: true })]);
 });
@@ -103,7 +103,7 @@ test('parcours HTTP des fichiers Moonraker : liste, lecture, envoi et lancement 
 
   assert.equal((await call(root + '/files')).status, 401);
   assert.equal((await call('/api/machines/' + prusa + '/files', { cookie })).status, 502);
-  assert.deepEqual((await call(root + '/files', { cookie: watcher })).json, { files: [{ path: 'cube.gcode', size: gcode.length, modified: 1700000000000 }] });
+  assert.deepEqual((await call(root + '/files', { cookie: watcher })).json, { files: [{ path: 'cube.gcode', size: gcode.length, modified: 1700000000000, storage: 'internal' }], limit: 300 });
   const read = await call(root + '/file?path=cube.gcode', { cookie: watcher });
   assert.deepEqual([read.status, read.text], [200, gcode]);
   assert.equal((await call(root + '/file?path=..%2Fetc%2Fpasswd', { cookie })).status, 400);

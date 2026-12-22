@@ -29,7 +29,7 @@ test('CC2 : inventaire 1044 sur la session existante, résultat natif conservé 
 test('CC2 : liste interne autoritaire, chemins confinés, téléchargement natif et lancement d’un fichier jamais envoyé par FabCore',async()=>{
  let current=[{filename:'demo.gcode',size:42,create_time:1706900000,type:'file'},{filename:'../evil.gcode',size:2},{filename:'dir',type:'directory'},{filename:'notes.txt'}];const calls=[],starts=[];
  const files=createElegooFiles(async(m,method,params)=>{starts.push([method,params]);return true;},{queryFiles:async()=>({error_code:0,file_list:current}),fetcher:async(url,options)=>{calls.push([url,options]);return new Response('G1 X1\n');}});
- let list=await files.list(machine);assert.deepEqual(list,[{path:'demo.gcode',size:42,modified:1706900000000}]);
+ let list=await files.list(machine);assert.deepEqual(list,[{path:'demo.gcode',size:42,modified:1706900000000,storage:'internal'}]);
  assert.equal(await files.start(machine,'demo.gcode'),true);assert.equal(starts[0][0],1020);assert.equal(starts[0][1].filename,'demo.gcode');assert.equal(starts[0][1].storage_media,'local');
  assert.equal(await(await files.download(machine,'demo.gcode')).text(),'G1 X1\n');
  const url=calls[0][0];assert.equal(url.hostname,'192.168.1.60');assert.equal(url.pathname,'/download');assert.equal(url.searchParams.get('file_name'),'demo.gcode');assert.equal(url.searchParams.get('X-Token'),'test-only');assert.equal(calls[0][1].redirect,'error');

@@ -74,7 +74,7 @@ test('Moonraker typé : stockage natif, multipart partagé et chemin retourné p
     if (url.includes('/start?')) { assert.equal(options.method, 'POST'); return Promise.resolve(Response.json({ result: 'ok' })); }
     return Promise.resolve(new Response('G1 X1\n'));
   });
-  assert.deepEqual(await files.list(one), [{ path: 'folder/demo.gcode', size: 12, modified: 1700000000000 }, { path: 'other.gcode', size: null, modified: null }]);
+  assert.deepEqual(await files.list(one), [{ path: 'folder/demo.gcode', size: 12, modified: 1700000000000, storage: 'internal' }, { path: 'other.gcode', size: null, modified: null, storage: 'internal' }]);
   const stored = await files.upload(one, 'part.gcode', Readable.from(['G1 X1\n']), 6);
   assert.equal(uploaded, true); assert.equal(stored, 'folder/part.gcode');
   assert.equal(calls.some(url => url.includes('/start?')), false, 'un envoi ne lance rien');

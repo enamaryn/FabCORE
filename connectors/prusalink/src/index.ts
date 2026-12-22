@@ -1,4 +1,4 @@
-import { jobDurations, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
+import { jobDurations, type HttpFilePorts, type FileStorage, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
 
 export interface PrusaLinkConnection { origin: string; apiKey?: string | undefined }
 export type PrusaLinkStatus = 'connecting' | 'ready' | 'printing' | 'paused' | 'done' | 'error' | 'offline';
@@ -33,6 +33,8 @@ const unavailable = (status: PrusaLinkStatus, issue: string): PrusaLinkSnapshot 
 const temperature = (value: unknown) => finite(value) ? value : null;
 const validKey = (key: unknown): key is string => typeof key === 'string' && /^[!-~]{1,256}$/.test(key);
 const validId = (id: unknown): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id >= 0;
+// Support d'après le premier dossier PrusaLink (`usb`, `local`, `sdcard`) ; un nom inconnu reste « stockage de la machine ».
+const prusaStorage = (path: string): FileStorage => ({ usb: 'usb', local: 'internal', sdcard: 'sd', sd: 'sd' } as const)[path.split('/')[0]!.toLowerCase() as 'usb'] ?? 'machine';
 const storagePath = (path: unknown): path is string => typeof path === 'string' && /^\/[a-zA-Z0-9_-]+\/?$/.test(path);
 
 /** Protocole PrusaLink unique (API v1, clé `X-Api-Key`), sans import du cœur ou du POC. */
@@ -131,7 +133,7 @@ export function createPrusaLinkServices({ validOrigin, readResponse, encodePath,
               if (typeof entry?.name !== 'string' || entry.name === '.' || entry.name === '..' || entry.name.trim() !== entry.name || entry.name.includes('/')) continue;
               const target = path + '/' + entry.name;
               if (entry.type === 'FOLDER' && filePath(target + '/a.gcode')) await walk(target, depth + 1);
-              else if (entry.type === 'PRINT_FILE' && filePath(target)) out.push({ path: target, size: finite(entry.size) && entry.size >= 0 ? entry.size : null, modified: finite(entry.m_timestamp) ? entry.m_timestamp * 1000 : null });
+              else if (entry.type === 'PRINT_FILE' && filePath(target)) out.push({ path: target, size: finite(entry.size) && entry.size >= 0 ? entry.size : null, modified: finite(entry.m_timestamp) ? entry.m_timestamp * 1000 : null, storage: prusaStorage(target) });
             }
           }
           for (const entry of storage as Storage[]) if (storagePath(entry?.path) && entry.available === true) await walk(entry.path.replace(/^\/|\/$/g, ''));

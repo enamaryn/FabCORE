@@ -5,7 +5,7 @@ import type { ReplanPreview } from './production-actuals.ts';
 import type { ProjectBoard, Project, ProductionWork } from '../../src/domain/projects.ts';
 import type { SessionState } from '../../src/http/routes/session.ts';
 import type { ControlState } from '../../src/domain/control.ts';
-import { safeFilePath } from './files.ts';
+import { isFileStorage, safeFilePath } from './files.ts';
 import type { FileInventory } from './files.ts';
 import type { MachineData } from './types.js';
 
@@ -142,9 +142,12 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const files = value.files.map((file: unknown) => {
         if (!file || typeof file !== 'object' || !('path' in file) || !safeFilePath(file.path)) throw new ApiError('files-unavailable', 502);
         const numeric = (key: string) => key in file && typeof file[key as keyof typeof file] === 'number' && Number.isFinite(file[key as keyof typeof file]) && Number(file[key as keyof typeof file]) >= 0 ? Number(file[key as keyof typeof file]) : null;
-        return { path: file.path, size: numeric('size'), modified: numeric('modified') };
+        // MVP-09.4 : support inconnu ou absent → « stockage de la machine », jamais une copie FabCore supposée.
+        const storage = 'storage' in file && isFileStorage(file.storage) ? file.storage : 'machine';
+        return { path: file.path, size: numeric('size'), modified: numeric('modified'), storage };
       });
-      return { files, truncated: 'truncated' in value && value.truncated === true };
+      const limit = 'limit' in value && Number.isSafeInteger(value.limit) && Number(value.limit) > 0 ? Number(value.limit) : 300;
+      return { files, truncated: 'truncated' in value && value.truncated === true, limit };
     },
     async transfer(id: string, path: string, destination: string, name: string, signal?: AbortSignal): Promise<{ path: string; destination: string }> {
       const value = await request('machines/' + encodeURIComponent(id) + '/transfer', { path, destination, name, confirm: true }, signal, 900000);

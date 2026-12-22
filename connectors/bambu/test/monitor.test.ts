@@ -105,8 +105,8 @@ test('P2S : inventaire FTPS racine et cache filtré, lancement par la session MQ
   const files = createP2SFiles(async (_machine, command, params) => { sent.push([command, params]); return true; },
     { ca: Buffer.from(''), productionPath: (path: string) => /\.(3mf|gcode)$/.test(path) }, () => ftp as unknown as Client);
   assert.deepEqual(await files.list(machine), [
-    { path: 'cube.3mf', size: 12, modified: 1000 },
-    { path: 'cache/plate.gcode', size: 5, modified: null },
+    { path: 'cube.3mf', size: 12, modified: 1000, storage: 'machine' },
+    { path: 'cache/plate.gcode', size: 5, modified: null, storage: 'cache' },
   ]);
   assert.deepEqual(listed, ['/', '/cache']);
   assert.equal(closed, 1);

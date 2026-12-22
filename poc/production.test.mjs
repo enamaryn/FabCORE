@@ -115,7 +115,7 @@ test('Bambu : FTPS implicite avec identité TLS, et chemin projet exact', async 
     close() { closed++; }
   }));
   const machine = { origin: 'mqtts://192.168.1.2:8883', serial: 'TESTP2S123', accessCode: '12345678' };
-  assert.deepEqual(await files.list(machine), [{ path: 'cube.gcode', size: 12, modified: null }]);
+  assert.deepEqual(await files.list(machine), [{ path: 'cube.gcode', size: 12, modified: null, storage: 'machine' }]);
   assert.equal(closed, 1);
   await files.start(machine, 'cube.3mf', 'Metadata/plate_2.gcode');
   assert.equal(calls[0][1], 'project_file');
@@ -139,7 +139,7 @@ test('PrusaLink et OctoPrint : commandes natives, stockage réel et cible de té
   const operations = createPrusaOperations(fetcher);
   assert.equal(await operations.command(machine, 'stop'), true);
   assert.deepEqual(calls.at(-1).slice(0, 2), [machine.origin + '/api/v1/job/7', 'DELETE']);
-  assert.deepEqual(await operations.files.list(machine), [{ path: 'usb/cube.gcode', size: 12, modified: 1000 }]);
+  assert.deepEqual(await operations.files.list(machine), [{ path: 'usb/cube.gcode', size: 12, modified: 1000, storage: 'usb' }]);
   assert.equal(await (await operations.files.download(machine, 'usb/cube.gcode')).text(), 'G1 X1');
   badRef = true; await assert.rejects(operations.files.download(machine, 'usb/cube.gcode'));
   assert.equal(await commandOctoPrint(machine, 'resume', fetcher), true);
@@ -160,6 +160,7 @@ test('Fichiers retenus : persistants, isolés, sans fichier fantôme après refu
   accepted = true; await send();
   files = retainedFiles(directory, native);
   assert.equal((await files.list(machine))[0].path, 'cube.gcode');
+  assert.equal((await files.list(machine))[0].storage, 'fabcore', 'MVP-09.4 : une copie gardée par FabCore n’est jamais présentée comme native');
   assert.equal(await (await files.download(machine, 'cube.gcode')).text(), 'G1 X1');
   assert.deepEqual(await files.list({ ...machine, id: 'other' }), []);
   await assert.rejects(send(), /file-exists/);

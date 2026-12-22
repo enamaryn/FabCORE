@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filePage, safeFilePath, uploadProblem, viewerHref, downloadHref } from '../src/files.ts';
+import { filePage, listedStorages, viewableFile, safeFilePath, uploadProblem, viewerHref, downloadHref } from '../src/files.ts';
 import { parseRoute } from '../src/route.ts';
 import type { MachineData } from '../src/types.ts';
 const machine: MachineData = { id: 'one', name: 'A', kind: 'bambu', model: 'P2S', status: 'ready', cameraOpen: false, capabilities: { files: true, projects: true } };
-const files = Array.from({ length: 24 }, (_, index) => ({ path: `dossier/piece${index + 1}.gcode`, size: index, modified: index < 2 ? null : index * 1000 }));
+const files = Array.from({ length: 24 }, (_, index) => ({ path: `dossier/piece${index + 1}.gcode`, size: index, modified: index < 2 ? null : index * 1000, storage: index % 2 ? 'cache' as const : 'machine' as const }));
 test('Fichiers : recherche chemin, tri naturel stable, dates inconnues en dernier et pages bornées', () => {
   assert.equal(filePage(files, '', 'newest', 0, 5, 'fr').rows[0]?.path, 'dossier/piece24.gcode');
   assert.equal(filePage(files, '', 'oldest', 0, 5, 'fr').rows[0]?.path, 'dossier/piece3.gcode');
@@ -35,4 +35,15 @@ test('Fichiers : chemins sûrs, formats par machine, tailles et liens exacts apr
   assert.deepEqual(parseRoute(viewerHref(id, path, true)), { kind: 'viewer', id, source: { kind: 'machine', path, follow: true } });
   const download = new URL(downloadHref('one', 'usb/<part>& #.gcode'), 'http://fabcore.test'); assert.equal(download.searchParams.get('download'), '1'); assert.equal(download.searchParams.get('path'), 'usb/<part>& #.gcode');
   assert.deepEqual(parseRoute('#machine/11111111-1111-4111-8111-111111111111/files'), { kind: 'machine', id: '11111111-1111-4111-8111-111111111111', tab: 'files' });
+});
+
+test('MVP-09.4/09.5 : filtre par support et visualisation limitée aux formats connus', () => {
+  assert.deepEqual(listedStorages(files), ['machine', 'cache']);
+  const cache = filePage(files, '', 'name', 0, 20, 'fr', 'cache');
+  assert.equal(cache.count, 12); assert.ok(cache.rows.every(file => file.storage === 'cache'));
+  assert.equal(filePage(files, '', 'name', 0, 20, 'fr').count, 24, 'sans filtre, tous les supports');
+  assert.equal(viewableFile(machine, 'cube.3mf'), true);
+  assert.equal(viewableFile({ ...machine, capabilities: { files: true } }, 'cube.3mf'), false);
+  assert.equal(viewableFile({ ...machine, capabilities: { files: true, fileFamily: 'laser' } }, 'cut.nc'), true);
+  assert.equal(viewableFile({ ...machine, capabilities: { files: true, fileFamily: 'resin' } }, 'part.gcode'), false, 'future famille : pas de visualiseur déduit');
 });

@@ -69,6 +69,9 @@ export function definitionManifest(kind: string, definition: LegacyDefinition): 
   const invalid = (field: string): never => { throw new Error(`connector.manifest-invalid:${kind}:${field}`); };
   if (caps.commands !== (caps.commandActions.length > 0)) invalid('commands');
   if (!caps.files && (profile.fileStart || caps.retainedOnly || caps.projects)) invalid('files');
+  // MVP-09.4 : un inventaire déclare ses supports ; des copies FabCore ne se présentent jamais comme un stockage natif.
+  if (caps.files !== caps.storages.length > 0 || caps.retainedOnly !== caps.storages.includes('fabcore') || (caps.retainedOnly && caps.storages.length !== 1)) invalid('storages');
+  if (caps.unreadStorages.some(storage => storage === 'fabcore' || caps.storages.includes(storage))) invalid('unreadStorages');
   if (profile.maturity === 'validated' && !profile.validatedFirmware.length) invalid('validatedFirmware');
   return manifest;
 }

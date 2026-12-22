@@ -64,7 +64,7 @@ function moonrakerProfile(manufacturer, model) {
   }, {
     profile: { manufacturer, protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'manual', fileStart: true,
       maturity: 'experimental', validatedFirmware: [], limitations: ['API Moonraker accessible requise. Caméra MJPEG déclarée uniquement.'] },
-    verify: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, camera: true
+    verify: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, camera: true, storages: ['internal']
   });
 }
 
@@ -86,7 +86,7 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Longer', protocol: 'GRBL TCP / ESP3D', authentication: 'none', discovery: 'lan', fileStart: false,
       maturity: 'partial', validatedFirmware: [], limitations: ['Démarrage des fichiers uniquement sur la Ray5.'] },
-    live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, terminal: true, fileFamily: 'laser'
+    live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, terminal: true, fileFamily: 'laser', storages: ['sd'], unreadStorages: ['internal']
   }),
   klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles }) => {
     const mod = await import('./moonraker.mjs');
@@ -97,7 +97,7 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Klipper', protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'lan', fileStart: true,
       maturity: 'partial', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
-    camera: true, commands: true, commandActions: ['pause', 'resume', 'stop', 'emergencyStop'], configuration: true, files: true, terminal: true, controls: true
+    camera: true, commands: true, commandActions: ['pause', 'resume', 'stop', 'emergencyStop'], configuration: true, files: true, terminal: true, controls: true, storages: ['internal']
   }),
   'moonraker-anycubic': moonrakerProfile('Anycubic', 'Anycubic · Kobra S1 · Rinkhals · Moonraker'),
   octoprint: httpConnector('OctoPrint', 5000, true, async ({ readOcto, sendGcode, fetchFiles, sendCommand }) => {
@@ -109,7 +109,8 @@ const definitions = {
   }, {
     profile: { manufacturer: 'OctoPrint', protocol: 'HTTP', authentication: 'api-key', discovery: 'lan', fileStart: true,
       maturity: 'experimental', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },
-    interval: 1500, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true
+    interval: 1500, camera: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, terminal: true, controls: true,
+    storages: ['internal'], unreadStorages: ['sd']
   }),
   creality: localConnector('Creality OS · LAN', 'creality', host => ({ origin: `ws://${host}:9999` }),
     async options => (await import('./creality.mjs')).createCreality(options), {
@@ -125,7 +126,7 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Prusa', protocol: 'PrusaLink HTTP', authentication: 'api-key', discovery: 'manual', fileStart: true,
       maturity: 'experimental', validatedFirmware: [], limitations: ['Ajout manuel, sans caméra.'] },
-    interval: 5000, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true
+    interval: 5000, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, storages: ['usb', 'internal', 'sd', 'machine']
   }),
   bambu: localConnector('Bambu Lab · P2S', 'bambu', (host, data, existing) => {
     const serial = value(data, 'serial', 32).toUpperCase();
@@ -155,7 +156,8 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Bambu Lab', protocol: 'MQTT/TLS + FTPS', authentication: 'serial + access-code', discovery: 'lan', fileStart: true,
       maturity: 'partial', validatedFirmware: [], limitations: ['P2S en mode LAN développeur.'] },
-    camera: true, filaments: 'AMS', controls: true, live: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, projects: true, externalFilament: true, terminal: true
+    camera: true, filaments: 'AMS', controls: true, live: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, projects: true, externalFilament: true, terminal: true,
+    storages: ['machine', 'cache']
   }),
   flashforge: localConnector('Flashforge · Adventurer 5M / 5M Pro', 'flashforge', (host, data, existing) => {
     const origin = 'http://' + host + ':8898';
@@ -202,7 +204,8 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Elegoo', protocol: 'MQTT + HTTP', authentication: 'access-code', discovery: 'lan', fileStart: true,
       maturity: 'partial', validatedFirmware: [], limitations: ['Pas de reprise. Disponibilité caméra selon la machine.'] },
-    camera: true, filaments: 'CANVAS', controls: true, interval: 7000, verify: true, commands: true, commandActions: ['pause', 'stop'], files: true, externalFilament: true
+    camera: true, filaments: 'CANVAS', controls: true, interval: 7000, verify: true, commands: true, commandActions: ['pause', 'stop'], files: true, externalFilament: true,
+    storages: ['internal'], unreadStorages: ['usb']
   }),
   'elegoo-cc1': localConnector('Elegoo · Centauri Carbon', 'elegoo-cc1', (host, data, existing) => {
     const serial = existing?.serial ?? value(data, 'serial', 64);
@@ -227,7 +230,8 @@ const definitions = {
   }, {
     profile: { manufacturer: 'Elegoo', protocol: 'SDCP WebSocket + HTTP', authentication: 'none', discovery: 'lan', fileStart: true,
       maturity: 'experimental', validatedFirmware: [], limitations: ['Inventaire limité aux copies transférées par FabCore.'] },
-    camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true
+    camera: true, interval: 7000, verify: true, controls: true, commands: true, commandActions: ['pause', 'resume', 'stop'], files: true, retainedOnly: true, externalFilament: true,
+    unreadStorages: ['internal', 'usb']
   }),
   'moonraker-sovol': moonrakerProfile('Sovol', 'Sovol · SV08 · Moonraker'),
   'xtool-m2': localConnector('xTool · M2', 'xtool-m2', (host, _data, existing) => ({
@@ -256,8 +260,11 @@ function identified(result, tolerated) {
 export const connectorDefinition = kind => typeof kind === 'string' && Object.hasOwn(definitions, kind) ? definitions[kind] : null;
 // Métadonnées publiques d'une définition, valeurs par défaut comprises (aussi utilisé par la suite de conformité).
 export const catalogEntry = ({
-  model, form, port, required, camera = false, commands = false, commandActions = [], files = false, projects = false, retainedOnly = false, externalFilament = false, terminal = false, filaments = null, temperatures = true, printJob = true, controls = false, configuration, fileFamily = 'fdm'
-}) => ({ model, form, port, required, camera, commands, commandActions, files, projects, retainedOnly, externalFilament, terminal, filaments, temperatures, printJob, controls, fileFamily, ...(configuration === undefined ? {} : { configuration }) });
+  model, form, port, required, camera = false, commands = false, commandActions = [], files = false, projects = false, retainedOnly = false, externalFilament = false, terminal = false, filaments = null, temperatures = true, printJob = true, controls = false, configuration, fileFamily = 'fdm',
+  // MVP-09.4 : supports lus et supports présents mais non lus. Sans déclaration, une machine sans fichiers
+  // a un stockage « non lu » et une machine à copies FabCore ne liste que ces copies.
+  storages = files ? (retainedOnly ? ['fabcore'] : ['machine']) : [], unreadStorages = files ? [] : ['machine']
+}) => ({ model, form, port, required, camera, commands, commandActions, files, projects, retainedOnly, externalFilament, terminal, filaments, temperatures, printJob, controls, fileFamily, storages, unreadStorages, ...(configuration === undefined ? {} : { configuration }) });
 export const connectorCatalog = Object.fromEntries(Object.entries(definitions).map(([kind, definition]) => [kind, catalogEntry(definition)]));
 
 export function createConnectorRegistry(options, definition = connectorDefinition) {

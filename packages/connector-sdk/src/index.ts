@@ -12,10 +12,15 @@ export interface ReportPorts<TReport, TControls, TMaterials> {
   canvasFilaments(report: TReport): TMaterials | null;
 }
 
+/** Support d'un fichier listé (MVP-09.4), parmi les `storages` déclarés par le connecteur. */
+export type FileStorage = 'internal' | 'sd' | 'usb' | 'cache' | 'machine' | 'fabcore';
+
 export interface MachineFile {
   path: string;
   size: number | null;
   modified: number | null;
+  /** Support lu ; `fabcore` pour une copie gardée par FabCore, jamais pour un fichier natif. */
+  storage: FileStorage;
 }
 
 /** Utilitaires HTTP/fichiers encore partagés, injectés par les adaptateurs de composition. */

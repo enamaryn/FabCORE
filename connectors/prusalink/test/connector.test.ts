@@ -108,7 +108,7 @@ test('PrusaLink filtre les dossiers et supports et ne démarre pas après envoi'
     '/api/v1/files/usb/': Response.json({ children: [{ name: '..', type: 'FOLDER' }, { name: 'fake.gcode', type: 'FIRMWARE' }] }),
     '/api/v1/files/local/': Response.json({ children: [{ name: 'real.gcode', type: 'PRINT_FILE', size: 'invalid' }] }),
   }, calls));
-  assert.deepEqual(await files.list(machine), [{ path: 'local/real.gcode', size: null, modified: null }]);
+  assert.deepEqual(await files.list(machine), [{ path: 'local/real.gcode', size: null, modified: null, storage: 'internal' }]);
   assert.equal(await files.upload(machine, 'part.gcode', 'G4', 2), null);
   assert.equal(await files.start(machine, '../part.gcode'), false);
   assert.equal(await files.upload(machine, 'dir/part.gcode', 'G4', 2), null);

@@ -10,6 +10,8 @@ export const FleetCapabilities = Type.Object({
   files: Type.Optional(Type.Boolean()), terminal: Type.Optional(Type.Boolean()),
   filaments: Type.Optional(Type.Union([Type.String(), Type.Null()])), temperatures: Type.Optional(Type.Boolean()),
   printJob: Type.Optional(Type.Boolean()), fileFamily: Type.Optional(Type.String()), externalFilament: Type.Optional(Type.Boolean()),
+  storages: Type.Optional(Type.Array(Type.String(), { description: 'MVP-09.4 : supports dont l’inventaire est lu (`fabcore` = copies gardées par FabCore).' })),
+  unreadStorages: Type.Optional(Type.Array(Type.String(), { description: 'MVP-09.4 : supports présents mais non lus, affichés comme indisponibles.' })),
 }, { additionalProperties: true, description: 'Capacités publiques configurées du connecteur, sans identifiants de connexion ; le serveur revalide chaque action.' });
 
 /** Champs stables d'une machine du parc ; la télémétrie et les capacités propres au connecteur suivent telles quelles. */

@@ -1,16 +1,32 @@
 import type { MachineData } from './types.ts';
-export interface MachineFile { path: string; size: number | null; modified: number | null }
-export interface FileInventory { files: MachineFile[]; truncated: boolean }
+/** Support d'un fichier (MVP-09.4) ; `fabcore` = copie gardée par FabCore, distincte de l'inventaire natif. */
+export const fileStorageIds = ['internal', 'sd', 'usb', 'cache', 'machine', 'fabcore'] as const;
+export type FileStorage = typeof fileStorageIds[number];
+export const isFileStorage = (value: unknown): value is FileStorage => fileStorageIds.includes(value as FileStorage);
+export interface MachineFile { path: string; size: number | null; modified: number | null; storage: FileStorage }
+export interface FileInventory { files: MachineFile[]; truncated: boolean; limit: number }
 export type FileSort = 'newest' | 'oldest' | 'name';
 export const fileBaseName = (path: string) => path.split('/').at(-1)!;
 export const binaryGcode = (path: string) => /\.(bgcode|bgc)$/i.test(path);
 export function safeFilePath(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 255 && /^[\x20-\x7e]+$/.test(value) && !value.includes('\\') && !value.split('/').some(p => !p || p === '.' || p === '..' || p.trim() !== p) && /\.(gcode|gco|g|gc|nc|3mf|bgcode|bgc)$/i.test(value);
 }
-export function filePage(files: MachineFile[], query: string, sort: FileSort, page: number, size: number, locale: string) {
+/** Supports présents dans une liste, dans l'ordre de première apparition (filtre « Support »). */
+export const listedStorages = (files: MachineFile[]) => [...new Set(files.map(file => file.storage))];
+/**
+ * MVP-09.5 : le visualiseur n'ouvre que les formats dont FabCore connaît le parseur (G-code texte ou binaire Prusa,
+ * projets 3MF de la P2S), pour les familles FDM et laser. Une future famille (résine, CNC…) ou un format natif
+ * n'en hérite pas du seul fait que la machine accepte du G-code.
+ */
+export function viewableFile(machine: MachineData, path: string) {
+  const family = machine.capabilities?.fileFamily ?? 'fdm';
+  if (family !== 'fdm' && family !== 'laser') return false;
+  return /\.(gcode|gco|g|gc|nc|bgcode|bgc)$/i.test(path) || (/\.3mf$/i.test(path) && machine.capabilities?.projects === true);
+}
+export function filePage(files: MachineFile[], query: string, sort: FileSort, page: number, size: number, locale: string, storage: FileStorage | '' = '') {
   const needle = query.trim().toLocaleLowerCase(locale);
   const byName = (a: MachineFile, b: MachineFile) => a.path.localeCompare(b.path, locale, { numeric: true, sensitivity: 'base' });
-  const rows = files.filter(f => f.path.toLocaleLowerCase(locale).includes(needle)).sort((a, b) => {
+  const rows = files.filter(f => (!storage || f.storage === storage) && f.path.toLocaleLowerCase(locale).includes(needle)).sort((a, b) => {
     if (sort === 'name') return byName(a, b);
     if (a.modified === null || b.modified === null) return a.modified === b.modified ? byName(a, b) : a.modified === null ? 1 : -1;
     return (sort === 'oldest' ? a.modified - b.modified : b.modified - a.modified) || byName(a, b);

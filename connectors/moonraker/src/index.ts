@@ -129,7 +129,7 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
         const entries = (await decode<unknown>(response))?.result;
         if (!Array.isArray(entries)) throw new Error('list');
         return (entries as MoonrakerFile[]).filter(entry => filePath(entry?.path)).map(({ path, size, modified }) => ({
-          path, size: finite(size) ? size : null, modified: finite(modified) ? modified * 1000 : null
+          path, size: finite(size) ? size : null, modified: finite(modified) ? modified * 1000 : null, storage: 'internal' as const
         }));
       },
       async download(machine: MoonrakerConnection, path: string, signal?: AbortSignal) {
