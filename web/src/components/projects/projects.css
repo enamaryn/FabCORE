@@ -3,11 +3,12 @@
 
 @media(max-width:800px){.react-shell~.mobile{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* Keep the workshop board inside the viewport; long columns and details scroll independently. */
+/* Keep the workshop board inside the viewport; long columns and details scroll independently.
+   The workspace is a flex column here: without width:100% the centred .area shrinks to its content. */
 .react-shell[data-page=projects]{height:100dvh;min-height:0;overflow:hidden}
 .react-shell[data-page=projects] .react-workspace{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
 .react-shell[data-page=projects] .top{flex:none}
-.react-shell[data-page=projects] .area{flex:1;min-height:0;overflow:hidden;padding:16px 20px}
+.react-shell[data-page=projects] .area{flex:1;min-height:0;overflow:hidden;padding:16px 20px;width:100%;margin-inline:0;box-sizing:border-box}
 .projects-page{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
 .projects-page>header,.project-tabs,.project-filters,.projects-page>p{flex:none}
 .projects-page h1{font-size:28px;line-height:1.15;margin:0}.projects-page>header p{margin:4px 0 0;font-size:13px}
