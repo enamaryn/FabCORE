@@ -4,7 +4,7 @@ Le Kanban suit un projet personnel ou une demande client, depuis l’idée jusqu
 
 ## Parcours
 
-Cinq étapes : Idées, À cadrer, Conception, Prototype, Création finalisée. Un administrateur déplace une carte avec le sélecteur accessible ou le glisser-déposer sur ordinateur. Les observateurs consultent le tableau et les détails. Les filtres portent sur le texte, l’origine, le format, la priorité et les archives.
+Cinq étapes : Idées, À cadrer, Conception, Prototype, Création finalisée. Sur ordinateur, le tableau occupe toute la largeur disponible à droite du menu, et les cinq colonnes se partagent cette largeur. Un administrateur déplace une carte avec le sélecteur accessible ou le glisser-déposer sur ordinateur. Les observateurs consultent le tableau et les détails. Les filtres portent sur le texte, l’origine, le format, la priorité et les archives.
 
 Une fiche conserve titre, brief, notes, client, responsable libre, échéance, priorité, étiquettes, blocage, checklist et liens de référence/conception/livrable. Les liens HTTP(S) n’acceptent pas d’identifiants intégrés et ne sont jamais téléchargés par le serveur. Aucun fichier binaire n’est téléversé depuis cette fiche : les documents restent à leur emplacement d’origine. L’archivage est réversible.
 
