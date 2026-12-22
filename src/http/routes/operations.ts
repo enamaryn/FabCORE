@@ -29,7 +29,8 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
   const operator = (request: Parameters<typeof guards.operator>[0]) => guards.operator(request);
   const none = async () => undefined;
 
-  // Caméras : session, machine visible (opérateur : machines attribuées) ; flux MJPEG partagé ou image JPEG (aperçu).
+  // Caméras : session, machine visible (opérateur : machines attribuées) et caméra permise au compte (MVP-07.3) ;
+  // flux MJPEG partagé ou image JPEG (aperçu). `?r=` (MVP-07.2) ne sert qu'à forcer une nouvelle requête du navigateur.
   for (const [path, summary] of [
     [`/api/machines/${id}/camera`, 'Flux caméra MJPEG'],
     [`/api/machines/${id}/camera/:view(side|far|near)`, 'Flux caméra MJPEG d’une vue xTool'],
@@ -37,8 +38,8 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
     [`/api/machines/${id}/camera/preview/:view(side|far|near)`, 'Aperçu caméra d’une vue xTool'],
   ] as const) {
     app.get(path, {
-      onRequest: guards.raw(handlers.camera, signedIn),
-      schema: { summary, tags: ['caméras'], security: session, response: { 200: { description: 'Flux `multipart/x-mixed-replace` ou image `image/jpeg`.' }, ...errorResponses(401, 404, 421, 429, 502, 503, 504) } },
+      config: { query: true }, onRequest: guards.raw(handlers.camera, signedIn),
+      schema: { summary, tags: ['caméras'], security: session, response: { 200: { description: 'Flux `multipart/x-mixed-replace` ou image `image/jpeg`.' }, ...errorResponses(401, 403, 404, 421, 429, 502, 503, 504) } },
     }, none);
   }
 

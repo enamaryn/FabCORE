@@ -33,6 +33,8 @@ export interface AccessState {
   groupAccess?: MachineAccess;
   commandAccess?: Record<string, CommandKind[]>;
   machineGroups?: MachineGroup[];
+  /** MVP-07.3 : caméras visibles par compte (identifiants de machines) ; absent : toutes celles du compte. */
+  cameraAccess?: MachineAccess;
 }
 
 /** Machines visibles : `null` pour tout le parc (administrateur, observateur), sinon celles attribuées. */
@@ -46,6 +48,16 @@ export function machineScope(actor: Actor, state: AccessState): ReadonlySet<stri
 
 export const canSee = (actor: Actor, state: AccessState, machineId: string): boolean =>
   machineScope(actor, state)?.has(machineId) ?? true;
+
+/**
+ * MVP-07.3 · caméra d'une machine : l'administrateur voit tout ; un autre compte voit la caméra d'une machine
+ * qu'il voit, sauf si l'administrateur a restreint ses caméras à une liste (`cameraAccess`).
+ */
+export const canWatch = (actor: Actor, state: AccessState, machineId: string): boolean =>
+  actor.role === 'admin' || (canSee(actor, state, machineId) && (state.cameraAccess?.[actor.username]?.includes(machineId) ?? true));
+
+/** Caméras restreintes d'un compte, ou `null` : toutes celles de ses machines. */
+export const camerasOf = (state: AccessState, username: string): string[] | null => state.cameraAccess?.[username] ?? null;
 
 /** Types de commande d'un opérateur : ceux cochés, ou tous si rien n'est enregistré (comptes MVP-04.1). */
 export const commandsOf = (state: AccessState, username: string): readonly CommandKind[] =>
@@ -83,9 +95,12 @@ export function commandList(value: unknown): CommandKind[] {
 }
 
 /** Retire une machine supprimée de toutes les attributions et de tous les groupes. */
-export function withoutMachine(state: AccessState, machineId: string): Pick<AccessState, 'machineAccess' | 'machineGroups'> {
+export function withoutMachine(state: AccessState, machineId: string): Pick<AccessState, 'machineAccess' | 'machineGroups' | 'cameraAccess'> {
+  const drop = (access: MachineAccess) => Object.fromEntries(Object.entries(access).map(([username, ids]) => [username, ids.filter(id => id !== machineId)]));
   return {
-    ...(state.machineAccess ? { machineAccess: Object.fromEntries(Object.entries(state.machineAccess).map(([username, ids]) => [username, ids.filter(id => id !== machineId)])) } : {}),
+    ...(state.machineAccess ? { machineAccess: drop(state.machineAccess) } : {}),
+    // Une liste de caméras vidée reste une restriction (aucune caméra), jamais un retour à « toutes ».
+    ...(state.cameraAccess ? { cameraAccess: drop(state.cameraAccess) } : {}),
     ...(state.machineGroups ? { machineGroups: state.machineGroups.map(group => ({ ...group, machines: group.machines.filter(id => id !== machineId) })) } : {}),
   };
 }

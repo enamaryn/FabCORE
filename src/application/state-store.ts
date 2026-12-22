@@ -32,6 +32,8 @@ export type FabCoreState = {
   machineGroups?: MachineGroup[];
   groupAccess?: MachineAccess;
   commandAccess?: Record<string, CommandKind[]>;
+  /** MVP-07.3 : caméras visibles par compte ; absent : toutes celles de ses machines. */
+  cameraAccess?: MachineAccess;
   /** MVP-04.3 : réglages Pocket ID de l'assistant (secret chiffré par oidc.key) et compte associé à l'administrateur. */
   oidcSettings?: StoredOidcSettings;
   oidcAdmin?: OidcAdminLink;

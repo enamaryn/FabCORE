@@ -3,11 +3,12 @@ import { safeFilePath } from './files.ts';
 /** Visualiseur : fichier de la machine (`path`, suivi éventuel du fichier en cours), fichier local du navigateur ou
  *  fichier de la bibliothèque FabCore (MVP-09.3). */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' } | { kind: 'library'; id: string; name: string; family: 'fdm' | 'laser' };
-export type Route = { kind: 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource } | { kind: 'library-viewer'; id: string };
+export type Route = { kind: 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'cameras' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource } | { kind: 'library-viewer'; id: string };
 /** Le lien d’accès au contenu (#content) ne change pas d’écran. Chemins validés, jamais utilisés comme HTML. */
 export function parseRoute(hash: string): Route | null {
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };
   if (hash === '#alerts') return { kind: 'alerts' };
+  if (hash === '#cameras') return { kind: 'cameras' };
   if (hash === '#library') return { kind: 'library' };
   const stored = /^#library\/([a-f0-9-]{36})\/view$/.exec(hash);
   if (stored) return { kind: 'library-viewer', id: stored[1]! };

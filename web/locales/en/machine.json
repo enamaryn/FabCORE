@@ -138,5 +138,19 @@
   "flatness": "Bed flatness",
   "flatnessOpen": "4-point tramming",
   "flatnessNone": "Flatness not measured",
-  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode)."
+  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode).",
+  "cameraForbidden": "Camera not allowed for your account: ask the administrator.",
+  "cameraOfflineLive": "Machine disconnected: live view resumes on its own when it is back.",
+  "cameraConnecting": "Connecting to the stream…",
+  "cameraRetrying": "Stream interrupted: reconnecting automatically (attempt {attempt}).",
+  "cameraFullscreen": "Full screen",
+  "cameraExitFullscreen": "Exit full screen (Esc)",
+  "cameras": {
+    "title": "Cameras",
+    "description": "Every camera your account can see. Outside live view, the preview refreshes every 30 seconds.",
+    "liveAll": "All live",
+    "stopAll": "Stop live view",
+    "limit": "FabCore relays at most {count} live streams at once: “All live” opens the first {count}.",
+    "empty": "No camera available for your account."
+  }
 }

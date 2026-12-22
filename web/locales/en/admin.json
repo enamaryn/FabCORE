@@ -112,7 +112,7 @@
   },
   "access": {
     "title": "Accounts and access",
-    "help": "An observer sees the fleet, machine pages, files and cameras, without any command or administration.",
+    "help": "An observer sees the fleet, machine pages, files and allowed cameras, without any command or administration.",
     "username": "Username",
     "password": "Password",
     "passwordHelp": "At least 12 characters.",
@@ -192,7 +192,12 @@
     "resetEmailed": "Reset link emailed (24 h).",
     "resetIssued": "Reset link created (24 h): share it.",
     "removeTotp": "Remove 2FA",
-    "totpRemoved": "2FA removed: the account signs in with its password, then enables 2FA again."
+    "totpRemoved": "2FA removed: the account signs in with its password, then enables 2FA again.",
+    "cameras": "Visible cameras",
+    "camerasRestrict": "Restrict this account's cameras",
+    "camerasAll": "Every camera of the machines this account can see.",
+    "camerasAllowed": "Allowed cameras",
+    "noCameras": "No machine with a camera in the fleet."
   },
   "logs": {
     "title": "Machine logs",

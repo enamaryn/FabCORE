@@ -48,8 +48,8 @@ test('opérateur (MVP-04.1) : voit et pilote ses machines, rien ailleurs ; droit
   assert.deepEqual((await call('/api/machines', undefined, julie)).body.machines.map(machine => machine.id), [a], 'parc limité aux machines attribuées');
   assert.equal((await call('/api/machines', undefined, observer)).body.machines.length, 2, 'observateur : tout le parc en lecture');
   assert.deepEqual((await call('/api/users', undefined, admin)).body.users, [
-    { username: 'julie', role: 'operator', local: true, machines: [a], groups: [], commands: ['job', 'start', 'controls', 'files'], disabled: false, totp: false },
-    { username: 'lecture', role: 'observer', local: true, machines: [], groups: [], commands: ['job', 'start', 'controls', 'files'], disabled: false, totp: false },
+    { username: 'julie', role: 'operator', local: true, machines: [a], groups: [], commands: ['job', 'start', 'controls', 'files'], cameras: null, disabled: false, totp: false },
+    { username: 'lecture', role: 'observer', local: true, machines: [], groups: [], commands: ['job', 'start', 'controls', 'files'], cameras: null, disabled: false, totp: false },
   ]);
   assert.equal((await call('/api/users', undefined, julie)).status, 403);
 
@@ -72,9 +72,9 @@ test('opérateur (MVP-04.1) : voit et pilote ses machines, rien ailleurs ; droit
   assert.equal((await call('/api/machines', { name: 'Autre', origin: 'http://192.168.1.42:7125' }, julie)).status, 403, 'ajout de machine réservé');
 
   assert.deepEqual((await call('/api/users/access', { username: 'atelier', machines: [] }, admin)).body, { error: 'admin-access' });
-  assert.deepEqual((await call('/api/users/access', { username: 'julie', role: 'operator', machines: [b] }, admin)).body, { username: 'julie', role: 'operator', local: true, machines: [b], groups: [], commands: ['job', 'start', 'controls', 'files'], disabled: false, totp: false });
+  assert.deepEqual((await call('/api/users/access', { username: 'julie', role: 'operator', machines: [b] }, admin)).body, { username: 'julie', role: 'operator', local: true, machines: [b], groups: [], commands: ['job', 'start', 'controls', 'files'], cameras: null, disabled: false, totp: false });
   assert.deepEqual((await call('/api/machines', undefined, julie)).body.machines.map(machine => machine.id), [b], 'nouvelle attribution appliquée à la session ouverte');
-  assert.deepEqual((await call('/api/users/access', { username: 'pocket', role: 'operator', machines: [a] }, admin)).body, { username: 'pocket', role: null, local: false, machines: [a], groups: [], commands: ['job', 'start', 'controls', 'files'], disabled: false, totp: false }, 'compte Pocket ID : machines par identifiant');
+  assert.deepEqual((await call('/api/users/access', { username: 'pocket', role: 'operator', machines: [a] }, admin)).body, { username: 'pocket', role: null, local: false, machines: [a], groups: [], commands: ['job', 'start', 'controls', 'files'], cameras: null, disabled: false, totp: false }, 'compte Pocket ID : machines par identifiant');
   assert.equal((await call('/api/users/access', { username: 'julie', role: 'observer', machines: [] }, admin)).status, 200);
   assert.equal((await call('/api/session', undefined, julie)).body.role, 'observer', 'rôle relu : session rétrogradée');
   assert.equal((await call(`/api/machines/${b}/controls`, heat, julie)).status, 403);
@@ -137,7 +137,7 @@ test('opérateur (MVP-04.2) : groupes de machines et types de commande par compt
   assert.deepEqual(sent.filter(line => line.includes('SET_HEATER')), [], 'aucune chauffe envoyée');
 
   const updated = (await call('/api/users/access', { username: 'julie', role: 'operator', machines: [a], groups: [], commands: ['controls'] }, admin)).body;
-  assert.deepEqual(updated, { username: 'julie', role: 'operator', local: true, machines: [a], groups: [], commands: ['controls'], disabled: false, totp: false });
+  assert.deepEqual(updated, { username: 'julie', role: 'operator', local: true, machines: [a], groups: [], commands: ['controls'], cameras: null, disabled: false, totp: false });
   assert.equal((await call(`/api/machines/${a}/controls`, heat, julie)).body.outcome, 'executed', 'réglages cochés, relus aussitôt');
   assert.equal((await call(`/api/machines/${b}/controls`, undefined, julie)).status, 404, 'groupe retiré');
 

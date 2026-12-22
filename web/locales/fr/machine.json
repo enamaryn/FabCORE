@@ -138,5 +138,19 @@
   "flatness": "Planéité du plateau",
   "flatnessOpen": "Nivellement 4 points",
   "flatnessNone": "Planéité non mesurée",
-  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur)."
+  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur).",
+  "cameraForbidden": "Caméra non permise pour votre compte : demandez-la à l’administrateur.",
+  "cameraOfflineLive": "Machine déconnectée : le direct reprendra seul à son retour.",
+  "cameraConnecting": "Connexion au flux…",
+  "cameraRetrying": "Flux interrompu : reconnexion automatique (essai {attempt}).",
+  "cameraFullscreen": "Plein écran",
+  "cameraExitFullscreen": "Quitter le plein écran (Échap)",
+  "cameras": {
+    "title": "Caméras",
+    "description": "Toutes les caméras que votre compte peut voir. Hors direct, l’aperçu se rafraîchit toutes les 30 secondes.",
+    "liveAll": "Tout en direct",
+    "stopAll": "Arrêter le direct",
+    "limit": "FabCore relaie au plus {count} flux en direct à la fois : « Tout en direct » ouvre les {count} premiers.",
+    "empty": "Aucune caméra disponible pour votre compte."
+  }
 }

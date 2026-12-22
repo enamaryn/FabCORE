@@ -21,6 +21,7 @@ export const UserAccess = Type.Object({
   machines: Type.Array(Type.String(), { description: 'Machines attribuées une à une (opérateur).' }),
   groups: Type.Array(Type.String(), { description: 'Groupes de machines attribués (MVP-04.2).' }),
   commands: Type.Array(CommandKind, { description: 'Types de commande permis (MVP-04.2) ; l’arrêt d’urgence reste toujours permis.' }),
+  cameras: Type.Union([Type.Array(Type.String()), Type.Null()], { description: 'Caméras visibles (MVP-07.3) : machines cochées ; `null` : toutes celles que le compte voit.' }),
   email: Type.Optional(Type.String({ description: 'Adresse donnée à l’invitation (MVP-04.4).' })),
   disabled: Type.Boolean({ description: 'Compte désactivé : connexion refusée, sessions coupées (MVP-04.4).' }),
   totp: Type.Boolean({ description: '2FA personnel actif.' }),
@@ -131,7 +132,7 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
   }, async request => { guards.admin(request); return dependencies.users(); });
   app.post<{ Body: Body }>('/api/users/access', {
     onRequest: async request => { guards.json(request); guards.admin(request); },
-    schema: { summary: 'Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur', tags: ['administration'], security: [{ session: [] }], ...body,
+    schema: { summary: 'Rôle d’un compte local (observateur ou opérateur), machines d’un opérateur et caméras visibles (`cameras` : liste ou `null` pour toutes)', tags: ['administration'], security: [{ session: [] }], ...body,
       response: { 200: UserAccess, ...errorResponses(400, 401, 403, 415, 421, 503) } },
   }, async request => dependencies.setAccess(request.body));
   // MVP-04.4 · invitations, réinitialisation, désactivation. Jeton à usage unique, conservé par son empreinte.

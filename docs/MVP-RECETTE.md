@@ -407,6 +407,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : ouvrir **Machines**, choisir **Liste** puis **Cartes**, recharger la page. Pendant une impression lancée après la mise à jour, relever la durée écoulée sur la carte, dans la liste et sur la fiche, puis la comparer à l’écran de la machine. Mettre en pause et observer.
   - Attendu : le choix d’affichage est gardé ; la durée écoulée suit l’horloge (à la minute près) ; le restant « ≈ » apparaît après 5 % et reste dans l’ordre de grandeur de la machine ; en pause, seule la durée écoulée reste ; une impression déjà en cours au démarrage de FabCore affiche « au moins » sans estimation.
 
+- [ ] **R12.14 · Caméras : mur, plein écran, reconnexion et permissions**
+  - Action : ouvrir **Caméras** (menu latéral, ou **Machines → Caméras** sur mobile). Lancer **Tout en direct**, puis **Plein écran** sur une caméra et quitter avec Échap. Pendant un direct, débrancher le câble réseau de la machine (ou la redémarrer) 30 s, puis la rebrancher. Dans **Comptes et accès**, cocher **Limiter les caméras de ce compte** pour l’observateur et ne garder qu’une caméra, pendant que ce compte regarde une autre caméra en direct. Sur un iPhone, ouvrir une fiche machine.
+  - Attendu : seules les caméras permises apparaissent ; l’aperçu se rafraîchit toutes les 30 s hors direct ; le plein écran occupe tout l’écran et Échap le quitte ; pendant la coupure, « Flux interrompu : reconnexion automatique » puis « Machine déconnectée : le direct reprendra seul » ; le direct revient sans clic au retour de la machine ; le flux de l’observateur se coupe dès l’enregistrement, sa fiche affiche « Caméra non permise pour votre compte » et la caméra disparaît de son mur ; sur iPhone, **Pleine page** remplace **Plein écran**. Aucune commande n’est envoyée à la machine.
+
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.
