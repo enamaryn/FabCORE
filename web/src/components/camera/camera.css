@@ -7,3 +7,4 @@
 .camera-screen:fullscreen .camera-live,.camera-screen:fullscreen .camera-zoom{height:100%;min-height:0}
 .camera-screen:fullscreen .react-camera-image{max-height:none;height:100%;width:100%;aspect-ratio:auto;object-fit:contain;background:#000}
 .camera-screen-exit{justify-self:center}
+.camera-tile .unavailable-control{display:flex;flex-direction:column;gap:8px;justify-content:center}.camera-tile .unavailable-message{position:static;inset:auto;padding:0 12px}

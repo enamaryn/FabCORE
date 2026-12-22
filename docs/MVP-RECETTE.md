@@ -283,7 +283,7 @@ Créer dans Pocket ID un **client séparé pour la copie**, avec l’URL de reto
 
 - [ ] **R9.4 · Alerte hors ligne puis retour**
   - Action : couper une machine au repos (ou son câble réseau) une minute, puis la rallumer.
-  - Attendu : une alerte « hors ligne » après environ 45 s, puis « de nouveau en ligne » au retour. Aucune commande n’est envoyée à la machine.
+  - Attendu : une alerte « hors ligne » après environ 45 s, puis « de nouveau en ligne » au retour. **Tout éclairer** allume l’éclairage des machines filmées (comparer à l’écran de la P2S et de la CC2 Canvas), **Éteindre** sur une carte n’agit que sur sa machine, un observateur ne voit aucun bouton d’éclairage. Aucune autre commande n’est envoyée à la machine.
 
 - [ ] **R9.5 · Écran Alertes**
   - Action : après R9.3 et R9.4, ouvrir **Alertes** en administrateur, puis avec un opérateur limité à une autre machine.
@@ -408,7 +408,7 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Attendu : le choix d’affichage est gardé ; la durée écoulée suit l’horloge (à la minute près) ; en pause, les durées ne bougent plus. Klipper, OctoPrint et PrusaLink : durée écoulée identique à l’écran de la machine (ou à Mainsail, Fluidd, OctoPrint) à la minute près, même pour une impression déjà en cours au démarrage de FabCore. OctoPrint, PrusaLink et P2S : restant **sans** « ≈ », égal à celui de la machine à la minute près (infobulle « Durée restante donnée par la machine »). Klipper et autres machines : restant « ≈ » après 5 % ; une impression déjà en cours au démarrage de FabCore affiche « au moins » sans estimation (sauf Klipper, OctoPrint et PrusaLink).
 
 - [ ] **R12.14 · Caméras : mur, plein écran, reconnexion et permissions**
-  - Action : ouvrir **Caméras** (menu latéral, ou **Machines → Caméras** sur mobile). Lancer **Tout en direct**, puis **Plein écran** sur une caméra et quitter avec Échap. Pendant un direct, débrancher le câble réseau de la machine (ou la redémarrer) 30 s, puis la rebrancher. Machines conseillées : la P2S et la CC2 Canvas, dont la caméra est réparée. Dans **Comptes et accès**, cocher **Limiter les caméras de ce compte** pour l’observateur et ne garder qu’une caméra, pendant que ce compte regarde une autre caméra en direct. Sur un iPhone, ouvrir une fiche machine.
+  - Action : ouvrir **Caméras** (menu latéral, ou **Machines → Caméras** sur mobile). Lancer **Tout éclairer**, puis **Tout en direct**, puis **Plein écran** sur une caméra et quitter avec Échap. Pendant un direct, débrancher le câble réseau de la machine (ou la redémarrer) 30 s, puis la rebrancher. Machines conseillées : la P2S et la CC2 Canvas, dont la caméra est réparée. Dans **Comptes et accès**, cocher **Limiter les caméras de ce compte** pour l’observateur et ne garder qu’une caméra, pendant que ce compte regarde une autre caméra en direct. Sur un iPhone, ouvrir une fiche machine.
   - Attendu : seules les caméras permises apparaissent ; l’aperçu se rafraîchit toutes les 30 s hors direct ; le plein écran occupe tout l’écran et Échap le quitte ; pendant la coupure, « Flux interrompu : reconnexion automatique » puis « Machine déconnectée : le direct reprendra seul » ; le direct revient sans clic au retour de la machine ; le flux de l’observateur se coupe dès l’enregistrement, sa fiche affiche « Caméra non permise pour votre compte » et la caméra disparaît de son mur ; sur iPhone, **Pleine page** remplace **Plein écran**. Aucune commande n’est envoyée à la machine.
 
 - [ ] **R12.15 · Console G-code de la Longer Ray5**
