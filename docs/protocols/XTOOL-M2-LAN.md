@@ -26,7 +26,7 @@ Valentin confirme appairage et trois caméras fonctionnels après corrections. V
 
 Projet déjà préparé : `POST /v1/project/device/control`, `params.action=START|PAUSE|RESUME|CANCEL`. `/v1/processing/state?action=stop` est un arrêt de cadrage et ne doit pas servir d’annulation de fabrication.
 
-Transfert natif de projet M2 non implémenté dans FabCore. Un G-code générique ne remplace pas un projet `xf` et sa configuration. Visualiseur local possible sans transfert. Aucun contrôle de mouvement/laser ni arrêt d’urgence distinct qualifié ; `CANCEL` n’est pas annoncé comme une coupure de sécurité (#78).
+Transfert natif de projet M2 non implémenté dans FabCore. Un G-code générique ne remplace pas un projet `xf` et sa configuration. Visualiseur local possible sans transfert. Inventaire des fichiers (MVP-09.4) : déclaré indisponible ; les projets `xf` de la machine ne sont ni listés ni visualisés, faute de méthode de liste vérifiée et de lecteur pour ce format. Aucun contrôle de mouvement/laser ni arrêt d’urgence distinct qualifié ; `CANCEL` n’est pas annoncé comme une coupure de sécurité (#78).
 
 Code : [xtool.mjs](../../poc/xtool.mjs), [découverte](../../poc/xtool-discovery.mjs), [média](../../poc/xtool-media.mjs), [caméras](../../poc/xtool-camera.mjs).
 

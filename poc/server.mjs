@@ -727,7 +727,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     if (req.method === 'GET' && route === 'files') {
       try {
         const list = await files.list(machine);
-        return answer(res, 200, { files: list.sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0)).slice(0, 300), ...(list.length > 300 ? { truncated: true } : {}) });
+        // MVP-09.4 : inventaire natif (ou copies FabCore) trié du plus récent, borné et signalé comme tel.
+        return answer(res, 200, { files: list.sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0)).slice(0, 300), limit: 300, ...(list.length > 300 ? { truncated: true } : {}) });
       } catch { return error(res, 502, 'files-unavailable'); }
     }
     if (req.method === 'GET' && route === 'file') {

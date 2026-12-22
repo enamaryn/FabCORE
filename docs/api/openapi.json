@@ -6379,6 +6379,20 @@
                               },
                               "externalFilament": {
                                 "type": "boolean"
+                              },
+                              "storages": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "MVP-09.4 : supports dont l’inventaire est lu (`fabcore` = copies gardées par FabCore)."
+                              },
+                              "unreadStorages": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "MVP-09.4 : supports présents mais non lus, affichés comme indisponibles."
                               }
                             },
                             "additionalProperties": true,
@@ -12010,7 +12024,7 @@
     },
     "/api/machines/{id}/files": {
       "get": {
-        "summary": "Fichiers de la machine (300 au plus)",
+        "summary": "Inventaire des fichiers de la machine (300 plus récents au plus) : `files[]` avec `path`, `size`, `modified` et `storage` (`internal`, `sd`, `usb`, `cache`, `machine` ou `fabcore` pour une copie FabCore), `limit`, `truncated`",
         "tags": [
           "fichiers"
         ],

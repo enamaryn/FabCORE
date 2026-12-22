@@ -76,7 +76,7 @@ export const operationRoutes = (handlers: OperationHandlers): RouteModule => (ap
 
   // Fichiers : session ; écritures réservées aux administrateurs et aux opérateurs de la machine (MVP-04.1).
   const files: [ 'GET' | 'POST', string, string ][] = [
-    ['GET', 'files', 'Fichiers de la machine (300 au plus)'],
+    ['GET', 'files', 'Inventaire des fichiers de la machine (300 plus récents au plus) : `files[]` avec `path`, `size`, `modified` et `storage` (`internal`, `sd`, `usb`, `cache`, `machine` ou `fabcore` pour une copie FabCore), `limit`, `truncated`'],
     ['GET', 'file', 'Lire un fichier (`path`), télécharger l’original (`download=1`) ou préparer les choix AMS P2S (`ams=1`) ou CANVAS CC2 (`canvas=1`)'],
     ['POST', 'files', 'Envoyer un fichier (`name`, corps `application/octet-stream`), sans lancement'],
     ['POST', 'transfer', 'Copier un fichier vers une autre machine compatible'],

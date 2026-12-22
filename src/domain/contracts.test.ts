@@ -15,7 +15,7 @@ test('les capacités déclarées par chaque connecteur du POC respectent le cont
 });
 
 test('une fiche modèle restreint les capacités sans jamais en ajouter', () => {
-  const base = { camera: false, commands: true, commandActions: ['pause', 'stop'], files: true, retainedOnly: false, projects: false, externalFilament: false, terminal: false, filaments: null, temperatures: true, printJob: true, controls: false, fileFamily: 'fdm' } satisfies Capabilities;
+  const base = { camera: false, commands: true, commandActions: ['pause', 'stop'], files: true, retainedOnly: false, projects: false, externalFilament: false, terminal: false, filaments: null, temperatures: true, printJob: true, controls: false, fileFamily: 'fdm', storages: ['internal'], unreadStorages: ['usb'] } satisfies Capabilities;
   const result = restrictCapabilities(base, { camera: true, commandActions: ['pause', 'resume'], files: false, filaments: 'AMS' });
   assert.deepEqual(restrictCapabilities(base, { commands: false }).commandActions, []);
   assert.equal(restrictCapabilities(base, { commandActions: ['resume'] }).commands, false);
@@ -27,6 +27,10 @@ test('une fiche modèle restreint les capacités sans jamais en ajouter', () => 
   assert.equal(result.files, false);
   assert.equal(result.filaments, null);
   assert.equal(restrictCapabilities(base, { retainedOnly: true }).retainedOnly, true);
+  // MVP-09.4 : un support retiré reste présent sur la machine, donc « non lu » ; des copies FabCore ne sont jamais natives.
+  assert.deepEqual([result.storages, result.unreadStorages], [[], ['usb', 'internal']]);
+  assert.deepEqual([restrictCapabilities(base, { retainedOnly: true }).storages, restrictCapabilities(base, { retainedOnly: true }).unreadStorages], [['fabcore'], ['usb', 'internal']]);
+  assert.deepEqual(restrictCapabilities(base, {}).storages, ['internal']);
 });
 
 test('la télémétrie garde inconnues les valeurs non remontées', () => {

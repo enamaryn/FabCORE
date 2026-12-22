@@ -69,8 +69,8 @@ test('OctoPrint typé : inventaire local récursif limité au G-code', async () 
     { type: 'machinecode', path: '../escape.gcode' },
   ] }) }));
   assert.deepEqual(await files.list(machine), [
-    { path: 'cube.gcode', size: 10, modified: 2000 },
-    { path: 'parts/gear.gcode', size: null, modified: null },
+    { path: 'cube.gcode', size: 10, modified: 2000, storage: 'internal' },
+    { path: 'parts/gear.gcode', size: null, modified: null, storage: 'internal' },
   ]);
 });
 

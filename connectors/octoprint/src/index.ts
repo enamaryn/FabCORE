@@ -108,7 +108,7 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
       for (const entry of Array.isArray(entries) ? entries as Entry[] : []) {
         if (entry?.type === 'folder') flatten(entry.children, out);
         else if (entry?.type === 'machinecode' && filePath(entry.path)) {
-          out.push({ path: entry.path as string, size: finite(entry.size) ? entry.size : null, modified: finite(entry.date) ? entry.date * 1000 : null });
+          out.push({ path: entry.path as string, size: finite(entry.size) ? entry.size : null, modified: finite(entry.date) ? entry.date * 1000 : null, storage: 'internal' });
         }
       }
       return out;

@@ -47,6 +47,7 @@ export function createCC2Files(rpc: Request, { fetcher, queryFiles, queryCanvas,
       return [...new Map(entries.map(item => [item.filename, { path: item.filename,
         size: Number.isSafeInteger(item.size) && item.size! >= 0 ? item.size! : null,
         modified: Number.isFinite(item.create_time) && item.create_time! > 0 && item.create_time! < 100000000000 ? item.create_time! * 1000 : null,
+        storage: 'internal' as const,
       }])).values()];
     },
     async download(machine: CC2Connection, path: string, signal?: AbortSignal) {

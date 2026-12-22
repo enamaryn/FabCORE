@@ -99,7 +99,7 @@ export function retainedFiles(directory, native, { projects = false } = {}) {
       try { names = await readdir(folder(machine)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
       const entries = await Promise.all(names.filter(valid).slice(0, 300).map(async path => {
         const info = await stat(local(machine, path));
-        return { path, size: info.size, modified: info.mtimeMs };
+        return { path, size: info.size, modified: info.mtimeMs, storage: 'fabcore' };
       }));
       return entries;
     },

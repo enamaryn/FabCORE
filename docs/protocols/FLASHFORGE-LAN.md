@@ -6,7 +6,7 @@ MVP-05.9.4 · Profil LAN expérimental `flashforge`. Aucun modèle validé physi
 
 Choisir Flashforge dans l’ajout manuel. Saisir l’IPv4 privée, le numéro de série et le code local. Réserver le port HTTP 8898 à un réseau de confiance. La sonde POST `/detail` transmet `serialNumber` et `checkCode` dans le corps. Elle vérifie le code de réponse et l’état. Le code local reste côté serveur.
 
-Lire `rightTemp`, `platTemp`, `printFileName` et le ratio `printProgress` entre 0 et 1. Les états intermédiaires ne confirment pas une commande. POST `/control` envoie `jobCtl_cmd` avec `pause`, `continue` ou `cancel`. Un retour 0 indique la réception. FabCore relit l’état avant confirmation et ne répète pas la commande. Utiliser uniquement le flux MJPEG déclaré sur le même hôte, sans transmettre les identifiants. Aucun basculement TCP, fichier, démarrage ou contrôle manuel.
+Lire `rightTemp`, `platTemp`, `printFileName` et le ratio `printProgress` entre 0 et 1. Les états intermédiaires ne confirment pas une commande. POST `/control` envoie `jobCtl_cmd` avec `pause`, `continue` ou `cancel`. Un retour 0 indique la réception. FabCore relit l’état avant confirmation et ne répète pas la commande. Utiliser uniquement le flux MJPEG déclaré sur le même hôte, sans transmettre les identifiants. Aucun basculement TCP, fichier, démarrage ou contrôle manuel. Inventaire des fichiers (MVP-09.4) : déclaré indisponible. Les bibliothèques communautaires citent une liste de fichiers sur l’API 8898 ; sa forme n’est pas vérifiée ici et doit être relevée sur une machine avant tout code.
 
 ## Recette par firmware
 

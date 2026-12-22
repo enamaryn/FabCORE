@@ -4,7 +4,10 @@ import { ApiError, createApi } from '../src/api.ts';
 const code = (expected: string) => (error: unknown) => error instanceof ApiError && error.code === expected;
 test('API fichiers : liste bornée et données inconnues, chemins malformés refusés', async () => {
   const api = createApi(async url => { assert.equal(url, '/api/machines/one/files'); return Response.json({ files: [{ path: 'usb/cube.gcode', size: null, modified: 'fake' }], truncated: true }); });
-  assert.deepEqual(await api.files('one'), { files: [{ path: 'usb/cube.gcode', size: null, modified: null }], truncated: true });
+  assert.deepEqual(await api.files('one'), { files: [{ path: 'usb/cube.gcode', size: null, modified: null, storage: 'machine' }], truncated: true, limit: 300 });
+  const storages = createApi(async () => Response.json({ files: [{ path: 'a.gcode', size: 1, modified: 1, storage: 'usb' }, { path: 'b.gcode', size: 1, modified: 1, storage: 'cloud' }], limit: 50 }));
+  assert.deepEqual((await storages.files('one')).files.map(file => file.storage), ['usb', 'machine'], 'support inconnu jamais présenté comme copie FabCore');
+  assert.equal((await storages.files('one')).limit, 50);
   for (const files of [[{ path: '../cube.gcode' }], Array.from({ length: 301 }, () => ({ path: 'a.gcode' }))]) await assert.rejects(createApi(async () => Response.json({ files })).files('one'), code('files-unavailable'));
 });
 test('API fichiers : transfert puis lancement sont des appels distincts, réponses ambiguës sans rejeu', async () => {

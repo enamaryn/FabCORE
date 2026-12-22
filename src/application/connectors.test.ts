@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { connectorCatalog } from '../../poc/connectors.mjs';
-import { connectorManifest, connectorManifests, createTypedConnectorRegistry, normalizeTelemetry } from './connectors.ts';
+import { connectorManifest, connectorManifests, createTypedConnectorRegistry, definitionManifest, normalizeTelemetry, type LegacyDefinition } from './connectors.ts';
 
 const at = new Date('2026-11-22T10:00:00.000Z');
 const machine = { id: '3f1c2b9e-4d5a-4b6c-8d7e-9f0a1b2c3d4e', origin: 'mqtt://192.168.1.20:1883' };
@@ -31,6 +31,24 @@ test('chaque connecteur du POC a un manifeste valide qui conserve capacités et 
   assert.equal(connectorManifest('klipper').port, 7125);
   assert.equal(connectorManifest('bambu').port, null);
   assert.throws(() => connectorManifest('inexistant'), /connector\.unknown/);
+});
+
+test('MVP-09.4 : chaque inventaire déclare ses supports lus et non lus, copies FabCore à part', () => {
+  const storages = (kind: string) => [connectorManifest(kind).capabilities.storages, connectorManifest(kind).capabilities.unreadStorages];
+  assert.deepEqual(storages('elegoo'), [['internal'], ['usb']], 'CC2 : mémoire interne lue (1044), clé USB non lue');
+  assert.deepEqual(storages('elegoo-cc1'), [['fabcore'], ['internal', 'usb']], 'CC1 : seulement les copies FabCore');
+  assert.deepEqual(storages('longer-ray5'), [['sd'], ['internal']]);
+  assert.deepEqual(storages('bambu'), [['machine', 'cache'], []]);
+  assert.deepEqual(storages('octoprint'), [['internal'], ['sd']]);
+  for (const kind of ['creality', 'flashforge', 'xtool-m2']) assert.deepEqual(storages(kind), [[], ['machine']], `${kind} : inventaire indisponible`);
+  const base = { model: 'Essai', form: 'http', profile: { manufacturer: 'Essai', protocol: 'sim', authentication: 'none', discovery: 'manual', fileStart: false, maturity: 'experimental', validatedFirmware: [], limitations: [] } } as unknown as LegacyDefinition;
+  const declare = (extra: Record<string, unknown>) => () => definitionManifest('essai', { ...base, ...extra } as LegacyDefinition);
+  assert.throws(declare({ files: true, storages: [] }), /storages/, 'des fichiers sans support');
+  assert.throws(declare({ storages: ['sd'] }), /storages/, 'un support sans fichiers');
+  assert.throws(declare({ files: true, storages: ['fabcore'] }), /storages/, 'des copies FabCore présentées comme inventaire natif');
+  assert.throws(declare({ files: true, retainedOnly: true, storages: ['fabcore', 'sd'] }), /storages/);
+  assert.throws(declare({ files: true, storages: ['sd'], unreadStorages: ['sd'] }), /unreadStorages/, 'un support à la fois lu et non lu');
+  assert.deepEqual(definitionManifest('essai', { ...base, files: true, retainedOnly: true } as LegacyDefinition).capabilities.storages, ['fabcore']);
 });
 
 test('une lecture du POC est normalisée sans inventer de valeur', () => {

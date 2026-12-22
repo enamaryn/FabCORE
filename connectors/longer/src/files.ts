@@ -41,7 +41,7 @@ export function createRay5FileServices({ ray5Target, readResponse }: FilePorts) 
           if (typeof item.name !== 'string' || item.name.includes('/')) continue;
           const name = path ? path+'/'+item.name : item.name;
           if (String(item.size) === '-1') { if (depth < 3 && folderPath(name)) queue.push({path:name,depth:depth+1}); continue; }
-          if (ray5Path(name)) out.push({path:name,size:null,modified:null});
+          if (ray5Path(name)) out.push({path:name,size:null,modified:null,storage:'sd'});
         }
       }
       return out.slice(0,300);

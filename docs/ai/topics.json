@@ -445,7 +445,7 @@
   },
   {
     "id": "files",
-    "title": "Fichiers, transferts et visualiseur",
+    "title": "Fichiers, inventaire par support, transferts et visualiseur (MVP-09.4/09.5)",
     "files": [
       "poc/production-files.mjs",
       "poc/file-transfer.mjs",
@@ -455,7 +455,8 @@
       "web/src/components/files/PrintFileDialog.tsx",
       "web/src/file-batch.ts",
       "web/src/files.ts",
-      "web/src/api.ts"
+      "web/src/api.ts",
+      "src/domain/capabilities.ts"
     ],
     "symbols": [
       "retainedFiles",
@@ -464,14 +465,17 @@
       "FilesPanel",
       "TransferDialog",
       "PrintFileDialog",
-      "filePage"
+      "filePage",
+      "viewableFile",
+      "listedStorages"
     ],
     "tests": [
       "poc/file-transfer.test.mjs",
       "web/test/files-data.test.ts",
       "web/test/files-api.test.ts",
       "web/test/files-components.test.mjs",
-      "web/test/transfers.test.mjs"
+      "web/test/transfers.test.mjs",
+      "src/application/connectors.test.ts"
     ],
     "docs": [
       "poc/CONNECTORS.md",

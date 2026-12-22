@@ -416,6 +416,10 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Attendu : réponses de la Ray5 affichées en entier (version, état G-code, décalages, réglages) avec « exécutée par la machine » ; la tête se déplace puis revient ; `G5` affiche « refusée » avec `error:20` (ou le code de la machine) ; `M3 S100`, `$30=500` et `!` sont refusés avec leur explication et **le laser ne s’allume pas** ; pendant la gravure, « Machine occupée » sans effet sur la gravure ; une Ray5 en ESP3D n’a pas d’onglet Console ; l’observateur n’a pas de console.
   - Si échec : arrêter la machine par son bouton, noter la commande et le message affiché, sans relancer la commande.
 
+- [ ] **R12.16 · Inventaire des fichiers de chaque machine**
+  - Action : avant l’essai, copier sur la machine un fichier **sans FabCore** (clé USB, carte SD, logiciel du fabricant ou interface Mainsail/Fluidd). Ouvrir l’onglet **Fichiers** de la CC2, de la P2S, de la Ray5 (au repos) et d’une machine Klipper. Lire l’encadré d’inventaire, la colonne **Support**, puis utiliser le filtre **Support** sur la P2S. Ouvrir ensuite une machine Creality, Flashforge ou xTool si elle existe, et la CC1 si elle existe. Cliquer sur **Bibliothèque** dans l’encadré.
+  - Attendu : le fichier copié sans FabCore apparaît avec son support (CC2 « Mémoire interne », P2S « Stockage de la machine » ou « Cache de la machine », Ray5 « Carte SD », Klipper « Mémoire interne ») ; l’encadré indique les supports non lus (CC2 « Clé USB », Ray5 « Mémoire interne ») ; le filtre n’affiche que le support choisi ; Creality, Flashforge et xTool affichent « Inventaire des fichiers indisponible » sans liste ; la CC1 indique « Inventaire natif indisponible » et ses fichiers sont des « Copie FabCore » ; le lien ouvre la Bibliothèque. Aucune commande n’est envoyée à la machine. Noter si la clé USB de la CC2 contient des fichiers que FabCore ne montre pas.
+
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.
