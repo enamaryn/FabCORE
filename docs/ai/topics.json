@@ -1204,5 +1204,38 @@
       "poc/README.md",
       "docs/MVP.md"
     ]
+  },
+  {
+    "id": "cameras",
+    "title": "Caméras : mur, plein écran, reconnexion et permissions (MVP-07)",
+    "files": [
+      "web/src/components/camera/CamerasPage.tsx",
+      "web/src/components/camera/CameraFrame.tsx",
+      "web/src/camera-stream.ts",
+      "web/src/components/machine/CameraPanel.tsx",
+      "src/application/access.ts",
+      "poc/server.mjs",
+      "poc/camera-viewers.mjs"
+    ],
+    "symbols": [
+      "CamerasPage",
+      "CameraFrame",
+      "useLiveCamera",
+      "createMjpegParser",
+      "canWatch",
+      "handleCamera",
+      "cameraRelay"
+    ],
+    "tests": [
+      "web/test/cameras.test.mjs",
+      "web/test/camera-stream.test.ts",
+      "poc/camera-access.test.mjs",
+      "src/application/access.test.ts",
+      "poc/permissions-matrix.test.mjs"
+    ],
+    "docs": [
+      "docs/PRODUCT.md",
+      "docs/MVP.md"
+    ]
   }
 ]

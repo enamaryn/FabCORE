@@ -1,0 +1,9 @@
+.camera-wall{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.camera-tile{min-width:0;align-content:start}.camera-tile .react-camera-image{display:block;width:100%;aspect-ratio:16/9;max-height:none;object-fit:contain;border-radius:9px;background:var(--raised)}
+.camera-tile .unavailable-control{position:relative;min-height:160px;display:grid;place-items:center}.camera-tile .unavailable-skeleton{filter:blur(1.4px);opacity:.25;pointer-events:none}.camera-tile .unavailable-skeleton .ico{width:80px;height:80px}.camera-tile .unavailable-message{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:12px;overflow-wrap:anywhere}
+.camera-live{position:relative}.camera-live .react-camera-image:not([src]){min-height:160px}
+.camera-live-status{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 10px;border-radius:8px;background:#000b;color:#fff;font-size:12px;text-align:center}
+.camera-screen:fullscreen{background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:12px;gap:8px}
+.camera-screen:fullscreen .camera-live,.camera-screen:fullscreen .camera-zoom{height:100%;min-height:0}
+.camera-screen:fullscreen .react-camera-image{max-height:none;height:100%;width:100%;aspect-ratio:auto;object-fit:contain;background:#000}
+.camera-screen-exit{justify-self:center}

@@ -31,7 +31,8 @@
     "observer": "Add observer",
     "projects": "Projects",
     "production": "Production",
-    "setup": "Setup wizard"
+    "setup": "Setup wizard",
+    "cameras": "Cameras"
   },
   "languageName": {
     "fr": "French",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canOperate, canSee, commandList, commandsOf, groupList, machineList, machineScope, withoutGroup, withoutMachine, type AccessState } from './access.ts';
+import { camerasOf, canOperate, canSee, canWatch, commandList, commandsOf, groupList, machineList, machineScope, withoutGroup, withoutMachine, type AccessState } from './access.ts';
 
 const access: AccessState = { machineAccess: { julie: ['m1', 'm3'] } };
 
@@ -55,4 +55,19 @@ test('accès (MVP-04.1) : liste reçue validée et rangée dans l’ordre du par
   assert.throws(() => machineList([1], ['m1']), /invalid/);
   assert.deepEqual(withoutMachine(access, 'm1'), { machineAccess: { julie: ['m3'] } });
   assert.deepEqual(withoutMachine({}, 'm1'), {});
+});
+
+test('caméras (MVP-07.3) : toutes par défaut, liste par compte, jamais hors des machines visibles, administrateur partout', () => {
+  const state: AccessState = { machineAccess: { julie: ['m1', 'm2'] }, cameraAccess: { julie: ['m2', 'm3'], lecture: [] } };
+  const admin = { username: 'atelier', role: 'admin' as const };
+  const operator = { username: 'julie', role: 'operator' as const };
+  const observer = { username: 'lecture', role: 'observer' as const };
+  const other = { username: 'paul', role: 'observer' as const };
+  assert.deepEqual(['m1', 'm2', 'm3'].map(id => canWatch(operator, state, id)), [false, true, false], 'm3 cochée mais machine non attribuée');
+  assert.equal(canWatch(observer, state, 'm1'), false, 'liste vide : aucune caméra');
+  assert.equal(canWatch(other, state, 'm1'), true, 'sans liste : toutes');
+  assert.equal(canWatch({ ...admin }, { cameraAccess: { atelier: [] } }, 'm1'), true);
+  assert.deepEqual([camerasOf(state, 'julie'), camerasOf(state, 'paul')], [['m2', 'm3'], null]);
+  assert.deepEqual(withoutMachine(state, 'm2').cameraAccess, { julie: ['m3'], lecture: [] });
+  assert.equal(withoutMachine({}, 'm2').cameraAccess, undefined);
 });

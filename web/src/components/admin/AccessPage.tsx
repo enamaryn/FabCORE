@@ -2,6 +2,7 @@
 // machines (une à une ou par groupe) et types de commande. Groupes de machines gérés ici. Le mot de passe n'est
 // jamais réaffiché. Un compte Pocket ID reçoit son rôle de son groupe : on ne règle ici que ses attributions.
 // L'arrêt d'urgence reste toujours permis sur une machine attribuée ; le serveur vérifie chaque droit.
+// MVP-07.3 : par compte existant, caméras visibles (toutes celles de ses machines, ou seulement celles cochées).
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -52,13 +53,14 @@ function UserRow({ user, machines, groups, api }: { user: UserAccess; machines: 
   const client = useQueryClient(), problem = useProblem();
   const [role, setRole] = useState<'observer' | 'operator'>(user.role ?? 'operator');
   const [grants, setGrants] = useState<Grants>({ machines: user.machines, groups: user.groups, commands: user.commands });
+  const [cameras, setCameras] = useState<string[] | null>(user.cameras);
   const [busy, setBusy] = useState(false), [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   async function save() {
     if (busy) return;
     setBusy(true); setResult(null);
     try {
       const operator = !user.local || role === 'operator';
-      await api.setAccess(user.username, user.local ? role : 'operator', operator ? grants : all());
+      await api.setAccess(user.username, user.local ? role : 'operator', operator ? grants : all(), cameras);
       setResult({ ok: true, text: t('access.saved') });
       await client.invalidateQueries({ queryKey: ['users'] });
     } catch (error) { setResult({ ok: false, text: problem(error) }); } finally { setBusy(false); }
@@ -69,10 +71,22 @@ function UserRow({ user, machines, groups, api }: { user: UserAccess; machines: 
     {user.local && <label className="stack">{t('access.role')}<select value={role} disabled={busy} onChange={event => setRole(event.target.value === 'operator' ? 'operator' : 'observer')}>
       <option value="observer">{common('role.observer')}</option><option value="operator">{common('role.operator')}</option></select></label>}
     {operator && <GrantFields grants={grants} change={setGrants} machines={machines} groups={groups} disabled={busy} />}
+    <CameraFields cameras={cameras} change={setCameras} machines={machines} disabled={busy} />
     <div className="row wrap"><button type="button" disabled={busy} onClick={() => { void save(); }}>{t('access.save')}</button></div>
     {result && <p className={result.ok ? '' : 'error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
     <AccountActions user={user} api={api} />
   </li>;
+}
+
+/** MVP-07.3 · caméras d'un compte : `null` toutes celles des machines qu'il voit, sinon les machines cochées. */
+export function CameraFields({ cameras, change, machines, disabled }: { cameras: string[] | null; change(value: string[] | null): void; machines: MachineData[]; disabled?: boolean | undefined }) {
+  const { t } = useTranslation('admin');
+  const filmed = machines.filter(machine => machine.capabilities?.camera === true);
+  return <fieldset className="stack" disabled={disabled} data-access="cameras"><legend>{t('access.cameras')}</legend>
+    <label className="row"><input type="checkbox" checked={cameras !== null} onChange={event => change(event.target.checked ? filmed.map(machine => machine.id) : null)} />{t('access.camerasRestrict')}</label>
+    {cameras === null ? <small>{t('access.camerasAll')}</small> : <Checks items={filmed.map(machine => ({ id: machine.id, label: machine.name }))} selected={cameras} change={change}
+      legend={t('access.camerasAllowed')} empty={t('access.noCameras')} disabled={disabled} />}
+  </fieldset>;
 }
 
 /** MVP-04.4 · désactivation, lien de réinitialisation, retrait du 2FA. Le lien n'est affiché qu'une fois. */

@@ -258,6 +258,14 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/jpeg')) throw new ApiError('camera-unavailable', response.status);
       return response.blob();
     },
+    /** MVP-07.2 · flux MJPEG brut, lu par `useLiveCamera` ; `round` (`?r=`) force une nouvelle requête à chaque essai. */
+    async cameraStream(id: string, view: string, round: number, signal: AbortSignal): Promise<Response> {
+      const response = await fetcher('/api/machines/' + encodeURIComponent(id) + '/camera' + (view ? '/' + view : '') + '?r=' + round, {
+        credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal,
+      });
+      if (response.status === 401) signedOut();
+      return response;
+    },
     async notifications(signal?: AbortSignal): Promise<NotificationView> {
       const value = await request('notifications', undefined, signal);
       if (!value || typeof value !== 'object' || !('ntfy' in value) || !('smtp' in value) || !('internal' in value)) throw new ApiError('response', 502);
@@ -377,8 +385,9 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (!ticket(value)) throw new ApiError('response', 502);
       return value;
     },
-    async setAccess(username: string, role: 'observer' | 'operator', grants: Grants): Promise<UserAccess> {
-      const value = await request('users/access', { username, role, ...grants });
+    /** `cameras` (MVP-07.3) : liste des caméras permises, `null` toutes celles du compte, absent inchangé. */
+    async setAccess(username: string, role: 'observer' | 'operator', grants: Grants, cameras?: string[] | null): Promise<UserAccess> {
+      const value = await request('users/access', { username, role, ...grants, ...(cameras !== undefined ? { cameras } : {}) });
       if (!userAccess(value)) throw new ApiError('response', 502);
       return value;
     },
@@ -461,7 +470,7 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
 /** MVP-04.1 : compte local (rôle modifiable) ou identifiant Pocket ID (rôle donné par son groupe, `role: null`).
  * MVP-04.2 : groupes de machines et types de commande attribués. */
 export interface Grants { machines: string[]; groups: string[]; commands: CommandKind[] }
-export interface UserAccess extends Grants { username: string; role: 'observer' | 'operator' | null; local: boolean; email?: string; disabled: boolean; totp: boolean }
+export interface UserAccess extends Grants { username: string; role: 'observer' | 'operator' | null; local: boolean; email?: string; disabled: boolean; totp: boolean; cameras: string[] | null }
 /** MVP-04.4 */
 export interface PendingInvitation { username: string; email?: string; kind: 'invite' | 'reset'; role?: 'observer' | 'operator'; expires: number }
 export interface IssuedLink { username: string; expires: number; link: string; emailed: boolean }
@@ -491,7 +500,7 @@ function userAccess(value: unknown): value is UserAccess {
   if (!value || typeof value !== 'object') return false;
   const item = value as Record<string, unknown>;
   return typeof item.username === 'string' && (item.role === null || item.role === 'observer' || item.role === 'operator') && typeof item.local === 'boolean' &&
-    typeof item.disabled === 'boolean' && strings(item.machines) && strings(item.groups) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
+    typeof item.disabled === 'boolean' && strings(item.machines) && strings(item.groups) && (item.cameras === null || strings(item.cameras)) && Array.isArray(item.commands) && item.commands.every(kind => (commandKinds as readonly unknown[]).includes(kind));
 }
 
 /** MVP-04.3 · assistant Pocket ID. */

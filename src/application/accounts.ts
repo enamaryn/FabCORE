@@ -3,7 +3,7 @@
 // Hachage scrypt (sel 16 octets, clé 64 octets), comparaison à temps constant. Les sessions restent côté HTTP.
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { commandKinds, commandList, commandsOf, groupList, machineList, withoutGroup, type CommandKind, type MachineAccess, type MachineGroup, type Role } from './access.ts';
+import { camerasOf, commandKinds, commandList, commandsOf, groupList, machineList, withoutGroup, type CommandKind, type MachineAccess, type MachineGroup, type Role } from './access.ts';
 import { ServiceError } from './errors.ts';
 import type { FabCoreState, Invitation, StateStore } from './state-store.ts';
 type Grants = { machines: string[]; groups: string[]; commands: CommandKind[] };
@@ -52,7 +52,16 @@ export function createAccountService({ store, persist, activation, now = () => D
   // MVP-04.2 · attributions d'un compte : machines une à une, groupes de machines, types de commande.
   const grants = (username: string) => ({
     machines: store.state.machineAccess?.[username] ?? [], groups: store.state.groupAccess?.[username] ?? [], commands: [...commandsOf(store.state, username)],
+    cameras: camerasOf(store.state, username),
   });
+  /** MVP-07.3 · caméras d'un compte : `undefined` inchangé, `null` toutes celles de ses machines, sinon la liste cochée. */
+  function withCameras(state: FabCoreState, username: string, value: unknown): Pick<FabCoreState, 'cameraAccess'> {
+    if (value === undefined) return {};
+    const next = { ...state.cameraAccess };
+    if (value === null) delete next[username];
+    else next[username] = machineList(value, state.machines.map(machine => machine.id));
+    return state.cameraAccess || value !== null ? { cameraAccess: next } : {};
+  }
   const request = (data: Input) => ({
     machines: data.machines === undefined ? [] : machineList(data.machines, store.state.machines.map(machine => machine.id)),
     groups: groupList(data.groups, store.state.machineGroups ?? []), commands: commandList(data.commands),
@@ -132,7 +141,7 @@ export function createAccountService({ store, persist, activation, now = () => D
     /** Comptes locaux (hors administrateur) et identifiants Pocket ID ayant des machines attribuées. */
     users() {
       const state = store.state, local = state.observers ?? [];
-      const names = [...new Set([...Object.keys(state.machineAccess ?? {}), ...Object.keys(state.groupAccess ?? {}), ...Object.keys(state.commandAccess ?? {})])]
+      const names = [...new Set([...Object.keys(state.machineAccess ?? {}), ...Object.keys(state.groupAccess ?? {}), ...Object.keys(state.commandAccess ?? {}), ...Object.keys(state.cameraAccess ?? {})])]
         .filter(username => !local.some(entry => entry.username === username) && username !== state.admin?.username);
       return { users: [
         ...local.map(entry => ({ username: entry.username, role: entry.role ?? 'observer' as const, local: true, ...grants(entry.username), ...profile(entry.username) })),
@@ -140,7 +149,7 @@ export function createAccountService({ store, persist, activation, now = () => D
       ], invitations: (state.invitations ?? []).filter(entry => entry.expires > now())
         .map(({ username, email, kind, role, expires }) => ({ username, ...(email ? { email } : {}), kind, ...(role ? { role } : {}), expires })) };
     },
-    /** Rôle d'un compte local, et machines, groupes et types de commande d'un opérateur (local ou Pocket ID). */
+    /** Rôle d'un compte local, machines, groupes et types de commande d'un opérateur (local ou Pocket ID), caméras visibles (MVP-07.3). */
     async setAccess(data: Input) {
       const username = field(data, 'username', 40).trim();
       if (username.length < 3 || /\s/.test(username)) throw new ServiceError(400, 'invalid');
@@ -152,7 +161,7 @@ export function createAccountService({ store, persist, activation, now = () => D
       if (!local && data.role !== undefined && data.role !== 'operator') throw new ServiceError(400, 'invalid');
       const granted = role === 'observer' ? null : request(data);
       await persist({
-        ...store.state, ...withGrants(username, granted),
+        ...store.state, ...withGrants(username, granted), ...withCameras(store.state, username, data.cameras),
         ...(local ? { observers: observers.map(entry => entry.username !== username ? entry
           : role === 'operator' ? { ...entry, role: 'operator' as const } : { username: entry.username, salt: entry.salt, hash: entry.hash }) } : {}),
       });

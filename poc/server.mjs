@@ -40,7 +40,7 @@ import { checkNtfy, internalNtfy, sendNotification } from './notifications.mjs';
 import { createNtfyHealth } from '../src/application/ntfy-health.ts';
 import { messageLanguage, renderMessage } from '../src/application/mail-templates.ts';
 import { createAccountService } from '../src/application/accounts.ts';
-import { canOperate, canSee, commandsOf, machineScope, withoutMachine } from '../src/application/access.ts';
+import { canOperate, canSee, canWatch, commandsOf, machineScope, withoutMachine } from '../src/application/access.ts';
 import { createMachineMetadata } from '../src/application/machines.ts';
 import { createNotificationService } from '../src/application/notifications.ts';
 import { createPersist } from '../src/application/state-store.ts';
@@ -229,7 +229,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     for (const relay of cameraStreams.values()) {
       const machine = store.state.machines.find(entry => entry.id === relay.machineId);
       for (const [res, viewer] of relay.viewers) {
-        if (!machine || !sees(sessions.get(viewer.owner), machine)) res.destroy();
+        if (!machine || !watches(sessions.get(viewer.owner), machine)) res.destroy();
       }
     }
   };
@@ -275,6 +275,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const actorOf = entry => ({ username: entry?.username ?? '', role: roleOf(entry) ?? 'observer' });
   // Compte sans rôle (désactivé, groupe Pocket ID retiré) : ne voit rien, même entre deux contrôles de session.
   const sees = (entry, machine) => Boolean(entry) && roleOf(entry) !== null && canSee(actorOf(entry), store.state, machine.id);
+  // MVP-07.3 : caméra visible (machine visible et caméra non retirée du compte par l'administrateur).
+  const watches = (entry, machine) => Boolean(entry) && roleOf(entry) !== null && canWatch(actorOf(entry), store.state, machine.id);
   // MVP-04.2 : `permission` = type de commande (job, start, controls, files) ou `emergency`, toujours permis.
   const operates = (entry, machine, permission) => Boolean(entry) && roleOf(entry) !== null && canOperate(actorOf(entry), store.state, machine.id, permission);
   function withinLimit(route) {
@@ -393,12 +395,15 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   }
 
   async function handleCamera(req, res) {
-    const path = req.url;
+    // MVP-07.2 : `?r=…` force une nouvelle requête du navigateur à la reconnexion ; seul le chemin compte.
+    const path = new URL(req.url, 'http://fabcore.invalid').pathname;
     const activeSession = session(req);
     const viewer = sessions.get(activeSession);
     const preview = path.match(/^\/api\/machines\/([a-f0-9-]{36})\/camera\/preview(?:\/(side|far|near))?$/);
     const camera = preview ?? path.match(/^\/api\/machines\/([a-f0-9-]{36})\/camera(?:\/(side|far|near))?$/);
     const machine = store.state.machines.find(({ id }) => id === camera[1] && sees(viewer, { id }));
+    // MVP-07.3 : caméra retirée de ce compte, machine toujours visible : refus explicite, sans contacter la machine.
+    if (machine && connectorDefinition(machine.kind)?.camera && !watches(viewer, machine)) return error(res, 403, 'camera-forbidden');
     const definition = connectorDefinition(machine?.kind);
     if (!definition?.camera) return error(res, 404, 'camera-unsupported');
     if (camera[2] && machine.kind !== 'xtool-m2') return error(res, 404, 'camera-unsupported');
@@ -1441,6 +1446,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         capabilities: machine.kind === 'bambu-cloud' ? removedCloud : machine.kind === 'longer-ray5' && machine.transport === 'esp3d'
           ? { ...connectorCatalog[machine.kind], controls: false, commands: false, commandActions: [] }
           : connectorCatalog[machine.kind ?? 'klipper'],
+        ...(definition?.camera && !watches(entry, machine) ? { cameraDenied: true } : {}),
         ...(machine.transport ? { transport: machine.transport } : {}),
         ...(machine.kind === 'longer-ray5' ? { httpPort: machine.httpPort, wsPort: machine.wsPort } : {}),
         // MVP-06.1 : début de la fabrication en cours tel que FabCore l'a observé (historique), pour la durée écoulée.

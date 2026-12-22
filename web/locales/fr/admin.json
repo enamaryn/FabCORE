@@ -112,7 +112,7 @@
   },
   "access": {
     "title": "Comptes et accès",
-    "help": "Un observateur voit le parc, les fiches, les fichiers et les caméras, sans aucune commande ni administration.",
+    "help": "Un observateur voit le parc, les fiches, les fichiers et les caméras permises, sans aucune commande ni administration.",
     "username": "Identifiant",
     "password": "Mot de passe",
     "passwordHelp": "12 caractères au moins.",
@@ -192,7 +192,12 @@
     "resetEmailed": "Lien de réinitialisation envoyé par e-mail (24 h).",
     "resetIssued": "Lien de réinitialisation créé (24 h) : transmettez-le.",
     "removeTotp": "Retirer le 2FA",
-    "totpRemoved": "2FA retiré : le compte se connecte avec son mot de passe, puis réactive le 2FA."
+    "totpRemoved": "2FA retiré : le compte se connecte avec son mot de passe, puis réactive le 2FA.",
+    "cameras": "Caméras visibles",
+    "camerasRestrict": "Limiter les caméras de ce compte",
+    "camerasAll": "Toutes les caméras des machines que ce compte voit.",
+    "camerasAllowed": "Caméras permises",
+    "noCameras": "Aucune machine avec caméra dans le parc."
   },
   "logs": {
     "title": "Logs de la machine",

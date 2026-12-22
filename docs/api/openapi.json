@@ -984,6 +984,7 @@
                           "machines",
                           "groups",
                           "commands",
+                          "cameras",
                           "disabled",
                           "totp"
                         ],
@@ -1059,6 +1060,20 @@
                               ]
                             },
                             "description": "Types de commande permis (MVP-04.2) ; l’arrêt d’urgence reste toujours permis."
+                          },
+                          "cameras": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Caméras visibles (MVP-07.3) : machines cochées ; `null` : toutes celles que le compte voit."
                           },
                           "email": {
                             "type": "string",
@@ -1171,7 +1186,7 @@
     },
     "/api/users/access": {
       "post": {
-        "summary": "Rôle d’un compte local (observateur ou opérateur) et machines d’un opérateur",
+        "summary": "Rôle d’un compte local (observateur ou opérateur), machines d’un opérateur et caméras visibles (`cameras` : liste ou `null` pour toutes)",
         "tags": [
           "administration"
         ],
@@ -1206,6 +1221,7 @@
                     "machines",
                     "groups",
                     "commands",
+                    "cameras",
                     "disabled",
                     "totp"
                   ],
@@ -1281,6 +1297,20 @@
                         ]
                       },
                       "description": "Types de commande permis (MVP-04.2) ; l’arrêt d’urgence reste toujours permis."
+                    },
+                    "cameras": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Caméras visibles (MVP-07.3) : machines cochées ; `null` : toutes celles que le compte voit."
                     },
                     "email": {
                       "type": "string",
@@ -6357,6 +6387,13 @@
                           "cameraOpen": {
                             "type": "boolean",
                             "description": "Un flux caméra de cette session est ouvert pour la machine."
+                          },
+                          "cameraDenied": {
+                            "type": "boolean",
+                            "description": "MVP-07.3 : la machine a une caméra, mais l’administrateur ne l’a pas permise à ce compte.",
+                            "enum": [
+                              true
+                            ]
                           }
                         },
                         "additionalProperties": true
@@ -10116,6 +10153,16 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -10220,6 +10267,16 @@
             }
           },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -10334,6 +10391,16 @@
               }
             }
           },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -10438,6 +10505,16 @@
             }
           },
           "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "description": "Default Response",
             "content": {
               "application/json": {

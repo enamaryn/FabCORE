@@ -20,6 +20,7 @@ export const FleetMachine = Type.Object({
   status: Type.Union(['connecting', 'ready', 'printing', 'paused', 'done', 'offline', 'error'].map(value => Type.Literal(value))),
   capabilities: Type.Optional(FleetCapabilities),
   cameraOpen: Type.Boolean({ description: 'Un flux caméra de cette session est ouvert pour la machine.' }),
+  cameraDenied: Type.Optional(Type.Literal(true, { description: 'MVP-07.3 : la machine a une caméra, mais l’administrateur ne l’a pas permise à ce compte.' })),
 }, { additionalProperties: true });
 
 export const Fleet = Type.Object({ machines: Type.Array(FleetMachine) }, { additionalProperties: false });

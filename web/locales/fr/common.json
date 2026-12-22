@@ -31,7 +31,8 @@
     "observer": "Ajouter un observateur",
     "projects": "Projets",
     "production": "Production",
-    "setup": "Assistant d’installation"
+    "setup": "Assistant d’installation",
+    "cameras": "Caméras"
   },
   "languageName": {
     "fr": "Français",
