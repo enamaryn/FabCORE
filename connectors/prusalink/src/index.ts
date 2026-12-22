@@ -1,4 +1,4 @@
-import type { HttpFilePorts, MachineFile } from '../../../packages/connector-sdk/src/index.ts';
+import { jobDurations, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
 
 export interface PrusaLinkConnection { origin: string; apiKey?: string | undefined }
 export type PrusaLinkStatus = 'connecting' | 'ready' | 'printing' | 'paused' | 'done' | 'error' | 'offline';
@@ -11,12 +11,15 @@ export interface PrusaLinkSnapshot {
   progress: number;
   file: string;
   jobId?: number;
+  /** MVP-06.1 : `job.time_printing` et `job.time_remaining` de `/api/v1/status`, en secondes. */
+  elapsedSeconds?: number;
+  remainingSeconds?: number;
 }
 export type PrusaLinkRequest = RequestInit & { duplex?: 'half' };
 export type PrusaLinkFetch = (url: string, options: PrusaLinkRequest) => Promise<Response>;
 export type PrusaLinkPorts = Pick<HttpFilePorts, 'validOrigin' | 'readResponse' | 'encodePath' | 'filePath'>;
 
-interface Status { printer?: { state?: unknown; temp_nozzle?: unknown; temp_bed?: unknown }; job?: { id?: unknown; progress?: unknown } | null }
+interface Status { printer?: { state?: unknown; temp_nozzle?: unknown; temp_bed?: unknown }; job?: { id?: unknown; progress?: unknown; time_printing?: unknown; time_remaining?: unknown } | null }
 interface Storage { path?: unknown; available?: unknown; read_only?: unknown; free_space?: unknown }
 interface Entry { name?: unknown; type?: unknown; size?: unknown; m_timestamp?: unknown }
 
@@ -72,6 +75,7 @@ export function createPrusaLinkServices({ validOrigin, readResponse, encodePath,
         nozzle: temperature(printer.temp_nozzle), bed: temperature(printer.temp_bed),
         progress: finite(progress) ? Math.round(Math.max(0, Math.min(100, progress))) : 0,
         file, ...(jobId !== undefined ? { jobId } : {}),
+        ...jobDurations(status === 'printing' || status === 'paused', job?.time_printing, job?.time_remaining),
       };
     } catch (error) {
       return error instanceof SyntaxError ? unavailable('error', 'prusalink-response') : unavailable('offline', 'prusalink-connection');

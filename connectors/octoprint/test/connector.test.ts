@@ -111,3 +111,16 @@ test('OctoPrint choisit la caméra déclarée par défaut, sans basculer vers un
   assert.equal(await view('classic', ''), null);
   assert.equal(await view('classic', 'http://192.168.1.41/video'), null);
 });
+
+test('OctoPrint (MVP-06.1) : printTime et printTimeLeft repris tels quels, ignorés si absents ou hors fabrication', async () => {
+  const read = (state: string, progress: Record<string, unknown>) => api.readOctoPrint(machine, { fetcher: replies({
+    '/api/job': Response.json({ state, progress: { completion: 50, ...progress }, job: { file: { display: 'Cube' } } }),
+    '/api/printer': Response.json({ temperature: { tool0: { actual: 200 } } }),
+  }) });
+  const printing = await read('Printing', { printTime: 3600, printTimeLeft: 1800 });
+  assert.equal(printing.elapsedSeconds, 3600); assert.equal(printing.remainingSeconds, 1800);
+  const unknown = await read('Printing', { printTime: 120, printTimeLeft: null });
+  assert.equal(unknown.elapsedSeconds, 120); assert.equal('remainingSeconds' in unknown, false, 'restant inconnu non inventé');
+  const idle = await read('Operational', { printTime: 3600, printTimeLeft: 0 });
+  assert.equal('elapsedSeconds' in idle || 'remainingSeconds' in idle, false);
+});

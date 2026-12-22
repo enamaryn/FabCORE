@@ -49,6 +49,8 @@
   "elapsedApprox": "Elapsed at least {time}",
   "remaining": "≈ {time} left",
   "remainingHelp": "Estimate based on progress and elapsed time, not a duration reported by the machine.",
+  "remainingNative": "{time} left",
+  "remainingNativeHelp": "Remaining time reported by the machine.",
   "view": "Display",
   "cards": "Cards",
   "list": "List",

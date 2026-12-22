@@ -1,4 +1,4 @@
-import { sameHostStream, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
+import { jobDurations, sameHostStream, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
 import type { MoonrakerConnection, MoonrakerStatus, MoonrakerSnapshot, MoonrakerFetch, MoonrakerRequest, MoonrakerObjects, MoonrakerReply, MoonrakerFile, MoonrakerGcodeResult, GcodeEntry } from './types.ts';
 
 /** Protocole Moonraker unique, sans import du cœur ou du POC. Helpers partagés injectés. */
@@ -64,6 +64,8 @@ export function createMoonrakerServices({ encodePath, filePath, validOrigin: moo
         progress: status === 'done' ? 100 : finite(progress) ? Math.round(Math.max(0, Math.min(1, progress)) * 100) : 0,
         file: typeof print.filename === 'string' ? print.filename.slice(0, 200) : '',
         ...(status === 'error' && text(print.message) ? { nativeMessage: text(print.message) } : {}),
+        // MVP-06.1 : Klipper donne le temps écoulé depuis le début (pauses comprises), pas de temps restant.
+        ...jobDurations(active, print.total_duration, undefined),
         ...live
       };
     } catch (error) {

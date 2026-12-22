@@ -129,3 +129,15 @@ test('PrusaLink ne répète pas un envoi dont le résultat est inconnu', async (
     assert.equal(uploads, 1);
   }
 });
+
+test('PrusaLink (MVP-06.1) : time_printing et time_remaining de /api/v1/status, en secondes', async () => {
+  const read = (state: string, job: Record<string, unknown>) => api.readPrusaLink(machine, { fetcher: replies({
+    '/api/v1/status': Response.json({ printer: { state }, job: { progress: 40, ...job } }),
+    '/api/v1/job': Response.json({ file: { display_name: 'Benchy.gcode' } }),
+  }) });
+  const printing = await read('PRINTING', { time_printing: 526, time_remaining: 520 });
+  assert.equal(printing.elapsedSeconds, 526); assert.equal(printing.remainingSeconds, 520);
+  const finished = await read('FINISHED', { time_printing: 526, time_remaining: 0 });
+  assert.equal('elapsedSeconds' in finished || 'remainingSeconds' in finished, false, 'rien hors fabrication');
+  assert.equal('remainingSeconds' in await read('PAUSED', { time_printing: 10, time_remaining: 99e9 }), false, 'valeur aberrante ignorée');
+});

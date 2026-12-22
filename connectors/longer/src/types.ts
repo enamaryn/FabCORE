@@ -25,7 +25,12 @@ export interface Ray5Options {
   pollMs?: number; staleMs?: number; retryMs?: number; probeMs?: number; idleMs?: number;
 }
 export interface Ray5Command { action: string; axis?: string; distance?: number; value?: number; duration?: number; operatorPresent?: boolean }
-export interface Ray5Pending { remaining: number; resolve(ok: boolean): void; reject(error: Error): void }
+export interface Ray5Pending {
+  remaining: number; resolve(ok: boolean): void; reject(error: Error): void;
+  /** Terminal (MVP-06.4) : lignes reçues avant `ok`/`error:N`, et code d'erreur GRBL. */
+  output?: string[]; error?: string;
+}
+export type Ray5GcodeResult = { outcome: 'rejected'; message: string } | { outcome: 'executed'; responses: string[] };
 export interface Ray5Entry {
   key: string; machine: Ray5Connection; target: Ray5Target; waiters: Set<() => void>; stopped: boolean;
   current: Ray5Snapshot | null; reportAt: number | null; openedAt: number; buffer: string;

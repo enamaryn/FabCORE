@@ -44,6 +44,10 @@ test('React parc (MVP-06.1, 06.5) : liste par ligne, temps écoulé et restant e
   assert.match(render(JobTimes, { machine: printing, now }), /Écoulé 1 h 00 · <span[^>]*>reste ≈ 1 h 00/);
   assert.match(render(JobTimes, { machine: { ...printing, job: { ...printing.job, approximate: true } }, now }), /Écoulé au moins 1 h 00<\/small>/);
   assert.equal(render(JobTimes, { machine, now }), '');
+  // Restant donné par la machine : sans « ≈ », avec l'aide qui le dit ; restant seul quand le début est inconnu.
+  const native = render(JobTimes, { machine: { ...printing, remainingSeconds: 1800, checkedAt: new Date(now).toISOString() }, now });
+  assert.match(native, /Écoulé 1 h 00 · <span title="Durée restante donnée par la machine\.">reste 30 min/);
+  assert.match(render(JobTimes, { machine: { ...printing, job: undefined, remainingSeconds: 600, checkedAt: new Date(now).toISOString() }, now }), /^<small class="job-times"><span[^>]*>reste 10 min<\/span><\/small>$/);
   // La page propose les deux affichages ; les cartes restent l'affichage par défaut.
   const page = render(FleetPage, { machines: [printing], overview: false, role: 'observer', events: [] });
   assert.match(page, /aria-pressed="true"[^>]*>Cartes/); assert.match(page, />Liste</); assert.match(page, /<article/);

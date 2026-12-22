@@ -69,3 +69,45 @@ test('Ray5 : après fermeture, aucun appel tardif ne rouvre de socket', async ()
   await assert.rejects(monitor.command(machine, 'pause'), /command-unconfirmed/);
   assert.equal(sockets.length, 1);
 });
+
+test('Ray5 terminal (MVP-06.4) : ligne GRBL au repos avec réponses, refus sans envoi du laser, du temps réel et hors repos', async ctx => {
+  const sockets: Socket[] = [];
+  const monitor = services.createRay5Monitor({ connectTCP: () => { const s = new Socket(); sockets.push(s); return s; }, pollMs: 10000 });
+  ctx.after(() => monitor.close());
+  assert.deepEqual(await monitor.gcode(machine, '$G'), { outcome: 'rejected', message: 'ray5-connection' }, 'pas encore connectée');
+  monitor.read(machine); const socket = sockets[0]!; socket.emit('connect');
+  socket.emit('data', Buffer.from('ok\n<Idle|FS:0,0>\n'));
+  const sentBefore = socket.sent.length;
+  for (const [line, message] of [['M3 S1000', 'ray5-terminal-laser'], ['G1 X10 M04 S200', 'ray5-terminal-laser'], ['g1m3', 'ray5-terminal-laser'], ['$32=0', 'ray5-terminal-settings'], ['$N0=M5', 'ray5-terminal-settings'], ['$N1 = M3', 'ray5-terminal-laser'], ['$RST=*', 'ray5-terminal-settings'], ['?', 'ray5-terminal-realtime'], ['G1 X1 !', 'ray5-terminal-realtime']]) {
+    assert.deepEqual(await monitor.gcode(machine, line!), { outcome: 'rejected', message }, line);
+  }
+  assert.equal(socket.sent.length, sentBefore, 'aucun refus ne part vers la machine');
+  // `M30` (fin de programme) n'est pas un allumage du laser.
+  const parsed = monitor.gcode(machine, '$G');
+  socket.emit('data', Buffer.from('<Idle|FS:0,0>\n[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]\nok\n'));
+  assert.deepEqual(await parsed, { outcome: 'executed', responses: ['[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]'] });
+  assert.equal(socket.sent.at(-1), '$G\n');
+  const refused = monitor.gcode(machine, 'G5');
+  socket.emit('data', Buffer.from('error:20\n'));
+  assert.deepEqual(await refused, { outcome: 'rejected', message: 'error:20' });
+  const end = monitor.gcode(machine, 'M30');
+  socket.emit('data', Buffer.from('ok\n'));
+  assert.deepEqual(await end, { outcome: 'executed', responses: [] });
+  socket.emit('data', Buffer.from('<Run|FS:600,0|SD:10,a.nc>\n'));
+  const count = socket.sent.length;
+  assert.deepEqual(await monitor.gcode(machine, 'G0 X0'), { outcome: 'rejected', message: 'ray5-busy' });
+  assert.equal(socket.sent.length, count);
+  assert.deepEqual(await monitor.gcode({ ...machine, origin: 'http://192.168.1.42:8848' }, '$G'), { outcome: 'rejected', message: 'ray5-terminal-transport' });
+});
+
+test('Ray5 terminal : connexion perdue après envoi, résultat inconnu jamais rejoué', async ctx => {
+  const sockets: Socket[] = [];
+  const monitor = services.createRay5Monitor({ connectTCP: () => { const s = new Socket(); sockets.push(s); return s; }, pollMs: 10000 });
+  ctx.after(() => monitor.close());
+  monitor.read(machine); const socket = sockets[0]!; socket.emit('connect');
+  socket.emit('data', Buffer.from('ok\n<Idle|FS:0,0>\n'));
+  const pending = monitor.gcode(machine, '$H');
+  socket.emit('close');
+  await assert.rejects(pending, /command-unconfirmed/);
+  assert.equal(socket.sent.filter(x => x === '$H\n').length, 1);
+});

@@ -43,3 +43,29 @@ export function sameHostStream(candidate: unknown, base: string, machineOrigin: 
   if (url.protocol !== 'http:' || url.hostname !== host || url.username || url.password || validOrigin(url.origin) !== url.origin) return null;
   return url;
 }
+
+/** MVP-06.1 : durées d'une fabrication données par la machine, en secondes. */
+export interface JobDurations {
+  /** Temps écoulé depuis le début de la fabrication, selon la machine. */
+  elapsedSeconds?: number;
+  /** Temps restant calculé par la machine ou son firmware (souvent d'après l'estimation du trancheur). */
+  remainingSeconds?: number;
+}
+
+/** Plafond accepté : 30 jours. Au-delà, ou négatif, la valeur est ignorée plutôt que corrigée. */
+const maxJobSeconds = 30 * 24 * 3600;
+const jobSeconds = (value: unknown, scale: number) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const seconds = Math.round(value * scale);
+  return seconds >= 0 && seconds <= maxJobSeconds ? seconds : undefined;
+};
+
+/**
+ * Durées natives d'une fabrication en cours, sans rien inventer : seules les valeurs numériques plausibles sont
+ * gardées. `scale` convertit l'unité de la machine en secondes (60 pour des minutes).
+ */
+export function jobDurations(active: boolean, elapsed: unknown, remaining: unknown, scale = { elapsed: 1, remaining: 1 }): JobDurations {
+  if (!active) return {};
+  const elapsedSeconds = jobSeconds(elapsed, scale.elapsed), remainingSeconds = jobSeconds(remaining, scale.remaining);
+  return { ...(elapsedSeconds !== undefined ? { elapsedSeconds } : {}), ...(remainingSeconds !== undefined ? { remainingSeconds } : {}) };
+}
