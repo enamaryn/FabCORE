@@ -1,4 +1,4 @@
-import { sameHostStream, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
+import { jobDurations, sameHostStream, type HttpFilePorts, type MachineFile } from '../../../packages/connector-sdk/src/index.ts';
 
 export interface OctoPrintConnection { origin: string; apiKey?: string | undefined }
 export type OctoPrintStatus = 'connecting' | 'ready' | 'printing' | 'paused' | 'error' | 'offline';
@@ -13,6 +13,9 @@ export interface OctoPrintSnapshot {
   filePath?: string;
   filePosition?: number;
   transitioning?: true;
+  /** MVP-06.1 : `progress.printTime` et `progress.printTimeLeft` d'OctoPrint, en secondes. */
+  elapsedSeconds?: number;
+  remainingSeconds?: number;
 }
 export type OctoPrintRequest = RequestInit & { duplex?: 'half' };
 export type OctoPrintFetch = (url: string, options: OctoPrintRequest) => Promise<Response>;
@@ -20,7 +23,7 @@ export type OctoPrintGcodeResult = { outcome: 'rejected'; message: string } | { 
 
 interface Job {
   state?: unknown;
-  progress?: { completion?: unknown; filepos?: unknown };
+  progress?: { completion?: unknown; filepos?: unknown; printTime?: unknown; printTimeLeft?: unknown };
   job?: { file?: { display?: unknown; name?: unknown; path?: unknown; origin?: unknown } };
 }
 interface Printer { state?: { flags?: unknown }; temperature?: { tool0?: { actual?: unknown }; bed?: { actual?: unknown } } }
@@ -87,6 +90,7 @@ export function createOctoPrintServices({ encodePath, filePath, validOrigin, mul
         progress: active && finite(progress) ? Math.round(Math.max(0, Math.min(100, progress))) : 0,
         file: active && typeof file === 'string' ? file.slice(0, 200) : '',
         ...(transitions.has(state) ? { transitioning: true as const } : {}),
+        ...jobDurations(active, job.progress?.printTime, job.progress?.printTimeLeft),
         ...live,
       };
     } catch (error) {

@@ -9,6 +9,7 @@
   "quick": "Quick read:",
   "clear": "Clear log",
   "help": "One command per send, replies shown in full. During a print, any command other than a status query asks for confirmation. An unknown outcome is never resent automatically. ↑/↓: history.",
+  "helpGrbl": "GRBL laser: one line at a time, only when the machine is idle or in alarm. Turning the laser on (M3, M4), configuration changes ($n=, $N, $RST) and real-time characters (? ! ~) are refused; use files or the test pulse in the controls.",
   "noReplies": "Machine replies unavailable.",
   "invalid": "Invalid command: a single ASCII line of up to 256 characters.",
   "needsConfirm": "Print in progress: confirmation required. Command not sent.",
@@ -34,5 +35,15 @@
     "forbidden": "Administrators only.",
     "sign-in": "Session expired.",
     "failed": "The request failed."
+  },
+  "rejections": {
+    "ray5-busy": "Machine busy: the console sends nothing during engraving or motion.",
+    "ray5-terminal-laser": "Turning the laser on (M3, M4) is refused from the console.",
+    "ray5-terminal-realtime": "Real-time characters (? ! ~) are refused: use the pause, resume and stop buttons.",
+    "ray5-terminal-transport": "Console only available over a direct TCP connection, not through ESP3D.",
+    "ray5-terminal-invalid": "Invalid command.",
+    "ray5-connection": "Machine not connected. Command not sent.",
+    "command-busy": "A command is already running on this machine.",
+    "ray5-terminal-settings": "Changing the GRBL configuration ($n=, $N, $RST) is refused from the console."
   }
 }

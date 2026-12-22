@@ -9,6 +9,7 @@
   "quick": "Lecture rapide :",
   "clear": "Effacer le journal",
   "help": "Une commande par envoi, réponses affichées en entier. Pendant une impression, toute commande autre qu’une lecture d’état demande une confirmation. Un résultat inconnu n’est jamais renvoyé automatiquement. ↑/↓ : historique.",
+  "helpGrbl": "Laser GRBL : une ligne à la fois, machine au repos ou en alarme seulement. L’allumage du laser (M3, M4), les modifications de configuration ($n=, $N, $RST) et les caractères temps réel (? ! ~) sont refusés ; utilisez les fichiers ou l’impulsion de test des contrôles.",
   "noReplies": "Réponses de la machine indisponibles.",
   "invalid": "Commande invalide : une seule ligne ASCII de 256 caractères au maximum.",
   "needsConfirm": "Impression en cours : confirmation requise. Commande non envoyée.",
@@ -34,5 +35,15 @@
     "forbidden": "Réservé aux administrateurs.",
     "sign-in": "Session expirée.",
     "failed": "La requête a échoué."
+  },
+  "rejections": {
+    "ray5-busy": "Machine occupée : la console n’envoie rien pendant une gravure ou un déplacement.",
+    "ray5-terminal-laser": "Allumage du laser (M3, M4) refusé depuis la console.",
+    "ray5-terminal-realtime": "Caractères temps réel (? ! ~) refusés : utilisez les boutons pause, reprise et arrêt.",
+    "ray5-terminal-transport": "Console disponible seulement en connexion TCP directe, pas par ESP3D.",
+    "ray5-terminal-invalid": "Commande invalide.",
+    "ray5-connection": "Machine non connectée. Commande non envoyée.",
+    "command-busy": "Une commande est déjà en cours sur cette machine.",
+    "ray5-terminal-settings": "Modification de la configuration GRBL ($n=, $N, $RST) refusée depuis la console."
   }
 }

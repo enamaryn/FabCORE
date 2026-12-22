@@ -1,6 +1,6 @@
 import { createConnection } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Ray5Connection, Ray5Target, Ray5Snapshot, Ray5Options, Ray5Ports, Ray5Entry, Ray5Command, Ray5Pending } from './types.ts';
+import type { Ray5Connection, Ray5Target, Ray5Snapshot, Ray5Options, Ray5Ports, Ray5Entry, Ray5Command, Ray5Pending, Ray5GcodeResult } from './types.ts';
 
 export function createRay5Services({ privateIPv4, openWS: defaultOpenWS }: Ray5Ports) {
 
@@ -46,6 +46,12 @@ export function createRay5Services({ privateIPv4, openWS: defaultOpenWS }: Ray5P
       feedRate: number(feed?.[0]), spindle: number(feed?.[1])
     };
   }
+  /** Réponses du terminal : 100 lignes, 8 000 caractères chacune (comme Moonraker). */
+  const terminalLimits = { responses: 100, length: 8000 };
+  /** Allumage du laser : M3, M4, M03, M04, seuls ou dans une ligne (`G1 X10 M3 S500`). */
+  const laserOn = /(^|[^A-Z])M0*[34](?![0-9.])/i;
+  /** Écritures de configuration GRBL : réglages `$n=`, blocs de démarrage `$N`, remise à zéro `$RST`, `$I=`. */
+  const settingWrite = /^\$\s*(\d+\s*=|N\d*\s*=|RST|I\s*=)/i;
   const unavailable = (status: string, issue: string): Ray5Snapshot => ({ status, issue, nozzle: null, bed: null, progress: 0, progressKnown: false, file: '', machinePosition: null, workPosition: null, feedRate: null, spindle: null });
 
   // Commands share the live TCP session; never queued offline or replayed.
@@ -86,10 +92,14 @@ export function createRay5Services({ privateIPv4, openWS: defaultOpenWS }: Ray5P
         if (e.pending) {
           const pending = e.pending;
           trace(e, 'ray5-command-response', { payload: text, outcome: text === 'ok' ? 'accepted' : 'rejected' });
-          if (text !== 'ok') { e.pending = null; pending.resolve(false); if (pending.remaining > 1) fail(e); }
+          if (text !== 'ok') { pending.error = text.toLowerCase(); e.pending = null; pending.resolve(false); if (pending.remaining > 1) fail(e); }
           else if (--pending.remaining === 0) { e.pending = null; pending.resolve(true); }
         }
       }
+
+      // Terminal : réponses de la ligne envoyée (paramètres, état G-code, messages), hors rapports d'état.
+      const output = e.pending?.output;
+      if (output && text && !/^<[^<>\r\n]+>$/.test(text) && output.length < terminalLimits.responses) output.push(text.slice(0, terminalLimits.length));
 
       const page = /^CURRENT_ID:(\d{1,8})$/.exec(text);
       if (page) { e.page = page[1]!; void poll(e); return; }
@@ -194,13 +204,14 @@ export function createRay5Services({ privateIPv4, openWS: defaultOpenWS }: Ray5P
       if (!e || e.stopped || !e.connected || e.target.transport !== 'tcp' || !e.current || now() - e.reportAt! > staleMs) throw new Error('command-unconfirmed');
       return e;
     }
-    function sendLine(machine: Ray5Connection, command: string | string[]) {
+    function sendLine(machine: Ray5Connection, command: string | string[], { timeoutMs = 3500, output }: { timeoutMs?: number; output?: Ray5Pending } = {}) {
       const e = active(machine);
       if (!e.initialized || e.pending) throw new Error('command-busy');
       return new Promise<boolean>((resolve, reject) => {
-        const timer = setTimeout(() => { if (e.pending === pending) fail(e); }, 3500);
+        const timer = setTimeout(() => { if (e.pending === pending) fail(e); }, timeoutMs);
         const pending: Ray5Pending = { remaining: Array.isArray(command) ? command.length : 1,
-          resolve: ok => { clearTimeout(timer); resolve(ok); }, reject: err => { clearTimeout(timer); reject(err); } };
+          ...(output ? { output: output.output = [] } : {}),
+          resolve: ok => { clearTimeout(timer); if (output && pending.error) output.error = pending.error; resolve(ok); }, reject: err => { clearTimeout(timer); reject(err); } };
         e.pending = pending;
         trace(e, 'ray5-command-send', { payload: command });
         try { e.socket!.write!((Array.isArray(command) ? command.join('\n') : command) + '\n'); } catch { fail(e); }
@@ -267,8 +278,31 @@ export function createRay5Services({ privateIPv4, openWS: defaultOpenWS }: Ray5P
         return { outcome: 'accepted' };
       }
     };
+    /**
+     * Terminal G-code (MVP-06.4), réservé à l'administrateur par la route : une ligne GRBL sur la session TCP partagée.
+     * Refusé sans rien envoyer hors repos/alarme, en ESP3D, pour les caractères temps réel (`?`, `!`, `~`) et pour
+     * l'allumage du laser (M3/M4), qui reste réservé aux fichiers et à l'impulsion de test confirmée, et pour toute
+     * écriture de configuration (`$n=`, `$N` blocs de démarrage, `$RST`, `$I=`), comme pour les contrôles. `ok` signifie
+     * ligne traitée par GRBL, comme Moonraker (un déplacement peut encore être en cours) ; une perte après envoi reste inconnue.
+     */
+    async function gcode(machine: Ray5Connection, script: string): Promise<Ray5GcodeResult> {
+      const line = script.trim();
+      if (ray5Target(machine)?.transport !== 'tcp') return { outcome: 'rejected', message: 'ray5-terminal-transport' };
+      if (!line || line.length > 256 || /[^\x20-\x7e]/.test(line)) return { outcome: 'rejected', message: 'ray5-terminal-invalid' };
+      if (/[?!~]/.test(line)) return { outcome: 'rejected', message: 'ray5-terminal-realtime' };
+      if (laserOn.test(line)) return { outcome: 'rejected', message: 'ray5-terminal-laser' };
+      if (settingWrite.test(line)) return { outcome: 'rejected', message: 'ray5-terminal-settings' };
+      let e: Ray5Entry;
+      try { e = active(machine); } catch { return { outcome: 'rejected', message: 'ray5-connection' }; }
+      if (!['Idle', 'Alarm'].includes(e.current!.nativeState!)) return { outcome: 'rejected', message: 'ray5-busy' };
+      if (!e.initialized || e.pending) return { outcome: 'rejected', message: 'command-busy' };
+      const result: Ray5Pending = { remaining: 1, resolve() {}, reject() {} };
+      const ok = await sendLine(machine, line, { timeoutMs: 30000, output: result });
+      return ok ? { outcome: 'executed', responses: result.output ?? [] } : { outcome: 'rejected', message: result.error ?? 'error' };
+    }
     return {
       control,
+      gcode,
       async command(machine: Ray5Connection, action: string) {
         const native = active(machine).current!.nativeState;
         if (action === 'pause' && native === 'Run') return realtime(machine,33,r => r.nativeState === 'Hold:0' && r.spindle === 0);

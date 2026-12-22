@@ -17,7 +17,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-03 | Installation, mise à jour et administration | Développement terminé, recette sur site à faire |
 | MVP-04 | Comptes, rôles et permissions | Fusionné (recette à faire) |
 | MVP-05 | Connecteurs P0 validés modèle par modèle | En cours |
-| MVP-06 | Supervision et pilotage | En cours |
+| MVP-06 | Supervision et pilotage | Développement terminé, recettes R12.13 et R12.15 à faire |
 | MVP-07 | Caméras | 07.1 à 07.3 fusionnés, recette R12.14 à faire ; 07.4 à faire |
 | MVP-08 | Notifications et alertes | Développement terminé, recette R9 à faire |
 | MVP-09 | Historique et fichiers | En cours |
@@ -170,13 +170,13 @@ Chaque connecteur déclare constructeur, modèles, firmware validé, protocole, 
 
 ## MVP-06 · Supervision et pilotage
 
-En cours. Le cockpit React intègre la console G-code ([#162](https://github.com/enamaryn/FabCORE/pull/162)). La recette matérielle reste ouverte. Tri du 15 décembre 2026 : l’arrêt avec confirmation (06.2) et les commandes de chauffe, ventilateurs et axes (06.3) existent dans la fiche machine selon les capacités ; leur recette matérielle reste à faire. 06.1 et 06.5 : ouverts, recette R12.13 à faire. 06.4 dépend des connecteurs (MVP-05).
+Développement terminé, recettes matérielles à faire. Le cockpit React intègre la console G-code ([#162](https://github.com/enamaryn/FabCORE/pull/162)). Tri du 15 décembre 2026 : l’arrêt avec confirmation (06.2) et les commandes de chauffe, ventilateurs et axes (06.3) existent dans la fiche machine selon les capacités ; leur recette matérielle reste à faire. Vue liste et durées estimées fusionnées dans [#219](https://github.com/enamaryn/FabCORE/pull/219) ; durées données par les machines (06.1) et console de la Longer Ray5 (06.4) dans la PR de fin de MVP-06. Recettes R12.13 (durées, liste) et R12.15 (console Ray5).
 
-- [ ] MVP-06.1 Durée écoulée, temps restant et travail en cours pour tous les connecteurs qui les fournissent. **Ouvert** : aucun connecteur ne remonte encore de durée native ; FabCore affiche sur les cartes, la liste et la fiche la durée écoulée depuis le début qu’il a observé (historique MVP-09.1, « au moins » si la fabrication tournait déjà à sa première lecture) et un temps restant **estimé** d’après la progression (à partir de 5 %, jamais en pause ni avec un début approximatif). Durées natives des connecteurs (Moonraker, Bambu, OctoPrint, PrusaLink) à ajouter après MVP-05.
+- [ ] MVP-06.1 Durée écoulée, temps restant et travail en cours pour tous les connecteurs qui les fournissent. Cartes, liste et fiche affichent en priorité les durées données par la machine : écoulé de Klipper (`print_stats.total_duration`, pauses comprises), écoulé et restant d’OctoPrint (`printTime`, `printTimeLeft`) et de PrusaLink (`time_printing`, `time_remaining`), restant de la Bambu P2S (`mc_remaining_time`, en minutes). Les valeurs relevées sont prolongées dans le navigateur pendant l’impression, figées en pause, ignorées si négatives ou au-delà de 30 jours. À défaut, FabCore garde la durée écoulée depuis le début qu’il a observé (historique MVP-09.1, « au moins » si la fabrication tournait déjà à sa première lecture) et un restant **estimé** « ≈ » d’après la progression (à partir de 5 %, jamais en pause ni avec un début approximatif). CC2, CC1, Creality OS, Flashforge, xTool et Ray5 ne donnent pas de durée exploitable dans leurs connecteurs : estimation FabCore seulement. *Durées estimées fusionnées ([#219](https://github.com/enamaryn/FabCORE/pull/219)) ; durées des machines en revue.* Recette R12.13.
 - [ ] MVP-06.2 Annulation d’une fabrication avec confirmation.
 - [ ] MVP-06.3 Températures, ventilateurs et déplacements d’axes selon capacités, avec confirmations.
-- [ ] MVP-06.4 Terminal G-code étendu aux autres connecteurs compatibles après validation.
-- [ ] MVP-06.5 Vues grille et liste du parc. **Ouvert** : boutons **Cartes** et **Liste** sur le parc et la vue d’ensemble ; la liste montre machine, état, fichier, progression, temps et températures ; choix gardé par le navigateur.
+- [ ] MVP-06.4 Terminal G-code étendu aux autres connecteurs compatibles après validation. Console déjà présente pour Klipper, OctoPrint et Bambu P2S ; ajoutée pour la **Longer Ray5** en TCP direct (pas en ESP3D) : une ligne GRBL, au repos ou en alarme seulement, réponses (`$G`, `$$`, `[MSG:…]`) affichées et `error:N` montré comme refus. Refusés sans rien envoyer : allumage du laser (M3, M4), écritures de configuration (`$n=`, `$N…=`, `$RST`, `$I=`) et caractères temps réel (`?`, `!`, `~`). Restent sans console, faute de méthode G-code dans leur API locale : PrusaLink, Elegoo CC2 et CC1, Creality OS, Flashforge (HTTP 8898) et xTool M2. *En revue.* Recette R12.15.
+- [ ] MVP-06.5 Vues grille et liste du parc. *Fusionné ([#219](https://github.com/enamaryn/FabCORE/pull/219))* : boutons **Cartes** et **Liste** sur le parc et la vue d’ensemble ; la liste montre machine, état, fichier, progression, temps et températures ; choix gardé par le navigateur.
 
 ## MVP-07 · Caméras
 

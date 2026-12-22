@@ -14,7 +14,8 @@ export type ConsoleEntry = { id: number; command: string; outcome: Outcome; resp
 const journals = new Map<string, ConsoleEntry[]>(), histories = new Map<string, string[]>();
 let sequence = 0;
 /** Commandes de lecture proposées : sans effet sur la machine. */
-export const quickCommands = (kind: string) => kind === 'klipper' ? ['HELP', 'STATUS', 'QUERY_ENDSTOPS', 'GET_POSITION', 'M105'] : ['M105', 'M114', 'M115'];
+export const quickCommands = (kind: string) => kind === 'klipper' ? ['HELP', 'STATUS', 'QUERY_ENDSTOPS', 'GET_POSITION', 'M105']
+  : kind === 'longer-ray5' ? ['$I', '$G', '$#', '$$'] : ['M105', 'M114', 'M115'];
 
 export function ConsolePanel({ machine, api }: { machine: MachineData; api: ReturnType<typeof createApi> }) {
   const { t, i18n } = useTranslation('console');
@@ -23,6 +24,8 @@ export function ConsolePanel({ machine, api }: { machine: MachineData; api: Retu
   const cursor = useRef(-1), log = useRef<HTMLDivElement>(null), alive = useRef(true), controller = useRef(new AbortController());
   useEffect(() => () => { alive.current = false; controller.current.abort(); }, []);
   useEffect(() => { journals.set(machine.id, entries.slice(-50)); log.current?.scrollTo({ top: log.current.scrollHeight }); }, [entries, machine.id]);
+  /** Refus codés par le connecteur (MVP-06.4) traduits ; un message de la machine (`error:20`, texte Klipper) reste tel quel. */
+  const rejection = (message: string) => /^[a-z0-9-]+$/.test(message) ? t('rejections.' + message, { defaultValue: message }) : message;
   const update = (id: number, patch: Partial<ConsoleEntry>) => setEntries(items => items.map(item => item.id === id ? { ...item, ...patch } : item));
 
   async function send(script: string, confirmed = false) {
@@ -34,7 +37,7 @@ export function ConsolePanel({ machine, api }: { machine: MachineData; api: Retu
     setEntries(items => [...items, { id, command: line, outcome: 'pending', at: new Date().toISOString() }]);
     try {
       const result = await api.gcode(machine.id, line, confirmed, controller.current.signal);
-      if (alive.current) update(id, { outcome: result.outcome, responses: result.responses ?? null, ...(result.message ? { message: result.message } : {}) });
+      if (alive.current) update(id, { outcome: result.outcome, responses: result.responses ?? null, ...(result.message ? { message: rejection(result.message) } : {}) });
     } catch (error) {
       if (!alive.current) return;
       const code = error instanceof ApiError ? error.code : 'network';
@@ -65,5 +68,6 @@ export function ConsolePanel({ machine, api }: { machine: MachineData; api: Retu
     </form>
     <div className="row wrap console-quick"><small>{t('quick')}</small>{quickCommands(machine.kind ?? 'klipper').map(item => <button type="button" key={item} className="ghost" disabled={busy} onClick={() => { void send(item); }}>{item}</button>)}{entries.length > 0 && <button type="button" className="ghost" disabled={busy} onClick={() => setEntries([])}>{t('clear')}</button>}</div>
     <small className="muted">{t('help')}</small>
+    {machine.kind === 'longer-ray5' && <small className="muted">{t('helpGrbl')}</small>}
   </section>;
 }

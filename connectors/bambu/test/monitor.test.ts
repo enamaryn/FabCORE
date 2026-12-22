@@ -118,3 +118,16 @@ test('P2S : inventaire FTPS racine et cache filtré, lancement par la session MQ
   assert.equal(params.url, 'ftp:///cube.3mf');
   assert.equal(params.use_ams, false, 'aucun mapping AMS automatique');
 });
+
+test('P2S (MVP-06.1) : mc_remaining_time en minutes converti en secondes, seulement pendant une fabrication', () => {
+  const client = fakeClient();
+  const monitor = monitorWith(client);
+  monitor.read(machine);
+  client.emit('connect');
+  push(client, { command: 'push_status', gcode_state: 'RUNNING', mc_percent: 40, mc_remaining_time: 75 });
+  assert.equal(monitor.read(machine).remainingSeconds, 4500);
+  assert.equal('elapsedSeconds' in monitor.read(machine), false, 'le P2S ne donne pas de temps écoulé');
+  push(client, { command: 'push_status', gcode_state: 'FINISH' });
+  assert.equal('remainingSeconds' in monitor.read(machine), false);
+  monitor.close();
+});

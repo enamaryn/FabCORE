@@ -77,7 +77,7 @@ Les coordonnées et valeurs FS affichées utilisent les unités et données rée
 
 ## Périmètre non activé
 
-Aucune caméra native n’a été observée : la fonction caméra de Ray5-Pilot utilise une caméra externe et une calibration, pas un flux fourni automatiquement par la Ray5. Air assist M8/M9, ventilateurs, relais, axe Z, cadrage automatique du fichier, modification des paramètres GRBL/ESP32, écriture flash et firmware ne sont pas déclarés fonctionnels sans qualification de l’équipement réel. Console G-code arbitraire non exposée ; les contrôles utilisent une liste fermée.
+Aucune caméra native n’a été observée : la fonction caméra de Ray5-Pilot utilise une caméra externe et une calibration, pas un flux fourni automatiquement par la Ray5. Air assist M8/M9, ventilateurs, relais, axe Z, cadrage automatique du fichier, modification des paramètres GRBL/ESP32, écriture flash et firmware ne sont pas déclarés fonctionnels sans qualification de l’équipement réel. Les contrôles utilisent une liste fermée. La console G-code (MVP-06.4, administrateur, TCP seulement) accepte une ligne GRBL au repos ou en alarme et affiche les réponses ; elle refuse sans rien envoyer l’allumage du laser (M3, M4), toute écriture de configuration (`$n=`, `$N…=`, `$RST`, `$I=`) et les caractères temps réel (`?`, `!`, `~`), qui passent par les boutons dédiés. Recette R12.15 à faire.
 
 « Connexion complète » désigne ici supervision + découverte + contrôles TCP + chaîne SD implémentés pour recette. Cela ne transforme pas chaque option du logiciel de référence en équipement présent ni en fonction matériellement validée.
 

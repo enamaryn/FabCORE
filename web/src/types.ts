@@ -45,6 +45,10 @@ export type MachineData = Static<typeof FleetMachine> & {
   progressKnown?: boolean;
   /** MVP-06.1 : début de la fabrication en cours observé par FabCore ; `approximate` si elle tournait déjà à la première lecture. */
   job?: { startedAt: string; approximate: boolean };
+  /** MVP-06.1 : temps écoulé donné par la machine (Klipper, OctoPrint, PrusaLink), en secondes, relevé à `checkedAt`. */
+  elapsedSeconds?: number;
+  /** MVP-06.1 : temps restant donné par la machine (OctoPrint, PrusaLink, Bambu), en secondes, relevé à `checkedAt`. */
+  remainingSeconds?: number;
   file?: string | null;
   filePath?: string | null;
   filePosition?: number | null;

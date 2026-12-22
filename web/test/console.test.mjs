@@ -27,6 +27,7 @@ test('Console : onglet React pour l’administrateur et les machines avec termin
 test('Console : saisie, lectures rapides selon le connecteur, cible échappée, rien n’est envoyé au rendu', () => {
   assert.deepEqual(quickCommands('klipper'), ['HELP', 'STATUS', 'QUERY_ENDSTOPS', 'GET_POSITION', 'M105']);
   assert.deepEqual(quickCommands('octoprint'), ['M105', 'M114', 'M115']);
+  assert.deepEqual(quickCommands('longer-ray5'), ['$I', '$G', '$#', '$$'], 'Ray5 (MVP-06.4) : lectures GRBL seulement');
   const html = render(createElement(ConsolePanel, { machine, api }));
   assert.match(html, /Console G-code/); assert.match(html, /maxLength="256"|maxlength="256"/); assert.match(html, />HELP<\/button>/);
   assert.match(html, /Ender &lt;b&gt;/); assert.match(html, /Aucune commande envoyée/);

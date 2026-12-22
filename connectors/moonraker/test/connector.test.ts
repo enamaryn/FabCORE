@@ -205,3 +205,15 @@ test('Moonraker · fichiers invalides refusés avant transport et aucun lancemen
   assert.equal(await upload(), 'real.gcode');
   assert.equal(calls, 6);
 });
+
+test('Moonraker (MVP-06.1) : temps écoulé natif seulement pendant une fabrication, sans valeur incohérente', async () => {
+  const api = createMoonrakerServices(ports());
+  const read = (print_stats: Record<string, unknown>) => api.readMoonraker(one, () => Promise.resolve(Response.json({ result: { status: {
+    webhooks: { state: 'ready' }, print_stats, virtual_sdcard: { progress: 0.5 }, extruder: { temperature: 200 }, heater_bed: { temperature: 60 } } } })));
+  assert.equal((await read({ state: 'printing', filename: 'a.gcode', total_duration: 1234.6 })).elapsedSeconds, 1235);
+  assert.equal((await read({ state: 'paused', filename: 'a.gcode', total_duration: 60 })).elapsedSeconds, 60);
+  assert.equal('elapsedSeconds' in await read({ state: 'complete', filename: 'a.gcode', total_duration: 600 }), false, 'rien hors fabrication');
+  assert.equal('elapsedSeconds' in await read({ state: 'printing', filename: 'a.gcode', total_duration: -5 }), false);
+  assert.equal('elapsedSeconds' in await read({ state: 'printing', filename: 'a.gcode', total_duration: '12' }), false);
+  assert.equal('remainingSeconds' in await read({ state: 'printing', filename: 'a.gcode', total_duration: 12 }), false, 'Klipper ne donne pas de restant');
+});

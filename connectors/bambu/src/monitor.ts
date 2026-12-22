@@ -3,6 +3,7 @@ import { checkServerIdentity, type PeerCertificate } from 'node:tls';
 import { setTimeout as delay } from 'node:timers/promises';
 import { connect, type IClientOptions, type MqttClient } from 'mqtt';
 import type { P2SChannel, P2SConnection, P2SControls, P2SMonitorOptions, P2SReport, P2SSnapshot, P2SStatus } from './types.ts';
+import { jobDurations } from '../../../packages/connector-sdk/src/index.ts';
 
 const states = new Map<unknown, P2SStatus>([
   ['IDLE', 'ready'], ['INIT', 'connecting'], ['PREPARE', 'printing'],
@@ -181,6 +182,8 @@ export function createP2SMonitor({ ca, reportedControls, bambuFilaments, connect
           ? Math.round(Math.max(0, Math.min(100, percent))) : 0,
         ...(filaments !== null ? { filaments } : {}),
         file: !clearedFailure && typeof report.subtask_name === 'string' ? report.subtask_name.trim().slice(0, 200) : '',
+        // MVP-06.1 : `mc_remaining_time` en minutes ; le P2S ne donne pas de temps écoulé.
+        ...jobDurations(status === 'printing' || status === 'paused', undefined, report.mc_remaining_time, { elapsed: 1, remaining: 60 }),
       };
     });
     client.on('error', (error: Error & { code?: unknown }) => {

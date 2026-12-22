@@ -1444,7 +1444,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         cameraOpen: [...cameraStreams.values()].some(stream => stream.machineId === machine.id && [...stream.viewers.values()].some(({ owner }) => owner === activeSession)),
         ...telemetry,
         capabilities: machine.kind === 'bambu-cloud' ? removedCloud : machine.kind === 'longer-ray5' && machine.transport === 'esp3d'
-          ? { ...connectorCatalog[machine.kind], controls: false, commands: false, commandActions: [] }
+          ? { ...connectorCatalog[machine.kind], controls: false, commands: false, commandActions: [], terminal: false }
           : connectorCatalog[machine.kind ?? 'klipper'],
         ...(definition?.camera && !watches(entry, machine) ? { cameraDenied: true } : {}),
         ...(machine.transport ? { transport: machine.transport } : {}),

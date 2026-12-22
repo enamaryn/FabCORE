@@ -10,6 +10,8 @@ export interface MoonrakerSnapshot {
   file: string;
   filePath?: string;
   filePosition?: number;
+  /** MVP-06.1 : `print_stats.total_duration`, secondes depuis le début, pauses comprises. */
+  elapsedSeconds?: number;
   /** Message texte de Klipper (erreur d'impression ou arrêt), tronqué ; jamais interprété comme HTML. */
   nativeMessage?: string;
 }
@@ -17,7 +19,7 @@ export type MoonrakerRequest = RequestInit & { duplex?: 'half' };
 export type MoonrakerFetch = (url: string, options: MoonrakerRequest) => Promise<Response>;
 export interface MoonrakerObjects {
   webhooks?: { state?: unknown; state_message?: unknown };
-  print_stats?: { state?: string; filename?: unknown; message?: unknown };
+  print_stats?: { state?: string; filename?: unknown; message?: unknown; total_duration?: unknown };
   virtual_sdcard?: { progress?: unknown; file_position?: unknown };
   extruder?: { temperature?: unknown };
   heater_bed?: { temperature?: unknown };

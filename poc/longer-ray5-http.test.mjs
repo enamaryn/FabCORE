@@ -11,7 +11,7 @@ test('HTTP Ray5 : observateur, origine, impulsion, états, arrêt Alarm et trans
  let native='Idle';const sent=[];
  const ray5={read:()=>({nativeState:native,status:native==='Run'?'printing':native==='Alarm'?'error':'ready',spindle:0,feedRate:0,progress:0,progressKnown:false,nozzle:null,bed:null,file:'',checkedAt:new Date().toISOString()}),probe:async()=>({ok:true}),
   control:{read:async()=>({lights:[],heaters:[],fans:[],motion:{homed:null,axes:['X','Y'],home:false},laser:{writable:true,mode:true,max:1000,nativeState:native}}),execute:async(m,cmd)=>{sent.push(cmd);return {outcome:'accepted'};}},
-  command:async(m,action)=>{sent.push({action});if(action==='stop')native='Alarm';return true;},files:{list:async()=>[{path:'a.gc',size:3,modified:null}],download:async()=>new Response('M5\n')},close(){}};
+  gcode:async(m,script)=>{sent.push({gcode:script});return {outcome:'executed',responses:['[GC:G0 G54]']};},command:async(m,action)=>{sent.push({action});if(action==='stop')native='Alarm';return true;},files:{list:async()=>[{path:'a.gc',size:3,modified:null}],download:async()=>new Response('M5\n')},close(){}};
  const origin='http://fabcore.test';const {server,token}=createFabCore({directory,origin,ray5,activationToken:'test-ray5-http-token'});
  ctx.after(()=>new Promise(r=>server.close(r)));await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+server.address().port;
@@ -39,6 +39,11 @@ test('HTTP Ray5 : observateur, origine, impulsion, états, arrêt Alarm et trans
  assert.equal((await call(path,{action:'unlock',confirm:true},admin)).status,200);assert.equal(sent.at(-1).action,'unlock');
  const esp=await call('/api/machines',{kind:'longer-ray5',name:'ESP3D',host:'192.168.1.62',transport:'esp3d',port:8848,wsPort:8849},admin);assert.equal(esp.status,201);
  const espPublic=(await call('/api/machines',undefined,viewer)).body.machines.find(m=>m.id===esp.body.id);assert.equal(espPublic.capabilities.controls,false);assert.equal(espPublic.capabilities.commands,false);assert.deepEqual(espPublic.capabilities.commandActions,[]);
+ // MVP-06.4 : console GRBL réservée à l'administrateur en TCP ; retirée de la fiche en ESP3D.
+ assert.equal(espPublic.capabilities.terminal,false);assert.equal((await call('/api/machines',undefined,viewer)).body.machines.find(m=>m.id===id).capabilities.terminal,true);
+ native='Idle';const console_='/api/machines/'+id+'/gcode';
+ assert.equal((await call(console_,{command:'$G'},viewer)).status,403);assert.equal(sent.some(cmd=>cmd.gcode),false);
+ const answer=await call(console_,{command:'$G'},admin);assert.equal(answer.status,200);assert.deepEqual(answer.body,{outcome:'executed',responses:['[GC:G0 G54]']});assert.deepEqual(sent.at(-1),{gcode:'$G'});
  const klipper=(await call('/api/machines',{name:'FDM',origin:'http://192.168.1.61:7125'},admin)).body.id;
  assert.equal((await call('/api/machines/'+id+'/transfer',{path:'a.gc',destination:klipper,name:'a.gcode',confirm:true},admin)).status,400);
  assert.equal(sent.some(cmd=>cmd.action==='home'),false);

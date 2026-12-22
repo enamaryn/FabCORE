@@ -16,6 +16,8 @@ export interface P2SSnapshot {
   progress: number;
   file: string;
   filaments?: unknown;
+  /** MVP-06.1 : `mc_remaining_time` (minutes) converti en secondes. */
+  remainingSeconds?: number;
 }
 export type P2SReport = Record<string, unknown>;
 export interface P2SHeater { id: string; current?: unknown; target?: unknown }

@@ -375,13 +375,15 @@
       "web/src/components/machine/MachineDetail.tsx",
       "web/src/components/FleetPage.tsx",
       "web/src/components/JobTimes.tsx",
-      "web/src/job-time.ts"
+      "web/src/job-time.ts",
+      "packages/connector-sdk/src/index.ts"
     ],
     "symbols": [
       "MachineDetail",
       "FleetPage",
       "MachineList",
-      "jobTime"
+      "jobTime",
+      "jobDurations"
     ],
     "tests": [
       "poc/manual-spool.test.mjs",
@@ -1104,18 +1106,21 @@
     "files": [
       "web/src/components/console/ConsolePanel.tsx",
       "connectors/moonraker/src/index.ts",
-      "poc/server.mjs"
+      "poc/server.mjs",
+      "connectors/longer/src/monitor.ts"
     ],
     "symbols": [
       "ConsolePanel",
       "quickCommands",
       "sendMoonrakerGcode",
-      "handleTerminal"
+      "handleTerminal",
+      "gcode"
     ],
     "tests": [
       "web/test/console.test.mjs",
       "connectors/moonraker/test/connector.test.ts",
-      "poc/terminal.test.mjs"
+      "poc/terminal.test.mjs",
+      "connectors/longer/test/connector.test.ts"
     ],
     "docs": [
       "docs/MIG-06-PARITY.md"
