@@ -105,10 +105,14 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
     return reply.header('Set-Cookie', cookie).send(result);
   });
   app.post<{ Body: Body }>('/api/login', {
-    onRequest: async request => { guards.json(request); guards.rate('/api/login'); },
+    // MVP-12.1 : plafond commun avant le corps (calcul du mot de passe), puis 8 essais par minute et par identifiant :
+    // des essais sur un compte ne bloquent plus la connexion des autres.
+    onRequest: async request => { guards.json(request); guards.rate('/api/login', 30); },
     schema: { summary: 'Ouvrir une session locale', tags: ['session'], ...body,
       response: { 200: SignedIn, ...errorResponses(400, 401, 403, 415, 421, 429) } },
   }, async (request, reply) => {
+    const username = (request.body as Record<string, unknown> | undefined)?.username;
+    guards.rate('login:' + (typeof username === 'string' ? username.trim().slice(0, 40) : ''));
     const { body: result, cookie } = await dependencies.login(request.body, guards.current(request)?.session ?? null);
     return reply.header('Set-Cookie', cookie).send(result);
   });
