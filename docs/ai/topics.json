@@ -917,6 +917,7 @@
       "web/src/events.ts",
       "web/src/i18n.ts",
       "web/src/components/FleetPage.tsx",
+      "web/src/components/MorePage.tsx",
       "web/src/components/FilamentDots.tsx",
       "src/http/web-build.ts",
       "src/http/routes/pages.ts",

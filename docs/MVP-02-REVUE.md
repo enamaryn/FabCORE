@@ -6,7 +6,7 @@ Contrôles transverses déjà en place pour tous les écrans : affichage FR/EN s
 
 | Case | État | Preuve dans le code | Écart restant |
 | --- | --- | --- | --- |
-| 02.1 Navigation | Écart | `Shell.tsx` : barre latérale complète | La barre mobile affiche six liens (Atelier, Machines, Alertes, Projets, Production, Historique) au lieu de Atelier, Machines, Alertes, Plus ; pas de page « Plus ». Bibliothèque et Caméras ne sont atteintes sur mobile que depuis Machines, les écrans d’administration que par le menu Compte |
+| 02.1 Navigation | Fait | `Shell.tsx` : barre latérale complète ; barre mobile Atelier, Machines, Alertes, Plus ; `MorePage.tsx` : Caméras, Bibliothèque, Projets, Production, Historique, et l’administration pour l’administrateur | Avant cette revue, la barre mobile affichait six liens et aucune page « Plus » · `web/test/components.test.mjs`, `e2e/affichage.e2e.mjs` |
 | 02.4 Vue d’ensemble | Écart | `FleetPage.tsx` (`overview`) : quatre indicateurs, machines, lien vers l’historique | « Activité récente » ne montre que les changements d’état vus depuis l’ouverture de la page, perdus au rechargement. L’historique serveur (MVP-09.1) existe et doit l’alimenter |
 | 02.5 Parc | Écart | `FleetPage.tsx` : cartes, liste (`MachineList`), parc vide, chargement et erreur avec « Réessayer » (`App.tsx` → `Workshop`) | Aucun filtre par état, donc pas d’état « aucune machine pour ce filtre » |
 | 02.6 Fiche machine | Fait | `MachineDetail.tsx` : sept états (`StatusBadge`), commandes masquées à l’observateur, confirmation d’annulation, d’arrêt d’urgence et des commandes sensibles (`PrintConfirmation`, `controls/shared.tsx`) | — · tests `web/test/cockpit.test.mjs`, `web/test/controls.test.mjs` |
@@ -16,17 +16,17 @@ Contrôles transverses déjà en place pour tous les écrans : affichage FR/EN s
 | 02.10 Bibliothèque | Fait | `LibraryPage.tsx`, `SendDialog.tsx` : liste, bibliothèque vide, ajout, envoi vers une seule machine admissible (MVP-09.2) | Écran en cours d’évolution par le slicer local (MVP-13b.4) · `web/test/library.test.ts`, `poc/library-http.test.mjs` |
 | 02.11 Alertes | Fait | `AlertsPage.tsx` : non lues, « Tout marquer comme lu », préférences par compte (MVP-08.2) | — · `web/test/alerts.test.ts`, `poc/alerts-http.test.mjs` |
 | 02.12 Historique | Fait | `HistoryPage.tsx` : filtres, historique vide, lien vers la machine (MVP-09.1) | — · `web/test/history.test.ts` |
-| 02.13 Utilisateurs | Écart | `AccessPage.tsx` : liste, création, invitation, désactivation (MVP-04) | La maquette montrait la liste en lecture seule aux autres rôles. Pour ne pas exposer les comptes et adresses, l’écran reste réservé à l’administrateur ; il manque un message clair pour l’opérateur ou l’observateur qui l’ouvre (voir 02.18) |
+| 02.13 Utilisateurs | Fait | `AccessPage.tsx` : liste, création, invitation, désactivation (MVP-04) ; autre rôle : message « Écran réservé à l’administrateur » (`AdminOnly`) | La maquette montrait la liste en lecture seule aux autres rôles. Pour ne pas exposer les comptes et adresses, l’écran reste réservé à l’administrateur |
 | 02.14 Rôles et permissions | Fait | `AccessPage.tsx` : rôles, machines, groupes, types de commande et caméras par compte (MVP-04.1, 04.2, 07.3) | — · `poc/permissions-matrix.test.mjs`, `src/application/access.test.ts` |
 | 02.15 Paramètres | Fait | Menu Compte : langue et thème (sombre, clair, système) ; services : `OidcPanel.tsx`, `NotificationsPage.tsx` (ntfy, SMTP) | Préférence enregistrée dans le navigateur, pas encore par compte (case MVP-01.7) |
 | 02.16 Catalogue de connecteurs | Écart | `GET /api/connectors` alimente le choix du type dans `MachineForm.tsx` | Aucun écran de catalogue : familles, modèles validés, capacités et connexion LAN à consulter avant d’ajouter une machine |
 | 02.17 Fiches par famille | Écart | Fiche laser : commandes GRBL et vocabulaire adaptés (`MotionControls.tsx`, `QuickControls.tsx`) ; températures « non applicable » | Les cartes et la liste du parc affichent buse et plateau pour une machine laser. Résine et CNC : aucun connecteur validé ([compatibilité](COMPATIBILITY.md)), à présenter comme non disponibles dans le catalogue, sans fiche fictive |
-| 02.18 États transverses | Écart | Vides, chargement, erreurs et « Réessayer », déconnexion (`e2e/parcours.e2e.mjs`), installation incomplète (`SetupInstall`, `SetupContinue`) | Un écran d’administration ouvert sans droit affiche la vue d’ensemble sans explication |
+| 02.18 États transverses | Fait | Vides, chargement, erreurs et « Réessayer », déconnexion (`e2e/parcours.e2e.mjs`), installation incomplète (`SetupInstall`, `SetupContinue`), droits insuffisants (`AdminOnly` sur les écrans d’administration, l’ajout de machine et l’assistant) | Avant cette revue, un écran d’administration ouvert sans droit affichait la vue d’ensemble sans explication |
 | 02.19 Écrans du POC | Fait | Diagnostics (`DiagnosticsPage.tsx`), AMS et CANVAS (`MaterialsPanel.tsx`), graphique des températures (`TemperatureChart.tsx`), fichiers de la machine (`FilesPanel.tsx`), visualiseur en direct (`ViewerPage.tsx`, suivi), terminal (`ConsolePanel.tsx`), appairage xTool (`MachineForm.tsx`), vues caméra M2 (`CameraPanel.tsx`) | — |
 | 02.20 Recette | À faire | — | Recette des quatre scénarios sur données réelles, par l’utilisateur |
 
 ## Développements prévus
 
-1. Navigation mobile Atelier, Machines, Alertes, Plus, avec une page « Plus » ; message « réservé à l’administrateur » sur les écrans d’administration (02.1, 02.13, 02.18).
+1. ~~Navigation mobile Atelier, Machines, Alertes, Plus, avec une page « Plus » ; message « réservé à l’administrateur » sur les écrans d’administration (02.1, 02.13, 02.18).~~ Fait.
 2. Filtre par état du parc et activité récente lue dans l’historique serveur (02.4, 02.5).
 3. Écran Catalogue de connecteurs et vocabulaire par famille dans le parc (02.16, 02.17).

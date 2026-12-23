@@ -29,3 +29,5 @@
 .push-devices{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
 .push-devices li{border-top:1px solid var(--line);padding-top:6px}
 .job-times{color:var(--dim)}.fleet-list th[scope=row]{text-align:left}.fleet-list-name{display:grid;gap:2px}.fleet-list-name small{color:var(--dim);font-weight:400}.fleet-list-file{max-width:28ch;overflow-wrap:anywhere}
+/* Page « Plus » (MVP-02.1) : une rubrique par ligne, cible tactile de 48 px. */
+.more-links{display:grid;gap:4px}.react-shell .more-links a{min-height:48px;color:var(--text);font-size:15px}.more-links a .ico:last-child{margin-left:auto;color:var(--dim)}.more-admin{margin-top:16px}

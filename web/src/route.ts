@@ -3,19 +3,20 @@ import { safeFilePath } from './files.ts';
 /** Visualiseur : fichier de la machine (`path`, suivi éventuel du fichier en cours), fichier local du navigateur ou
  *  fichier de la bibliothèque FabCore (MVP-09.3). */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' } | { kind: 'library'; id: string; name: string; family: 'fdm' | 'laser' };
-export type Route = { kind: 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'cameras' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource } | { kind: 'library-viewer'; id: string };
-export type ShellPage = 'home' | 'machines' | 'library' | 'cameras' | 'history' | 'alerts' | 'projects' | 'production' | 'security' | 'diagnostics' | 'audit' | 'notifications' | 'access' | 'setup';
+export type Route = { kind: 'home' | 'more' | 'machines' | 'library' | 'history' | 'alerts' | 'cameras' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource } | { kind: 'library-viewer'; id: string };
+export type ShellPage = 'home' | 'more' | 'machines' | 'library' | 'cameras' | 'history' | 'alerts' | 'projects' | 'production' | 'security' | 'diagnostics' | 'audit' | 'notifications' | 'access' | 'setup';
 /** Entrée de navigation de l’écran : un écran du menu Compte n’allume aucun lien latéral ni de la barre du bas.
- *  Écran d’administration demandé sans en avoir le droit : la vue d’ensemble affichée à la place reste allumée. */
-export function shellPage(route: Route, role: 'admin' | 'operator' | 'observer'): ShellPage {
+ *  Écran d’administration demandé sans en avoir le droit : le message « réservé à l’administrateur » n’allume aucun lien. */
+export function shellPage(route: Route): ShellPage {
   if (route.kind === 'machine' || route.kind === 'viewer' || route.kind === 'machine-add') return 'machines';
   if (route.kind === 'library-viewer') return 'library';
-  if (route.kind === 'security') return route.kind;
-  if (route.kind === 'notifications' || route.kind === 'diagnostics' || route.kind === 'audit' || route.kind === 'access' || route.kind === 'setup') return role === 'admin' ? route.kind : 'home';
   return route.kind;
 }
+/** Rubriques de la page « Plus » (MVP-02.1) : le lien Plus de la barre du bas s’allume sur chacune d’elles. */
+export const morePages = ['cameras', 'library', 'projects', 'production', 'history'] as const;
 /** Le lien d’accès au contenu (#content) ne change pas d’écran. Chemins validés, jamais utilisés comme HTML. */
 export function parseRoute(hash: string): Route | null {
+  if (hash === '#more') return { kind: 'more' };
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };
   if (hash === '#alerts') return { kind: 'alerts' };
   if (hash === '#cameras') return { kind: 'cameras' };

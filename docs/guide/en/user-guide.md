@@ -6,7 +6,7 @@ What you can do depends on your **role** and on each **machine**: a missing or g
 
 ## Finding your way
 
-The side menu (bottom bar on phones) opens:
+The side menu opens the screens below. On phones, the bottom bar offers **Workshop** (overview), **Machines**, **Alerts** and **More**, which opens the other screens:
 
 | Screen | Content |
 | --- | --- |
@@ -19,7 +19,7 @@ The side menu (bottom bar on phones) opens:
 | **Projects** | Kanban of creative projects, from idea to deliverable |
 | **Production** | Schedule of jobs to produce, per machine |
 
-The **Account and settings** menu holds the language (French or English), the theme (dark, light or system), **Security · 2FA**, the installed version and, for administrators, **Diagnostics**, **Audit log**, **Notifications**, accounts and the **Setup wizard**. Screens update by themselves: no need to reload the page.
+The **Account and settings** menu holds the language (French or English), the theme (dark, light or system), **Security · 2FA**, the installed version and, for administrators, **Diagnostics**, **Audit log**, **Notifications**, accounts and the **Setup wizard** (also listed under **More** on phones). Another role opening one of these screens from a link sees “Administrator-only screen”. Screens update by themselves: no need to reload the page.
 
 FabCore can be installed as an app on a phone or computer (PWA): choose “Install” in the browser or, on iPhone, **Share → Add to Home Screen**.
 

@@ -4,6 +4,7 @@ import { ProductionPage } from './components/production/ProductionPage.tsx';
 import { InvitePage } from './components/InvitePage.tsx';
 import { setCommands } from './roles.ts';
 import { ProjectsPage } from './components/projects/ProjectsPage.tsx';
+import { AdminOnly, MorePage } from './components/MorePage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -85,10 +86,10 @@ export function App() {
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={shellPage(page, session.data.role)} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={shellPage(page)} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
-    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'alerts' ? <AlertsPage api={api} data={alerts.data} failed={alerts.isError} queryKey={alertKey} fleetKey={['fleet', session.data.username, session.data.role]} />: page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
+    {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'alerts' ? <AlertsPage api={api} data={alerts.data} failed={alerts.isError} queryKey={alertKey} fleetKey={['fleet', session.data.username, session.data.role]} />: page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'more' ? <MorePage role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}
   </Shell>;
 }
 function Login({ api, oidc, only, factor }: { factor: SessionState['secondFactor']; api: ReturnType<typeof createApi>; oidc: boolean; only: boolean }) {
@@ -151,13 +152,13 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
     if (changes.length) setEvents(items => [...changes, ...items].slice(0, 30));
   }, [fleet.data]);
   if (!fleet.data) return <section className="panel stack"><h1 tabIndex={-1}>{fleet.isError ? t('failed') : t('loading')}</h1>{fleet.isError && <button type="button" onClick={() => { void fleet.refetch(); }}>{t('retry')}</button>}</section>;
-  // Administration : réservée à l'administrateur (le serveur refuse aussi l'observateur).
+  // Administration : réservée à l'administrateur (le serveur refuse aussi les autres rôles) ; message explicite (MVP-02.18).
   if (page.kind === 'notifications' || page.kind === 'diagnostics' || page.kind === 'audit' || page.kind === 'access') {
-    if (role !== 'admin') return <FleetPage machines={fleet.data} overview role={role} events={events} />;
+    if (role !== 'admin') return <AdminOnly role={role} />;
     return page.kind === 'notifications' ? <NotificationsPage api={api} machines={fleet.data.map(({ id, name }) => ({ id, name }))} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : page.kind === 'audit' ? <AuditPage api={api} machines={fleet.data} /> : <AccessPage api={api} machines={fleet.data} />;
   }
-  if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <FleetPage machines={fleet.data} overview role={role} events={events} />;
-  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <FleetPage machines={fleet.data} overview={false} role={role} events={events} />;
+  if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <AdminOnly role={role} />;
+  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <AdminOnly role={role} />;
   if (page.kind === 'library-viewer') return <LibraryViewer key={page.id + ':' + role} id={page.id} api={api} role={role} username={username} />;
   if (page.kind === 'viewer') {
     const machine = fleet.data.find(item => item.id === page.id);
