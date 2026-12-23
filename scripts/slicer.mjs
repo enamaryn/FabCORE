@@ -9,9 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigError } from '../src/config/database.ts';
 import { loadSlicerConfig } from '../src/config/slicer.ts';
-import { createSlicerCatalog } from '../src/application/slicer/catalog.ts';
-import { sliceArguments } from '../src/application/slicer/settings.ts';
-import { createSlicerRunner } from '../src/application/slicer/runner.ts';
+import { createSlicerCatalog, createSlicerRunner, sliceArguments } from '../src/application/slicer/index.ts';
 
 const [command, ...options] = process.argv.slice(2);
 
