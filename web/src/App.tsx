@@ -24,7 +24,7 @@ import { AuditPage } from './components/admin/AuditPage.tsx';
 import { SecurityPage } from './components/admin/SecurityPage.tsx';
 import { AccessPage } from './components/admin/AccessPage.tsx';
 import { SetupContinue, SetupInstall, forgetSetupDraft, pendingSetupStep } from './components/setup/SetupWizard.tsx';
-import { invitationToken, parseRoute } from './route.ts';
+import { invitationToken, parseRoute, shellPage } from './route.ts';
 import type { Route } from './route.ts';
 import { recordTemperatures } from './temperature.ts';
 import type { TemperatureHistory } from './temperature.ts';
@@ -85,7 +85,7 @@ export function App() {
       <div className="row auth-preferences"><button type="button" className="ghost" onClick={toggleLanguage}>{i18n.resolvedLanguage?.startsWith('fr') ? 'English' : 'Français'}</button><button type="button" className="ghost" onClick={toggleTheme}>{i18n.t('themeLabel', { ns: 'common', theme: i18n.t('theme.' + theme, { ns: 'common' }) })}</button></div>
     </div>
   </main>;
-  return <Shell username={session.data.username} role={session.data.role} page={page.kind === 'machine' || page.kind === 'viewer' || page.kind === 'machine-add' ? 'machines' : page.kind === 'library-viewer' ? 'library' : ['notifications', 'diagnostics', 'audit', 'access', 'security', 'setup'].includes(page.kind) ? 'home' : page.kind as 'home' | 'machines' | 'library' | 'cameras' | 'history' | 'alerts' | 'projects' | 'production'} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
+  return <Shell username={session.data.username} role={session.data.role} page={shellPage(page, session.data.role)} unread={alerts.data?.unread ?? 0} language={i18n.resolvedLanguage ?? 'fr'} theme={theme} onLanguage={toggleLanguage} onTheme={toggleTheme} onLogout={() => { if (!logout.isPending) logout.mutate(); }} version={version.data} onUpdate={() => setPrompt(true)}>
     {session.data.role === 'admin' && version.data?.updateAvailable && <UpdatePrompt version={version.data} open={prompt} onClose={() => setPrompt(false)} />}
     {logout.isError && <p className="notice" role="alert">{t('error.internal')}</p>}
     {logout.isPending ? <p role="status">{t('loggingOut')}</p> : page.kind === 'security' ? <SecurityPage key={session.data.username} api={api} username={session.data.username} /> : page.kind === 'alerts' ? <AlertsPage api={api} data={alerts.data} failed={alerts.isError} queryKey={alertKey} fleetKey={['fleet', session.data.username, session.data.role]} />: page.kind === 'production' ? <ProductionPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : page.kind === 'projects' ? <ProjectsPage key={session.data.username + ':' + session.data.role} api={api} actor={session.data.username} role={session.data.role} /> : <Workshop key={session.data.username + ':' + session.data.role} api={api} username={session.data.username} role={session.data.role} page={page} />}

@@ -4,6 +4,16 @@ import { safeFilePath } from './files.ts';
  *  fichier de la bibliothèque FabCore (MVP-09.3). */
 export type ViewerSource = { kind: 'machine'; path: string; follow: boolean } | { kind: 'local' } | { kind: 'library'; id: string; name: string; family: 'fdm' | 'laser' };
 export type Route = { kind: 'home' | 'machines' | 'library' | 'history' | 'alerts' | 'cameras' | 'notifications' | 'diagnostics' | 'audit' | 'access' | 'security' | 'projects' | 'production' | 'setup' } | { kind: 'machine-add' } | { kind: 'machine'; id: string; tab?: 'files' | 'logs' | 'config' | 'tramming' | 'settings' | 'console' } | { kind: 'viewer'; id: string; source: ViewerSource } | { kind: 'library-viewer'; id: string };
+export type ShellPage = 'home' | 'machines' | 'library' | 'cameras' | 'history' | 'alerts' | 'projects' | 'production' | 'security' | 'diagnostics' | 'audit' | 'notifications' | 'access' | 'setup';
+/** Entrée de navigation de l’écran : un écran du menu Compte n’allume aucun lien latéral ni de la barre du bas.
+ *  Écran d’administration demandé sans en avoir le droit : la vue d’ensemble affichée à la place reste allumée. */
+export function shellPage(route: Route, role: 'admin' | 'operator' | 'observer'): ShellPage {
+  if (route.kind === 'machine' || route.kind === 'viewer' || route.kind === 'machine-add') return 'machines';
+  if (route.kind === 'library-viewer') return 'library';
+  if (route.kind === 'security') return route.kind;
+  if (route.kind === 'notifications' || route.kind === 'diagnostics' || route.kind === 'audit' || route.kind === 'access' || route.kind === 'setup') return role === 'admin' ? route.kind : 'home';
+  return route.kind;
+}
 /** Le lien d’accès au contenu (#content) ne change pas d’écran. Chemins validés, jamais utilisés comme HTML. */
 export function parseRoute(hash: string): Route | null {
   if (['', '#home', '#machines', '#history'].includes(hash)) return { kind: hash === '#machines' ? 'machines' : hash === '#history' ? 'history' : 'home' };

@@ -71,3 +71,19 @@ test('React navigation : rôle observateur sans administration et interface cons
   assert.match(observer, /Navigation mobile/); assert.match(observer, /aria-current="page"/);
   const admin = render(Shell, { ...props, role: 'admin' }); assert.doesNotMatch(admin, /#cloud|screen=cloud/, 'comptes cloud retirés (LAN uniquement)'); assert.match(admin, /href="#notifications"/, "notifications : écran React (#121)");
 });
+test('React navigation : un écran du menu Compte n’allume aucun lien latéral ni de la barre du bas', async () => {
+  const { shellPage, parseRoute } = await server.ssrLoadModule('/src/route.ts');
+  const props = { username: 'Atelier', role: 'admin', language: 'fr', theme: 'system', onLanguage() {}, onTheme() {}, onLogout() {} };
+  for (const screen of ['security', 'diagnostics', 'audit', 'notifications', 'access', 'setup']) {
+    assert.equal(shellPage(parseRoute('#' + screen), 'admin'), screen);
+    const html = render(Shell, { ...props, page: shellPage(parseRoute('#' + screen), 'admin') });
+    const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map(match => match[0]);
+    assert.deepEqual(current.map(link => link.match(/href="([^"]+)"/)?.[1]), ['#' + screen], screen + ' : seul le lien du menu Compte est allumé');
+  }
+  assert.equal(shellPage(parseRoute('#access-oidc'), 'admin'), 'access');
+  // Sans droit d'administration, la vue d'ensemble affichée à la place garde son lien allumé.
+  for (const role of ['operator', 'observer']) assert.equal(shellPage(parseRoute('#audit'), role), 'home');
+  assert.equal(shellPage(parseRoute('#security'), 'observer'), 'security');
+  assert.equal(shellPage(parseRoute('#machine/00000000-0000-4000-8000-000000000001/files'), 'observer'), 'machines');
+  assert.equal(shellPage(parseRoute('#history'), 'observer'), 'history');
+});
