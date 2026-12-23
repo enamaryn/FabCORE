@@ -64,7 +64,7 @@ En cours. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stoc
 
 ## MVP-02 · Interface complète de la maquette UX/UI
 
-En cours. Les parcours machine, console et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md). Au 13 décembre 2026, les écrans parc, fiche, fichiers, visualiseur, historique, notifications, accès et diagnostics existent en React, mais leurs états n’ont pas encore été revus un par un face à la maquette : les cases MVP-02.x restent ouvertes jusqu’à cette revue.
+En cours. Les parcours machine, console et journaux ont rejoint React ([#161](https://github.com/enamaryn/FabCORE/pull/161), [#162](https://github.com/enamaryn/FabCORE/pull/162), [#163](https://github.com/enamaryn/FabCORE/pull/163)). L’ancienne interface a été retirée dans [#164](https://github.com/enamaryn/FabCORE/pull/164). La PR rapporte 394 tests réussis. Vérifier les redirections des anciens favoris et les parcours sur navigateur avec la [matrice de parité](MIG-06-PARITY.md). Au 13 décembre 2026, les écrans parc, fiche, fichiers, visualiseur, historique, notifications, accès et diagnostics existent en React, mais leurs états n’ont pas encore été revus un par un face à la maquette : les cases MVP-02.x restaient ouvertes jusqu’à cette revue. [Revue du 23 décembre 2026](MVP-02-REVUE.md) : dix cases cochées sur preuve du code et des tests ; écarts restants sur la navigation mobile, le parc, la vue d’ensemble, le catalogue de connecteurs, les familles et les droits insuffisants.
 
 Objectif de couverture des écrans, états et parcours du [prototype](../design/prototype.html) ([revue](../design/README.md)), reliés aux données réelles, en respectant les [règles produit et interface](PRODUCT.md). Chaque écran est livré quand sa fonction serveur existe (étapes suivantes). En attendant, il affiche clairement que la fonction n’est pas disponible, sans donnée fictive présentée comme réelle. Chaque écran est vérifié en FR/EN, en thème sombre et clair, sur desktop, tablette et mobile.
 
@@ -77,23 +77,23 @@ Objectif de couverture des écrans, états et parcours du [prototype](../design/
   - [x] Installation terminée et bootstrap verrouillé.
 - [ ] MVP-02.4 Vue d’ensemble de l’atelier : indicateurs, machines, activité récente.
 - [ ] MVP-02.5 Parc : grille, liste, filtres, parc vide, filtre sans résultat, chargement, erreur de chargement.
-- [ ] MVP-02.6 Fiche machine :
-  - [ ] États disponible, en fabrication, en pause, en connexion, hors ligne, en erreur, terminée.
-  - [ ] Pilotage en lecture seule pour l’observateur.
-  - [ ] Confirmation d’annulation et des commandes sensibles.
-- [ ] MVP-02.7 Ajout manuel et découverte depuis le parc.
-- [ ] MVP-02.8 Caméras : galerie, caméra agrandie, caméra indisponible.
-- [ ] MVP-02.9 Fabrications : en cours, en file, terminées.
-- [ ] MVP-02.10 Bibliothèque de fichiers : liste, bibliothèque vide, ajout, transfert vers une machine admissible.
-- [ ] MVP-02.11 Alertes et préférences, alertes lues.
-- [ ] MVP-02.12 Historique, historique vide, accès à la machine concernée.
+- [x] MVP-02.6 Fiche machine :
+  - [x] États disponible, en fabrication, en pause, en connexion, hors ligne, en erreur, terminée.
+  - [x] Pilotage en lecture seule pour l’observateur.
+  - [x] Confirmation d’annulation et des commandes sensibles.
+- [x] MVP-02.7 Ajout manuel et découverte depuis le parc.
+- [x] MVP-02.8 Caméras : galerie, caméra agrandie, caméra indisponible.
+- [x] MVP-02.9 Fabrications : en cours, en file, terminées.
+- [x] MVP-02.10 Bibliothèque de fichiers : liste, bibliothèque vide, ajout, transfert vers une machine admissible.
+- [x] MVP-02.11 Alertes et préférences, alertes lues.
+- [x] MVP-02.12 Historique, historique vide, accès à la machine concernée.
 - [ ] MVP-02.13 Utilisateurs : liste, ajout, vue en lecture seule.
-- [ ] MVP-02.14 Rôles et permissions.
-- [ ] MVP-02.15 Paramètres généraux (langue, thème) et paramètres des services (OIDC, ntfy, SMTP).
+- [x] MVP-02.14 Rôles et permissions.
+- [x] MVP-02.15 Paramètres généraux (langue, thème) et paramètres des services (OIDC, ntfy, SMTP).
 - [ ] MVP-02.16 Catalogue de connecteurs et association à une machine.
 - [ ] MVP-02.17 Fiches par famille : résine, laser et CNC, avec vocabulaire et commandes adaptés.
 - [ ] MVP-02.18 États transverses : vides, chargement, erreurs, déconnexion, permissions insuffisantes, installation incomplète.
-- [ ] MVP-02.19 Écrans du POC absents de la maquette : diagnostics, AMS et CANVAS, graphique des températures, fichiers de la machine, visualiseur G-code en direct, terminal, appairage xTool et vues caméra M2.
+- [x] MVP-02.19 Écrans du POC absents de la maquette : diagnostics, AMS et CANVAS, graphique des températures, fichiers de la machine, visualiseur G-code en direct, terminal, appairage xTool et vues caméra M2.
 - [ ] MVP-02.20 Recette : les quatre scénarios de revue du [design](../design/README.md#scénarios-de-revue) (première installation, incident et contrôle, fichiers et rôles, mobile et préférences) sur données réelles.
 
 ## MVP-03 · Installation, mise à jour et administration
