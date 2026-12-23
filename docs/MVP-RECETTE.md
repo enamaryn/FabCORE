@@ -134,6 +134,11 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Attendu : le fichier téléchargé est bien celui sélectionné. Le transfert et le lancement restent deux actions séparées, aucun lancement n’est proposé sans confirmation.
   - Si échec : noter le nom affiché et le nom reçu.
 
+- [ ] **R4.7 · Téléphone : listes de machines et menu du compte (MVP-12.3)**
+  - Action : sur un téléphone, avec au moins une machine au nom long, ouvrir **Historique**, **Diagnostics**, **Journal d’audit** et l’onglet **Fichiers** d’une machine. Ouvrir **Compte et paramètres**, puis **Comptes et accès**. Passer en anglais et recommencer.
+  - Attendu : aucune page ne défile horizontalement ; les listes déroulantes et le bouton **Actualiser** restent dans l’écran ; l’entrée du menu s’appelle « Comptes et accès » (« Accounts and access ») et ouvre l’écran des comptes.
+  - Si échec : capture d’écran avec le modèle du téléphone et la langue.
+
 ## R5 · Assistant de première installation sur un dossier neuf
 
 Se fait dans la copie, avec une seconde instance JSON sur un autre port. Arrêter le service de la copie pendant cette étape pour ne pas connecter deux fois les machines (`systemctl stop fabcore`).

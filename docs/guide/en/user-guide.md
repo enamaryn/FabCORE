@@ -102,7 +102,7 @@ The schedule is a **forecast**: moving a slot or assigning a machine **sends no 
 
 ## Managing accounts
 
-The **Accounts and access** screen opens from **Account and settings → Add observer**. There the administrator:
+The **Accounts and access** screen opens from **Account and settings → Accounts and access**. There the administrator:
 
 - **invites a user**: a single-use link valid for 72 hours, emailed if SMTP is configured, otherwise shown once;
 - sets each account’s **role**, **machines** or **machine groups**, the operator’s **command types**, and the cameras visible per account;
