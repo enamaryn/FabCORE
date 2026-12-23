@@ -1,0 +1,121 @@
+# Using FabCore
+
+This guide presents FabCore’s screens and everyday workshop tasks. To install FabCore, see the [installation guide](installation.md). *[Version française](../fr/utilisation.md).*
+
+What you can do depends on your **role** and on each **machine**: a missing or greyed-out button means the action is not allowed or not supported. The [compatibility matrix](../../COMPATIBILITY.md) (in French) details what each connector does.
+
+## Finding your way
+
+The side menu (bottom bar on phones) opens:
+
+| Screen | Content |
+| --- | --- |
+| **Overview** | Workshop status, running machines, recent activity |
+| **Machines** | The whole fleet, as cards or a list, and each machine page |
+| **Cameras** | Wall of the cameras your account may watch |
+| **Library** | Files kept in FabCore, ready to send to a machine |
+| **History** | Past jobs and events |
+| **Alerts** | Workshop alerts, with an unread badge |
+| **Projects** | Kanban of creative projects, from idea to deliverable |
+| **Production** | Schedule of jobs to produce, per machine |
+
+The **Account and settings** menu holds the language (French or English), the theme (dark, light or system), **Security · 2FA**, the installed version and, for administrators, **Diagnostics**, **Audit log**, **Notifications**, accounts and the **Setup wizard**. Screens update by themselves: no need to reload the page.
+
+FabCore can be installed as an app on a phone or computer (PWA): choose “Install” in the browser or, on iPhone, **Share → Add to Home Screen**.
+
+## Roles
+
+| Role | Can |
+| --- | --- |
+| **Observer** | View everything: fleet, machine pages, permitted cameras, files, history. No action on machines. |
+| **Operator** | On the machines assigned to them, and for the command types ticked by the administrator: pause, resume, stop, start, heating, moves, files. The software emergency stop is always allowed on their machines. |
+| **Administrator** | Everything, including the fleet, accounts, notifications, G-code console, Klipper configuration and logs. |
+
+## Monitoring the fleet
+
+**Overview** and **Machines** show each machine with its status (ready, printing, paused, done, error, offline), temperatures, file and progress. Switch between **Cards** and **List**; the browser remembers your choice.
+
+During a job, FabCore shows elapsed time and time remaining. Time remaining comes from the machine when it reports it; otherwise FabCore estimates it from 5 % progress, marked “≈”. A value the machine does not report is shown as a dash: FabCore never makes up a measurement.
+
+## The machine page
+
+Click a machine to open its page.
+
+- **Machine view**: camera, filaments, current job, temperatures and available controls.
+- **Commands**: **Pause**, **Resume**, **Stop**. Stopping asks for confirmation. If the machine does not confirm, FabCore says so and **never** resends the command on its own: check the machine before trying again.
+- **Software emergency stop**: available depending on the machine. It relies on the network and firmware and **does not replace** the physical emergency stop button.
+- **Controls**: light, fans, temperature targets, moves and homing, depending on the connector. **Off** sets a heater to zero. Moves are refused while printing or paused.
+- **Filaments**: AMS (Bambu Lab) or CANVAS (Elegoo) slots with material and colour. For a machine without a module, an administrator can **Set spool** by hand; this information does not act on the machine.
+- **Machine files**: list per storage, **Download**, **View**, **Transfer** to another machine and **Start**. Starting asks for confirmation.
+- **Console** (administrator, depending on the machine: Klipper, OctoPrint, Longer Ray5…): send a G-code command and read the replies. During a job, any command other than a status query asks for confirmation.
+- **Configuration** and **Tramming** (administrator, Klipper): edit `printer.cfg`, confirmed restart, 4-point probing and bed flatness map.
+- **Machine logs** (administrator): exchanges with the machine, to understand a disconnection or a refusal.
+
+Administrators change the address, access code or name in **Machine settings**. Leaving the code empty keeps the one already saved.
+
+## Cameras
+
+On the machine page the camera shows a preview; **Open camera** starts the live stream. The **Cameras** screen gathers every camera your account may watch: open one live stream or **All live**. The number of simultaneous streams is limited to protect the server.
+
+- **Full screen** on desktop, **Full page** on iPhone.
+- The live stream reconnects by itself after a drop and resumes when the machine comes back.
+- If your account is allowed to, **Light on** or **All lights on** turns on the machine light and opens the live stream.
+- A camera your account may not watch is shown as such, distinct from a broken or missing camera.
+
+## Files and library
+
+The **Library** keeps files in FabCore, independently of machines: G-code (`.gcode`, `.gco`, `.g`), Prusa binary G-code (`.bgcode`), sliced Bambu Lab projects (`.3mf`) and GRBL laser files (`.gc`, `.nc`).
+
+1. **Add** a file and choose its machine type (3D printing or laser).
+2. **Send to a machine**: pick **one** compatible machine and, if needed, the destination file name. Sending starts nothing.
+3. When the copy ends: **Do not start**, or tick the confirmation then **Start the job** if the machine is ready.
+
+FabCore copies the file as is, without re-slicing it: make sure it was prepared for this machine, nozzle and material. Maximum size: 512 MB per file.
+
+**View** opens G-code in the layer viewer (mouse wheel to zoom, drag to pan). During a Klipper or OctoPrint job, live follow jumps to the current layer and colours the part already printed; tick **Follow the current layer** to resume following.
+
+## History
+
+**History** keeps what FabCore observes, even with the browser closed:
+
+- **Jobs**: machine, file, start, end, duration and outcome (finished, failed, stopped, interrupted);
+- **Events**: status changes, alerts and commands sent from FabCore, with the account that requested them.
+
+Filter by machine, period (24 hours, 7 days, 30 days), outcome or text.
+
+## Alerts and notifications
+
+FabCore watches the fleet continuously and raises an alert when a job finishes, a machine reports an error, goes offline and comes back, a temperature drifts from its target, or an unrequested pause needs attention (filament runout, open door…).
+
+- The **Alerts** screen gathers them for your machines. **Mark all as read** only affects your account.
+- **Choose my alerts**: the types and machines you want to see and receive.
+- **Notifications on this device**: receive alerts on your phone or computer, even with FabCore closed. FabCore must be served over HTTPS; on iPhone or iPad, add FabCore to the Home Screen first.
+- Administrators set up ntfy and email (SMTP) in **Notifications**, choose the language of outgoing messages and, under **Alerts sent**, which types and machines go through each channel.
+
+## Projects and production
+
+**Projects** follows a creative project or a customer request through five stages: Ideas, Scope, Design, Prototype, Finished creation. A card keeps the brief, customer, due date, a checklist, links and the **jobs** to produce (quantity, material, file, estimated duration, planned machine).
+
+**Production** shows these jobs, plus jobs created directly, on a schedule per machine, by day or week. Overlaps are flagged. Tracking “to do, done, cancelled” is manual.
+
+The schedule is a **forecast**: moving a slot or assigning a machine **sends no file and starts no machine**.
+
+## Managing accounts
+
+The **Accounts and access** screen opens from **Account and settings → Add observer**. There the administrator:
+
+- **invites a user**: a single-use link valid for 72 hours, emailed if SMTP is configured, otherwise shown once;
+- sets each account’s **role**, **machines** or **machine groups**, the operator’s **command types**, and the cameras visible per account;
+- disables an account, sends a new-password link (24 hours) or removes a 2FA;
+- configures **Pocket ID sign-in** and the sign-in mode.
+
+A change of rights applies at once, including to open sessions and camera streams.
+
+The **Audit log** records sign-ins, settings changes and commands sent, with their author and outcome. **Diagnostics** helps understand an alert that did not arrive or a refused connection. None of these logs contains a password or access code.
+
+## Everyday security
+
+- Enable **2FA** on every local account and keep the recovery codes away from your phone.
+- Never share a LAN access code, an API key or a screenshot showing a QR code.
+- Do not expose FabCore directly to the Internet: use a VPN or an HTTPS reverse proxy.
+- Remote control does not replace being there: check the machine before restarting an interrupted job.

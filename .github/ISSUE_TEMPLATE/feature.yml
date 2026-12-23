@@ -1,0 +1,38 @@
+name: Proposer une amélioration · Feature request
+description: Un besoin d’atelier que FabCore ne couvre pas encore. · A workshop need FabCore does not cover yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Décrivez le besoin avant la solution. FabCore Community gère un atelier par instance et parle aux machines **uniquement en réseau local** : aucune intégration au cloud d’un constructeur n’est acceptée sans partenariat validé par celui-ci ([règles produit](https://github.com/enamaryn/FabCORE/blob/main/docs/PRODUCT.md)).
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin
+      description: Qui en a besoin, dans quelle situation, et ce que cela change pour l’atelier.
+      placeholder: "En tant qu’opérateur, je veux… pour…"
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: Comment faites-vous aujourd’hui ?
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposition (facultatif)
+      description: Écran, parcours ou comportement attendu. Une maquette ou un croquis aide beaucoup.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Domaine
+      options:
+        - Parc et fiche machine
+        - Caméras
+        - Fichiers, bibliothèque, visualiseur
+        - Projets, Kanban, production
+        - Alertes et notifications
+        - Comptes, droits, sécurité
+        - Installation et exploitation
+        - Autre

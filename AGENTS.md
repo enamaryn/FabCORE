@@ -62,7 +62,8 @@ Autre sujet ou références actuelles avec lignes/empreintes : `node scripts/ai-
 ## Références à la demande
 
 - Connecteur : [guide d'ajout](docs/ADD-CONNECTOR.md), [contrat](poc/CONNECTORS.md), puis guide fabricant dans `docs/protocols/` ; [compatibilité](docs/COMPATIBILITY.md).
-- Contribution et sécurité : [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md).
+- Contribution et sécurité : [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), [code de conduite](CODE_OF_CONDUCT.md), [guide développeur](docs/DEVELOPER.md), [journal des modifications](CHANGELOG.md).
+- Guides utilisateur et installation FR/EN : [docs/guide/](docs/guide/README.md). Les mettre à jour dans les deux langues quand un parcours change.
 - Décisions d'architecture : [ADR](docs/adr/README.md).
 - Interface : [règles produit](docs/PRODUCT.md).
 - Exploitation : [guide](poc/README.md) ; [HTTPS derrière reverse proxy](docs/REVERSE-PROXY.md).

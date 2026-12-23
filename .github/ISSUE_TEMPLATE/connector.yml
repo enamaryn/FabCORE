@@ -1,0 +1,44 @@
+name: Demander une machine · Machine support request
+description: Prendre en charge un nouveau modèle ou firmware en réseau local. · Support a new model or firmware over LAN.
+labels: [connecteur]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Un connecteur n’est livré qu’avec une documentation du protocole local et des essais sur la machine réelle. Consultez d’abord la [matrice de compatibilité](https://github.com/enamaryn/FabCORE/blob/main/docs/COMPATIBILITY.md) et le [guide « ajouter un connecteur »](https://github.com/enamaryn/FabCORE/blob/main/docs/ADD-CONNECTOR.md).
+        Les connexions passant par le cloud du constructeur ne sont pas éligibles pour Community.
+  - type: input
+    id: model
+    attributes:
+      label: Marque et modèle
+      placeholder: "Sovol SV07"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware et version
+      placeholder: "Klipper / Moonraker v0.9, firmware d’origine 1.4.2…"
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Interface locale connue
+      description: Port, protocole (HTTP, MQTT, WebSocket…), mode LAN ou Développeur à activer, documentation publique ou projet de référence.
+  - type: checkboxes
+    id: wanted
+    attributes:
+      label: Fonctions souhaitées
+      options:
+        - label: Supervision (état, températures, progression)
+        - label: Caméra
+        - label: Fichiers (liste, envoi, lancement)
+        - label: Commandes (pause, reprise, arrêt)
+        - label: Contrôles manuels ou terminal
+  - type: checkboxes
+    id: test
+    attributes:
+      label: Recette
+      options:
+        - label: Je possède cette machine et peux faire des essais supervisés.

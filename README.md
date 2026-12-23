@@ -9,7 +9,8 @@ Gardez un œil sur vos fabrications, ouvrez les caméras en direct et voyez quel
 <p align="center">
 <a href="#installation"><strong>Installer FabCore</strong></a> ·
 <a href="#machines-compatibles">Voir les machines compatibles</a> ·
-<a href="poc/README.md">Lire le guide de configuration</a>
+<a href="docs/guide/fr/utilisation.md">Lire le guide utilisateur</a> ·
+<a href="docs/guide/en/user-guide.md">English guide</a>
 </p>
 
 ![Tableau de bord FabCore avec le parc et l’activité récente](docs/screenshots/vue-ensemble.webp)
@@ -116,7 +117,16 @@ Lancez la **découverte réseau** depuis **Ajouter une machine**. FabCore prére
 
 ![Ajout d’une Bambu Lab P2S après découverte réseau avec des données d’exemple](docs/screenshots/ajout-machine.webp)
 
-La bibliothèque centralisée et les alertes automatiques de fabrication sont prévues. Le transfert depuis les fiches compatibles est décrit dans le guide. [Consulter la licence](LICENSE).
+La suite est décrite dans le [guide utilisateur](docs/guide/fr/utilisation.md) : fiche machine, caméras, bibliothèque, historique, alertes, projets et droits. [Consulter la licence](LICENSE).
+
+## Documentation
+
+| | Français | English |
+| --- | --- | --- |
+| Installation | [Guide d’installation](docs/guide/fr/installation.md) | [Installation guide](docs/guide/en/installation.md) |
+| Utilisation | [Guide utilisateur](docs/guide/fr/utilisation.md) | [User guide](docs/guide/en/user-guide.md) |
+
+Exploitation détaillée : [guide d’exploitation](poc/README.md). Contribuer : [CONTRIBUTING](CONTRIBUTING.md), [code de conduite](CODE_OF_CONDUCT.md), [guide développeur](docs/DEVELOPER.md), [journal des modifications](CHANGELOG.md).
 
 ## Contribuer avec une IA
 
