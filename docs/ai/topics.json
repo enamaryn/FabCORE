@@ -645,8 +645,9 @@
   },
   {
     "id": "slicer",
-    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3, 13b.4, 13b.7, 13b.8)",
+    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3 à 13b.8)",
     "files": [
+      "src/application/slicer/index.ts",
       "src/application/slicer/catalog.ts",
       "src/application/slicer/settings.ts",
       "src/application/slicer/runner.ts",
@@ -665,6 +666,7 @@
       "scripts/slicer.mjs"
     ],
     "symbols": [
+      "slicerInterfaceVersion",
       "createSlicerCatalog",
       "sliceSettings",
       "sliceArguments",
@@ -690,10 +692,12 @@
       "scripts/fabcore-cli.test.mjs",
       "src/domain/placement.test.ts",
       "web/test/placement.test.ts",
-      "poc/slicer-offline.test.mjs"
+      "poc/slicer-offline.test.mjs",
+      "src/application/slicer/interface.test.ts"
     ],
     "docs": [
       "docs/research/SLICER-ORCASLICER.md",
+      "docs/protocols/SLICER-INTERFACE.md",
       "docs/MVP.md",
       "docs/PRODUCT.md",
       "poc/README.md",

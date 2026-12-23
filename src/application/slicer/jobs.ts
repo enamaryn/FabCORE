@@ -30,6 +30,12 @@ export interface SliceJobView {
   error: string | null;
 }
 
+/**
+ * Rangement des fichiers (MVP-13b.5) : les seules opérations de la bibliothèque dont le tranchage a besoin. FabCore
+ * passe sa bibliothèque ; une autre application (FabCore Cloud, par exemple) peut fournir son propre rangement.
+ */
+export type SliceStore = Pick<Library, 'get' | 'path' | 'freeName' | 'add'>;
+
 /** Les machines Bambu Lab attendent un projet `.gcode.3mf` ; les autres un G-code texte. */
 const projectVendors = new Set(['BBL']);
 /** Morceau de nom sûr pour la bibliothèque (ASCII, sans espace ni dossier). */
@@ -43,7 +49,7 @@ export function slicedName(source: string, printerModel: string): string {
 }
 
 export function createSliceJobs({ runner, catalog, profiles, library, directory, now = () => new Date(), finished }: {
-  runner: SlicerRunner; catalog: SlicerCatalog; profiles: string; library: Library; now?: () => Date;
+  runner: SlicerRunner; catalog: SlicerCatalog; profiles: string; library: SliceStore; now?: () => Date;
   /** Dossier des travaux du lanceur (fichiers `job-*` retirés au démarrage) : 3MF de placement temporaire. */
   directory: string;
   /** Fin d'un travail (diagnostics), une fois son état final enregistré. */

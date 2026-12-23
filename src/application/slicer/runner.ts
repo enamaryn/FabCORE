@@ -29,7 +29,8 @@ export interface SliceJob {
 }
 
 /** Codes de retour documentés d'OrcaSlicer 2.5 (`result.json`) traduits en codes FabCore stables. */
-const orcaErrors = new Map<number, string>([
+/** Codes de retour d'OrcaSlicer 2.5 (`result.json`) traduits en codes FabCore ; tout autre code : `slicer-failed`. */
+export const orcaErrors: ReadonlyMap<number, string> = new Map<number, string>([
   [-5, 'slicer-profile'], [-16, 'slicer-profile'], [-17, 'slicer-profile'], [-18, 'slicer-profile'],
   [-6, 'model-unreadable'], [-19, 'slicer-scripts'], [-50, 'slicer-outside-bed'], [-51, 'slicer-outside-bed'],
   [-52, 'slicer-outside-bed'], [-102, 'slicer-outside-bed'], [-14, 'slicer-memory'],
