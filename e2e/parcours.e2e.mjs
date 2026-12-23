@@ -123,7 +123,7 @@ test('accès : un opérateur ne voit et ne pilote que la machine attribuée', as
     // Menu du compte ouvert : seuls les liens personnels apparaissent, jamais l'administration.
     await view.locator('summary', { hasText: 'Compte' }).click();
     await view.getByRole('link', { name: 'Sécurité · 2FA' }).waitFor();
-    for (const name of ['Journal d’audit', 'Ajouter un observateur', 'Diagnostics']) assert.equal(await view.getByRole('link', { name }).count(), 0, name);
+    for (const name of ['Journal d’audit', 'Comptes et accès', 'Diagnostics']) assert.equal(await view.getByRole('link', { name }).count(), 0, name);
     await view.locator('summary', { hasText: 'Compte' }).click();
     await view.getByRole('link', { name: 'Ouvrir Voron atelier' }).first().click();
     await view.getByRole('link', { name: 'Fichiers', exact: true }).waitFor();

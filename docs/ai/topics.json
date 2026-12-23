@@ -389,18 +389,21 @@
   },
   {
     "id": "e2e",
-    "title": "Parcours navigateur de non-régression (MVP-12.2)",
+    "title": "Parcours navigateur et affichage responsive FR/EN (MVP-12.2, MVP-12.3)",
     "files": [
       "e2e/bench.mjs",
       "e2e/parcours.e2e.mjs",
-      ".github/workflows/ci.yml"
+      "e2e/affichage.e2e.mjs",
+      ".github/workflows/ci.yml",
+      "web/src/app.css"
     ],
     "symbols": [
       "startBench",
       "createKlipper"
     ],
     "tests": [
-      "e2e/parcours.e2e.mjs"
+      "e2e/parcours.e2e.mjs",
+      "e2e/affichage.e2e.mjs"
     ],
     "docs": [
       "CONTRIBUTING.md"

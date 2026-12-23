@@ -102,7 +102,7 @@ Le planning est une **prévision** : déplacer un créneau ou affecter une machi
 
 ## Administrer les comptes
 
-L’écran **Comptes et accès** s’ouvre depuis **Compte et paramètres → Ajouter un observateur**. L’administrateur y :
+L’écran **Comptes et accès** s’ouvre depuis **Compte et paramètres → Comptes et accès**. L’administrateur y :
 
 - **invite un utilisateur** : un lien à usage unique valable 72 h, envoyé par e-mail si SMTP est configuré, sinon affiché une seule fois ;
 - choisit le **rôle**, les **machines** ou **groupes de machines** et les **types de commande** de chaque opérateur, et les caméras visibles par compte ;
