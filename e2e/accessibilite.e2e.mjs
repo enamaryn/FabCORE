@@ -32,7 +32,7 @@ async function audit(page, label, problems) {
   }
 }
 
-const screens = () => ['home', 'machines', 'machines/add', 'library', 'cameras', 'alerts', 'projects', 'production', 'history',
+const screens = () => ['home', 'more', 'machines', 'machines/add', 'library', 'cameras', 'alerts', 'projects', 'production', 'history',
   'security', 'diagnostics', 'audit', 'notifications', 'access', 'setup', `machine/${machine}`, `machine/${machine}/files`,
   `machine/${machine}/logs`, `machine/${machine}/console`, `machine/${machine}/settings`, `machine/${machine}/tramming`];
 

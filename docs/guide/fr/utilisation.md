@@ -6,7 +6,7 @@ Les fonctions disponibles dépendent de votre **rôle** et de chaque **machine**
 
 ## Se repérer
 
-Le menu latéral (barre du bas sur téléphone) donne accès à :
+Le menu latéral donne accès aux écrans ci-dessous. Sur téléphone, la barre du bas propose **Atelier** (vue d’ensemble), **Machines**, **Alertes** et **Plus**, qui ouvre les autres écrans :
 
 | Écran | Contenu |
 | --- | --- |
@@ -19,7 +19,7 @@ Le menu latéral (barre du bas sur téléphone) donne accès à :
 | **Projets** | Kanban des projets créatifs, de l’idée au livrable |
 | **Production** | Planning des travaux à produire par machine |
 
-Le menu **Compte et paramètres** regroupe la langue (français ou anglais), le thème (sombre, clair ou système), la **Sécurité · 2FA**, la version installée et, pour l’administrateur, **Diagnostics**, **Journal d’audit**, **Notifications**, les comptes et l’**Assistant d’installation**. Les écrans se mettent à jour seuls : inutile de recharger la page.
+Le menu **Compte et paramètres** regroupe la langue (français ou anglais), le thème (sombre, clair ou système), la **Sécurité · 2FA**, la version installée et, pour l’administrateur, **Diagnostics**, **Journal d’audit**, **Notifications**, les comptes et l’**Assistant d’installation** (aussi listés dans **Plus** sur téléphone). Un autre rôle qui ouvre l’un de ces écrans par un lien voit le message « Écran réservé à l’administrateur ». Les écrans se mettent à jour seuls : inutile de recharger la page.
 
 FabCore s’installe comme une application sur téléphone ou ordinateur (PWA) : dans le navigateur, choisissez « Installer » ou, sur iPhone, **Partager → Sur l’écran d’accueil**.
 

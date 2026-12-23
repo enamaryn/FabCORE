@@ -31,7 +31,9 @@
     "projects": "Projets",
     "production": "Production",
     "setup": "Assistant d’installation",
-    "cameras": "Caméras"
+    "cameras": "Caméras",
+    "more": "Plus",
+    "workshop": "Atelier"
   },
   "languageName": {
     "fr": "Français",
@@ -56,5 +58,16 @@
     "copied": "Copié",
     "after": "L’interface ne lance pas la mise à jour elle-même : elle demande les droits d’administration du serveur.",
     "close": "Fermer"
+  },
+  "more": {
+    "title": "Plus",
+    "description": "Autres rubriques de l’atelier.",
+    "sections": "Autres rubriques",
+    "admin": "Administration"
+  },
+  "adminOnly": {
+    "title": "Écran réservé à l’administrateur",
+    "text": "Votre rôle ({role}) ne permet pas d’ouvrir cet écran. Demandez à un administrateur de l’atelier si vous en avez besoin.",
+    "back": "Revenir à la vue d’ensemble"
   }
 }

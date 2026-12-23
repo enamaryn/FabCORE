@@ -75,15 +75,37 @@ test('React navigation : un écran du menu Compte n’allume aucun lien latéral
   const { shellPage, parseRoute } = await server.ssrLoadModule('/src/route.ts');
   const props = { username: 'Atelier', role: 'admin', language: 'fr', theme: 'system', onLanguage() {}, onTheme() {}, onLogout() {} };
   for (const screen of ['security', 'diagnostics', 'audit', 'notifications', 'access', 'setup']) {
-    assert.equal(shellPage(parseRoute('#' + screen), 'admin'), screen);
-    const html = render(Shell, { ...props, page: shellPage(parseRoute('#' + screen), 'admin') });
+    assert.equal(shellPage(parseRoute('#' + screen)), screen);
+    const html = render(Shell, { ...props, page: shellPage(parseRoute('#' + screen)) });
     const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)].map(match => match[0]);
     assert.deepEqual(current.map(link => link.match(/href="([^"]+)"/)?.[1]), ['#' + screen], screen + ' : seul le lien du menu Compte est allumé');
   }
-  assert.equal(shellPage(parseRoute('#access-oidc'), 'admin'), 'access');
-  // Sans droit d'administration, la vue d'ensemble affichée à la place garde son lien allumé.
-  for (const role of ['operator', 'observer']) assert.equal(shellPage(parseRoute('#audit'), role), 'home');
-  assert.equal(shellPage(parseRoute('#security'), 'observer'), 'security');
-  assert.equal(shellPage(parseRoute('#machine/00000000-0000-4000-8000-000000000001/files'), 'observer'), 'machines');
-  assert.equal(shellPage(parseRoute('#history'), 'observer'), 'history');
+  assert.equal(shellPage(parseRoute('#access-oidc')), 'access');
+  // Sans droit d'administration : message « réservé à l'administrateur », aucun lien allumé (MVP-02.18).
+  for (const role of ['operator', 'observer']) {
+    const html = render(Shell, { ...props, role, page: shellPage(parseRoute('#audit')) });
+    assert.doesNotMatch(html, /aria-current="page"/, role + ' : aucun lien allumé');
+  }
+  assert.equal(shellPage(parseRoute('#security')), 'security');
+  assert.equal(shellPage(parseRoute('#machine/00000000-0000-4000-8000-000000000001/files')), 'machines');
+  assert.equal(shellPage(parseRoute('#history')), 'history');
+});
+test('React navigation mobile : Atelier, Machines, Alertes, Plus ; Plus allumé sur ses rubriques (MVP-02.1)', async () => {
+  const { shellPage, parseRoute } = await server.ssrLoadModule('/src/route.ts');
+  const { MorePage, AdminOnly } = await server.ssrLoadModule('/src/components/MorePage.tsx');
+  const props = { username: 'Atelier', role: 'operator', language: 'fr', theme: 'system', onLanguage() {}, onTheme() {}, onLogout() {} };
+  const bar = page => render(Shell, { ...props, page }).split('aria-label="Navigation mobile"')[1];
+  assert.deepEqual([...bar('home').matchAll(/href="(#[a-z]+)"/g)].map(match => match[1]), ['#home', '#machines', '#alerts', '#more']);
+  assert.match(bar('home'), /Atelier/);
+  for (const screen of ['more', 'cameras', 'library', 'projects', 'production', 'history']) {
+    assert.equal(shellPage(parseRoute('#' + screen)), screen);
+    assert.match(bar(screen), /<a href="#more" aria-current="page">/, screen + ' : Plus allumé');
+  }
+  assert.doesNotMatch(bar('security'), /aria-current/, 'écran du menu Compte : Plus éteint');
+  const operator = render(MorePage, { role: 'operator' });
+  for (const screen of ['cameras', 'library', 'projects', 'production', 'history']) assert.match(operator, new RegExp('href="#' + screen + '"'));
+  assert.doesNotMatch(operator, /#access|#audit|Administration/);
+  assert.match(render(MorePage, { role: 'admin' }), /href="#access"[\s\S]*href="#setup"/);
+  const denied = render(AdminOnly, { role: 'observer' });
+  assert.match(denied, /Écran réservé à l’administrateur/); assert.match(denied, /Observateur/); assert.match(denied, /href="#home"/);
 });
