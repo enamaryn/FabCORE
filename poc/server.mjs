@@ -407,6 +407,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return redirect('/app#oidc-failed', oidc.clearCookie);
   }
 
+  // MVP-14 : lecture qui précède une commande, un contrôle, le terminal ou un lancement. Rien n'est encore envoyé :
+  // une machine injoignable est donc « hors ligne » (refus 409), jamais une erreur interne 500.
+  const readBeforeCommand = (connector, machine) => connector.read(machine).catch(() => ({ status: 'offline' }));
+
   async function handleCamera(req, res) {
     // MVP-07.2 : `?r=…` force une nouvelle requête du navigateur à la reconnexion ; seul le chemin compte.
     const path = new URL(req.url, 'http://fabcore.invalid').pathname;
@@ -602,7 +606,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
         }
         return answer(res, 200, result);
       }
-      const current = await connector.read(machine);
+      const current = await readBeforeCommand(connector, machine);
       if (!before.includes(current.status) || (current.transitioning && action !== 'stop')) return error(res, 409, 'command-state');
       if (res.destroyed) return;
       if (!session(req)) return error(res, 401, 'sign-in');
@@ -659,7 +663,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     let attempted = false;
     try {
       const connector = await connectors.get(machine.kind ?? 'klipper');
-      const status = (await connector.read(machine)).status;
+      const status = (await readBeforeCommand(connector, machine)).status;
       if (req.method === 'POST' && !(machine.kind === 'longer-ray5' && ['reset','unlock','jog-cancel'].includes(data.action)) && !['ready', 'done', 'printing', 'paused'].includes(status)) return error(res, 409, 'command-state');
       const controls = await connector.control.read(machine);
       if (req.method === 'GET') return answer(res, 200, { ...controls, status });
@@ -703,7 +707,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     pendingCommands.add(machine.id);
     try {
       const connector = await connectors.get(machine.kind ?? 'klipper');
-      const { status } = await connector.read(machine);
+      const { status } = await readBeforeCommand(connector, machine);
       if (status === 'offline') return error(res, 409, 'terminal-offline');
       if ((status === 'printing' || status === 'paused') && !harmlessGcode(script) && data.confirm !== true) {
         return error(res, 409, 'terminal-confirm');
@@ -871,7 +875,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       pendingCommands.add(machine.id);
       try {
         const connector = await connectors.get(machine.kind ?? 'klipper');
-        if (!['ready', 'done'].includes((await connector.read(machine)).status)) return error(res, 409, 'command-state');
+        if (!['ready', 'done'].includes((await readBeforeCommand(connector, machine)).status)) return error(res, 409, 'command-state');
         if (res.destroyed) return;
         if (!session(req)) return error(res, 401, 'sign-in');
         try {

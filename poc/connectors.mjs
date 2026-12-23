@@ -34,12 +34,12 @@ const probeStatus = (read, allowed = [], keepIssue = false) => async (machine, {
   return { ok, issue: ok && !keepIssue ? null : result.issue };
 };
 // Caméra déclarée par la machine (Moonraker, OctoPrint) : aucune caméra configurée → 'no-stream' ; flux non MJPEG → 'invalid-stream'.
-async function declaredCamera(found, output, signal, onFrame) {
+async function declaredCamera(found, output, signal, onFrame, openCamera) {
   let url;
   try { url = await found; } catch { return 'no-stream'; }
   if (!url || signal.aborted) return url ? undefined : 'no-stream';
   const { streamCamera } = await import('./camera.mjs');
-  if (!(await streamCamera(url, output, signal, undefined, onFrame))) return 'invalid-stream';
+  if (!(await streamCamera(url, output, signal, openCamera, onFrame))) return 'invalid-stream';
 }
 async function elegooCamera(machine, output, signal, onFrame, openCamera, identify) {
   const { cameraURL, streamCamera } = await import('./camera.mjs');
@@ -52,14 +52,14 @@ async function elegooCamera(machine, output, signal, onFrame, openCamera, identi
 }
 
 function moonrakerProfile(manufacturer, model) {
-  return httpConnector(model, 7125, false, async ({ fetchFiles }) => {
+  return httpConnector(model, 7125, false, async ({ fetchFiles, openCamera }) => {
     const mod = await import('./moonraker.mjs');
     const read = (machine, options) => mod.readMoonraker(machine, fetchFiles, options?.signal);
     return {
       read, probe: probeStatus(read, ['print']),
       command: (machine, action) => mod.commandMoonraker(machine, action, fetchFiles),
       files: mod.createMoonrakerFiles(fetchFiles),
-      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame)
+      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame, openCamera)
     };
   }, {
     profile: { manufacturer, protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'manual', fileStart: true,
@@ -88,12 +88,12 @@ const definitions = {
       maturity: 'partial', validatedFirmware: [], limitations: ['Démarrage des fichiers uniquement sur la Ray5.'] },
     live: true, verify: true, temperatures: false, controls: true, commands: true, commandActions: ['pause','resume','stop'], files: true, terminal: true, fileFamily: 'laser', storages: ['sd'], unreadStorages: ['internal']
   }),
-  klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles }) => {
+  klipper: httpConnector('Klipper · Moonraker', 7125, false, async ({ readPrinter, sendCommand, sendGcode, fetchFiles, openCamera }) => {
     const mod = await import('./moonraker.mjs');
     const read = readPrinter ?? ((machine, options) => mod.readMoonraker(machine, undefined, options?.signal));
     return { read, probe: probeStatus(read, ['print']), command: sendCommand ?? mod.commandMoonraker, emergencyStop: machine => mod.emergencyStopMoonraker(machine, fetchFiles),
       files: mod.createMoonrakerFiles(fetchFiles), gcode: sendGcode ?? mod.sendMoonrakerGcode,
-      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame) };
+      camera: (machine, output, signal, frame) => declaredCamera(mod.moonrakerWebcam(machine, fetchFiles), output, signal, frame, openCamera) };
   }, {
     profile: { manufacturer: 'Klipper', protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'lan', fileStart: true,
       maturity: 'partial', validatedFirmware: [], limitations: ['Caméra MJPEG configurée sur la machine.'] },

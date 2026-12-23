@@ -372,3 +372,20 @@ test('Creality · serveur HTTP et WebSocket local, ajout, rôles, pause, reprise
   assert.deepEqual(await command('stop', true), [200, { status: 'ready' }]);
   assert.deepEqual(sent, [{ pause: 1 }, { pause: 0 }, { stop: 1 }].map(params => ({ method: 'set', params })));
 });
+
+test('machine injoignable : pause, arrêt, contrôle et terminal refusés en 409, rien n’est envoyé (MVP-14)', async ctx => {
+  const sent = [];
+  const { admin, send } = await start(ctx, {
+    readPrinter: async () => { throw new TypeError('fetch failed'); },
+    sendCommand: async (_machine, action) => { sent.push(action); return true; },
+    sendGcode: async (_machine, script) => { sent.push(script); return { outcome: 'executed' }; },
+    fetchFiles: async url => { sent.push(new URL(url).pathname); return Response.json({ result: 'ok' }); },
+  });
+  const [, { id }] = await send('/api/machines', { cookie: admin, body: klipper(7125) });
+  const path = '/api/machines/' + id;
+  assert.deepEqual(await send(path + '/command', { body: { action: 'pause' }, cookie: admin }), [409, { error: 'command-state' }]);
+  assert.deepEqual(await send(path + '/controls', { body: { action: 'light', id: 'main', value: true }, cookie: admin }), [409, { error: 'command-state' }]);
+  assert.deepEqual(await send(path + '/gcode', { body: { command: 'M105' }, cookie: admin }), [409, { error: 'terminal-offline' }]);
+  assert.deepEqual(await send(path + '/command', { body: { action: 'stop', confirm: true }, cookie: admin }), [409, { error: 'command-state' }]);
+  assert.deepEqual(sent, [], 'aucune écriture vers la machine');
+});

@@ -17,7 +17,7 @@ const freePort = () => new Promise((resolve, reject) => {
 /** Moonraker simulé : liste, envoi, lecture et lancement d'un fichier. Chaque lancement est consigné. */
 export function createKlipper() {
   const files = new Map([['support.gcode', 'G28\nG1 X10 Y10 Z0.2 E1\n']]);
-  const machine = { status: 'ready', file: '', progress: 0, starts: [], uploads: [] };
+  const machine = { status: 'ready', file: '', progress: 0, starts: [], uploads: [], commands: [], offline: new Set(), issue: null, webcams: [] };
   const json = value => Response.json(value);
   async function fetchFiles(url, options = {}) {
     const { pathname, searchParams } = new URL(url);
@@ -40,33 +40,55 @@ export function createKlipper() {
       Object.assign(machine, { status: 'printing', file: searchParams.get('filename'), progress: 0.1 });
       return json({ result: 'ok' });
     }
-    if (pathname === '/server/webcams/list') return json({ result: { webcams: [] } });
+    if (pathname === '/server/webcams/list') return json({ result: { webcams: machine.webcams } });
     return json({ result: 'ok' });
   }
-  const readPrinter = async () => ({ status: machine.status, nozzle: machine.status === 'printing' ? 210 : 24, bed: machine.status === 'printing' ? 60 : 23,
-    progress: machine.progress, file: machine.file, issue: null });
-  return { machine, files, fetchFiles, readPrinter };
+  // `offline` : adresses injoignables (câble débranché) ; `issue` : erreur signalée par la machine.
+  const readPrinter = async target => {
+    if (machine.offline.has(new URL(target.origin).host)) throw new TypeError('fetch failed');
+    return { status: machine.issue ? 'error' : machine.status, nozzle: machine.status === 'printing' ? 210 : 24, bed: machine.status === 'printing' ? 60 : 23,
+      progress: machine.progress, file: machine.file, issue: machine.issue };
+  };
+  // Commandes (pause, reprise, arrêt) : chaque tentative est consignée, une machine injoignable ne répond pas.
+  const sendCommand = async (target, action) => {
+    const host = new URL(target.origin).host;
+    machine.commands.push({ host, action });
+    if (machine.offline.has(host)) throw new TypeError('fetch failed');
+    return true;
+  };
+  return { machine, files, fetchFiles, readPrinter, sendCommand };
 }
 
-/** Démarre FabCore et Chromium. `close()` arrête tout et efface le dossier de données temporaire. */
-export async function startBench() {
+/**
+ * Démarre FabCore et Chromium. `close()` arrête tout et efface le dossier de données temporaire.
+ * `options` (MVP-14) complète `createFabCore` (découverte, caméra, notifications, slicer) ; `restart()` arrête
+ * le serveur puis le relance sur le même dossier et le même port, comme un redémarrage du service.
+ */
+export async function startBench(options = {}) {
   await ensureWebBuild();
   const directory = await mkdtemp(join(tmpdir(), 'fabcore-e2e-'));
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   const klipper = createKlipper();
-  const { server, token } = createFabCore({ directory, origin, activationToken: 'e2e-activation-token', logLevel: 'error',
-    readPrinter: klipper.readPrinter, fetchFiles: klipper.fetchFiles, versionFetch: async () => { throw new Error('hors ligne'); },
-    scan: async () => [], openCamera: async () => { throw new Error('aucune caméra'); } });
-  await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+  const start = () => createFabCore({ directory, origin, activationToken: 'e2e-activation-token', logLevel: 'error',
+    readPrinter: klipper.readPrinter, fetchFiles: klipper.fetchFiles, sendCommand: klipper.sendCommand, versionFetch: async () => { throw new Error('hors ligne'); },
+    scan: async () => [], openCamera: async () => { throw new Error('aucune caméra'); }, ...options });
+  const listen = async () => {
+    const started = start();
+    await new Promise(resolve => started.server.listen(port, '127.0.0.1', resolve));
+    return started;
+  };
+  const stop = async server => { server.closeAllConnections?.(); await new Promise(resolve => server.close(resolve)); };
+  let { server, token } = await listen();
   // Navigateur fourni par l'environnement (FABCORE_E2E_CHROMIUM) ou installé par `npx playwright-core install chromium`.
   const browser = await chromium.launch(process.env.FABCORE_E2E_CHROMIUM ? { executablePath: process.env.FABCORE_E2E_CHROMIUM } : {});
   return {
-    origin, token, klipper, browser,
+    origin, token, klipper, browser, directory,
+    stop: () => stop(server),
+    async restart() { await stop(server); ({ server } = await listen()); },
     async close() {
       await browser.close();
-      server.closeAllConnections?.();
-      await new Promise(resolve => server.close(resolve));
+      await stop(server);
       await rm(directory, { recursive: true, force: true });
     },
   };
