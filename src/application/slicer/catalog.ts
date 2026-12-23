@@ -15,7 +15,9 @@ export interface SlicerPrinter {
 }
 export interface SlicerProcess { name: string; layerHeight: number | null }
 export interface SlicerFilament { name: string; type: string; vendor: string; generic: boolean }
-export interface PrinterOptions { printer: SlicerPrinter; processes: SlicerProcess[]; filaments: SlicerFilament[] }
+/** Zone imprimable (profil `printable_area`, rectangle englobant) et hauteur, en mm ; `null` si le profil ne la donne pas. */
+export interface SlicerBed { minX: number; minY: number; maxX: number; maxY: number; height: number }
+export interface PrinterOptions { printer: SlicerPrinter; processes: SlicerProcess[]; filaments: SlicerFilament[]; bed: SlicerBed | null }
 
 type Preset = Record<string, unknown> & { name?: string; inherits?: string; instantiation?: string; compatible_printers?: unknown };
 type Kind = 'machine' | 'process' | 'filament';
@@ -121,6 +123,15 @@ export function createSlicerCatalog(directory: string) {
     return printers;
   }
 
+  function bedOf(printer: SlicerPrinter): SlicerBed | null {
+    const area = inherited(printer.vendor, 'machine', printer.name, 'printable_area');
+    const points = (Array.isArray(area) ? area : []).map(point => /^\s*(-?[\d.]+)\s*x\s*(-?[\d.]+)\s*$/.exec(String(point))).filter(match => match).map(match => [Number(match![1]), Number(match![2])] as const);
+    const height = Number(text(inherited(printer.vendor, 'machine', printer.name, 'printable_height')));
+    if (points.length < 3 || points.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y)) || !(height > 0)) return null;
+    const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+    return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys), height };
+  }
+
   return {
     /** Le dossier contient au moins un profil machine sélectionnable. */
     available: () => listPrinters().length > 0,
@@ -145,7 +156,7 @@ export function createSlicerCatalog(directory: string) {
       }
       processes.sort((a, b) => (a.layerHeight ?? 0) - (b.layerHeight ?? 0) || a.name.localeCompare(b.name));
       filaments.sort((a, b) => Number(a.generic) - Number(b.generic) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
-      return { printer, processes, filaments };
+      return { printer, processes, filaments, bed: bedOf(printer) };
     },
     /** Fichier JSON d'un profil sélectionnable, relatif au dossier des profils, pour la ligne de commande. */
     file(vendor: string, kind: Kind, name: string): string | null {

@@ -77,7 +77,7 @@ export function LibraryPage({ api, machines, role, username }: Props) {
           </li>;
         })}</ul> : <p>{t('empty')}</p>}
     </section>
-    {slicing && slicer.data && <SliceDialog api={api} file={slicing.file} status={slicer.data} username={username} admin={role === 'admin'} close={() => setSlicing(null)}
+    {slicing && slicer.data && <SliceDialog api={api} file={slicing.file} models={(library.data?.files ?? []).filter(entry => entry.model?.sliceable)} status={slicer.data} username={username} admin={role === 'admin'} close={() => setSlicing(null)}
       changed={() => { void refresh(); void sliceJob.refetch(); }} />}
     {sending && <SendDialog origin={<>{t('title')} · <strong>{sending.name}</strong></>} initialName={sending.name} candidates={libraryCandidates(sending, machines)} machines={machines} role={role} api={api}
       usable={machine => canReceive(machine, role)} nameValid={(name, machine) => sendName(sending, name, machine)} stillValid={() => !!library.data?.files.some(entry => entry.id === sending.id)}

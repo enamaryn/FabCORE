@@ -174,7 +174,7 @@ test('slicer : travail de tranchage en arrière-plan, rangé dans la bibliothèq
     leftovers: () => [],
   } as unknown as SlicerRunner;
   const finished: string[] = [];
-  const jobs = createSliceJobs({ runner, catalog, profiles: join(root, 'profiles'), library, finished: job => finished.push(job.state) });
+  const jobs = createSliceJobs({ runner, catalog, profiles: join(root, 'profiles'), library, directory: join(root, 'slicer'), finished: job => finished.push(job.state) });
   const settings = { printer: 'Acme One 0.4 nozzle', process: '0.20mm Standard @Acme', filament: 'Acme PLA', infill: 20, walls: 3, infillPattern: 'gyroid' };
 
   assert.throws(() => jobs.start(gcode.id, settings, 'atelier'), { message: 'model-not-sliceable' });

@@ -96,7 +96,16 @@ If local slicing is installed on the server, a 3D model in the library offers **
 
 **Slice** runs OrcaSlicer in the background: you can close the window, slicing continues and the library shows that it is running. Only one slicing job runs at a time for the whole workshop; the person who started it or an administrator can cancel it. When it finishes, the output file is saved to the library with the source model, the printer, the material and OrcaSlicer’s estimates (print time, material, layers). Bambu Lab printers get a `.gcode.3mf`, others a G-code file, which **View** lets you check.
 
-Slicing never sends or starts anything. Then use **Send to a machine**, and start the job from the machine. For now, the part is placed and centred automatically on the bed, without reorienting it; placing it with the mouse on a 3D view will come in a later version.
+Slicing never sends or starts anything. Then use **Send to a machine**, and start the job from the machine. By default, the part is centred automatically on the bed, without reorienting it.
+
+To place it yourself, choose **By hand, on the 3D bed view**:
+
+- drag a part to move it; dragging elsewhere turns the view, and the wheel or a pinch zooms;
+- **Turn 15°** and **Tip over 90°** change the orientation; **Lay on a face**, then a click on a face, lays the part on that face;
+- the X, Y and Scale fields offer the same settings from the keyboard;
+- **Add a copy** and **Add another model** fill the bed, up to 50 parts.
+
+A part that goes beyond the bed turns red and blocks slicing. OrcaSlicer keeps this placement exactly. It does not reorient anything: turn supports on if a part rests on a small surface.
 
 ## History
 

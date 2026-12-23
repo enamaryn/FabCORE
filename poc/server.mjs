@@ -1288,7 +1288,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Travaux de tranchage (MVP-13b.4) : processus isolé, un seul à la fois, dossier `slicer/` des données.
   const slicerJobs = slicer && directory ? createSliceJobs({
     runner: (slicer.runner ?? createSlicerRunner)({ command: slicer.command, directory: join(directory, 'slicer'), memoryLimitMb: slicer.memoryLimitMb, timeoutMs: slicer.timeoutMs }),
-    catalog: slicerCatalog, profiles: slicer.profiles, library,
+    catalog: slicerCatalog, profiles: slicer.profiles, library, directory: join(directory, 'slicer'),
     finished: job => diagnostics.record('files', job.state === 'done' ? 'slice-done' : job.state === 'cancelled' ? 'slice-cancelled' : 'slice-failed'),
   }) : null;
   const slicerService = {
@@ -1303,8 +1303,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     start(viewer, body) {
       if (!libraryWriter(viewer)) throw new HttpError(403, 'forbidden');
       if (!slicerInstalled() || !slicerJobs) throw new HttpError(503, 'slicer-unavailable');
-      const { file, ...settings } = body;
-      const job = slicerJobs.start(file, settings, viewer.username);
+      const { file, placement, ...settings } = body;
+      const job = slicerJobs.start(file, settings, viewer.username, placement);
       diagnostics.record('files', 'slice-started');
       return job;
     },

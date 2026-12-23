@@ -1,17 +1,23 @@
 // Préparer un modèle de la bibliothèque pour une machine (MVP-13b.4) : imprimante et buse, réglage d'impression,
-// matière, supports et résistance, puis tranchage local. Le fichier produit est rangé dans la bibliothèque ; l'envoi
+// matière, supports et résistance, placement facultatif sur la vue 3D du plateau (MVP-13b.7), puis tranchage local. Le fichier produit est rangé dans la bibliothèque ; l'envoi
 // vers une machine et le lancement restent des étapes séparées et confirmées.
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ApiError, type createApi, type LibraryFile, type SliceJob, type SliceSettings, type SlicerStatus, type SupportMode } from '../../api.ts';
+import { ApiError, type createApi, type LibraryFile, type PlacedPiece, type SliceJob, type SliceSettings, type SlicerStatus, type SupportMode } from '../../api.ts';
 import { estimatedDuration, infillPatterns, initialSettings, lastPrinter, optionalInteger, printerGroups, remember, supportModes } from '../../slicer.ts';
+import { newPiece } from '../../placement.ts';
 import './transfers.css';
+
+// three.js n'est chargé qu'à l'ouverture du placement à la main.
+const PlacementEditor = lazy(() => import('./PlacementEditor.tsx'));
 
 type Props = {
   api: ReturnType<typeof createApi>;
   /** Modèle à trancher ; `null` pour suivre le travail déjà en cours. */
   file: LibraryFile | null;
+  /** Modèles tranchables de la bibliothèque, pour ajouter d'autres pièces au plateau. */
+  models: LibraryFile[];
   status: SlicerStatus;
   username: string;
   admin: boolean;
@@ -22,7 +28,7 @@ type Props = {
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 const codeOf = (error: unknown) => error instanceof ApiError ? error.code : 'unknown';
 
-export function SliceDialog({ api, file, status, username, admin, close, changed }: Props) {
+export function SliceDialog({ api, file, models, status, username, admin, close, changed }: Props) {
   const { t, i18n } = useTranslation('library');
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const dialog = useRef<HTMLDialogElement>(null), title = useId();
@@ -30,6 +36,9 @@ export function SliceDialog({ api, file, status, username, admin, close, changed
   const [settings, setSettings] = useState<SliceSettings | null>(null);
   const [numbers, setNumbers] = useState({ infill: '', walls: '', topLayers: '', bottomLayers: '' });
   const [jobId, setJobId] = useState<string | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  // Placement : automatique (pièce centrée) ou à la main sur la vue 3D ; les pièces restent si l'imprimante change.
+  const [manual, setManual] = useState(false), [pieces, setPieces] = useState<PlacedPiece[]>([]), [placeOk, setPlaceOk] = useState(false);
+  const placeReady = useCallback((ok: boolean) => setPlaceOk(ok), []);
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
 
   const options = useQuery({ queryKey: ['slicer-options', printer], enabled: !!printer, staleTime: 60_000, queryFn: ({ signal }) => api.slicerOptions(printer, signal) });
@@ -51,7 +60,9 @@ export function SliceDialog({ api, file, status, username, admin, close, changed
 
   const bounds = { infill: [0, 100], walls: [1, 20], topLayers: [0, 50], bottomLayers: [0, 50] } as const;
   const parsed = Object.fromEntries(Object.entries(numbers).map(([key, text]) => [key, optionalInteger(text, bounds[key as keyof typeof bounds][0], bounds[key as keyof typeof bounds][1])])) as Record<keyof typeof bounds, number | undefined | null>;
-  const valid = !!settings?.process && !!settings.filament && Object.values(parsed).every(value => value !== null);
+  const bed = options.data?.bed ?? null;
+  const placing = manual && !!bed && file !== null;
+  const valid = !!settings?.process && !!settings.filament && Object.values(parsed).every(value => value !== null) && (!placing || (placeOk && pieces.length > 0));
   async function start() {
     if (!file || !settings || !valid || busy) return;
     const chosen: SliceSettings = { printer: settings.printer, process: settings.process, filament: settings.filament };
@@ -60,7 +71,7 @@ export function SliceDialog({ api, file, status, username, admin, close, changed
     if (settings.infillPattern) chosen.infillPattern = settings.infillPattern;
     setBusy(true); setError('');
     try {
-      const started = await api.slicerStart(file.id, chosen);
+      const started = await api.slicerStart(file.id, chosen, placing ? pieces : undefined);
       remember(storage(), chosen);
       setJobId(started.id);
       await job.refetch();
@@ -111,7 +122,14 @@ export function SliceDialog({ api, file, status, username, admin, close, changed
               </select></label>
             </div>
           </fieldset>
-          <p className="notice">{t('slice.placement')}</p>
+          <fieldset className="stack"><legend>{t('slice.place.mode')}</legend>
+            <label className="row"><input type="radio" name="placement" checked={!placing} onChange={() => setManual(false)} />{t('slice.place.auto')}</label>
+            <label className="row"><input type="radio" name="placement" checked={placing} disabled={!bed} onChange={() => { setManual(true); if (file && bed && pieces.length === 0) setPieces([newPiece(file.id, bed)]); }} />{t('slice.place.manual')}</label>
+            {!bed && <small>{t('slice.place.noBed')}</small>}
+          </fieldset>
+          {placing && bed && <Suspense fallback={<p role="status">{t('loading')}</p>}>
+            <PlacementEditor bed={bed} models={models.some(entry => entry.id === file.id) ? models : [file, ...models]} pieces={pieces} change={setPieces} ready={placeReady} />
+          </Suspense>}
         </>}
       </>}
       {current && <div className="stack" aria-live="polite">

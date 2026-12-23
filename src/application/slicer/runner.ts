@@ -24,12 +24,17 @@ export interface SliceJob {
   settings: string[];
   /** Exporter un projet `.gcode.3mf` (machines Bambu Lab) en plus du G-code. */
   project?: boolean;
+  /** Disposition automatique sur le plateau (défaut) ; `false` garde les positions du 3MF de placement (MVP-13b.7). */
+  arrange?: boolean;
 }
 
 /** Codes de retour documentés d'OrcaSlicer 2.5 (`result.json`) traduits en codes FabCore stables. */
 const orcaErrors = new Map<number, string>([
   [-5, 'slicer-profile'], [-16, 'slicer-profile'], [-17, 'slicer-profile'], [-18, 'slicer-profile'],
   [-6, 'model-unreadable'], [-19, 'slicer-scripts'], [-50, 'slicer-outside-bed'], [-51, 'slicer-outside-bed'],
+  [-52, 'slicer-outside-bed'], [-102, 'slicer-outside-bed'], [-14, 'slicer-memory'],
+  // Échec du tranchage lui-même : le plus souvent une pièce qui ne touche pas le plateau (« première couche vide »).
+  [-100, 'slicer-unprintable'],
 ]);
 
 export function createSlicerRunner({ command, directory, memoryLimitMb = 1024, timeoutMs = 600_000, graceMs = 2_000, pollMs = 500, spawn = nodeSpawn }: {
@@ -74,7 +79,7 @@ export function createSlicerRunner({ command, directory, memoryLimitMb = 1024, t
       // OrcaSlicer reconnaît le format à l'extension : lien vers le fichier de la bibliothèque, jamais de copie modifiable.
       const input = join(work, 'model.' + job.format);
       symlinkSync(resolve(job.model), input);
-      const args = ['--datadir', data!, ...job.settings, '--slice', '0', '--arrange', '1', '--orient', '0', '--export-statistics',
+      const args = ['--datadir', data!, ...job.settings, '--slice', '0', '--arrange', job.arrange === false ? '0' : '1', '--orient', '0', '--export-statistics',
         '--outputdir', out!, ...(job.project ? ['--export-3mf', 'plate.gcode.3mf'] : []), input];
       const started = Date.now();
       let reason: string | null = null;
