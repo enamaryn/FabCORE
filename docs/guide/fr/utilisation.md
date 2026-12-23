@@ -96,7 +96,16 @@ Si le tranchage local est installé sur le serveur, un modèle 3D de la biblioth
 
 **Trancher** lance OrcaSlicer en arrière-plan : vous pouvez fermer la fenêtre, le tranchage continue et la bibliothèque indique qu’il est en cours. Un seul tranchage tourne à la fois pour tout l’atelier ; son auteur ou un administrateur peut l’annuler. À la fin, le fichier produit est rangé dans la bibliothèque avec le modèle d’origine, l’imprimante, la matière et les estimations d’OrcaSlicer (durée d’impression, matière, couches). Les imprimantes Bambu Lab reçoivent un `.gcode.3mf`, les autres un G-code, que **Visualiser** permet de vérifier.
 
-Trancher n’envoie et ne lance rien. Utilisez ensuite **Envoyer vers une machine**, puis lancez la fabrication depuis la machine. Pour l’instant, la pièce est placée et centrée automatiquement sur le plateau, sans réorientation ; le placement à la souris sur une vue 3D arrivera dans une prochaine version.
+Trancher n’envoie et ne lance rien. Utilisez ensuite **Envoyer vers une machine**, puis lancez la fabrication depuis la machine. Par défaut, la pièce est centrée automatiquement sur le plateau, sans réorientation.
+
+Pour la placer vous-même, choisissez **À la main, sur la vue 3D du plateau** :
+
+- glissez une pièce pour la déplacer ; un autre glissement fait tourner la vue, la molette ou le pincement zoome ;
+- **Tourner de 15°** et **Basculer de 90°** changent l’orientation ; **Poser sur une face**, puis un clic sur une face, couche la pièce sur cette face ;
+- les champs X, Y et Échelle font les mêmes réglages au clavier ;
+- **Ajouter une copie** et **Ajouter un autre modèle** remplissent le plateau, jusqu’à 50 pièces.
+
+Une pièce qui dépasse du plateau s’affiche en rouge et bloque le tranchage. OrcaSlicer garde exactement ce placement. Il ne réoriente rien : activez les supports si une pièce repose sur une petite surface.
 
 ## Historique
 

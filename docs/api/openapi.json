@@ -5582,6 +5582,10 @@
                               "infillPattern": {
                                 "type": "string"
                               },
+                              "pieces": {
+                                "type": "number",
+                                "description": "Pièces placées à la main sur le plateau."
+                              },
                               "seconds": {
                                 "anyOf": [
                                   {
@@ -5857,6 +5861,10 @@
                         },
                         "infillPattern": {
                           "type": "string"
+                        },
+                        "pieces": {
+                          "type": "number",
+                          "description": "Pièces placées à la main sur le plateau."
                         },
                         "seconds": {
                           "anyOf": [
@@ -6273,6 +6281,10 @@
                               },
                               "infillPattern": {
                                 "type": "string"
+                              },
+                              "pieces": {
+                                "type": "number",
+                                "description": "Pièces placées à la main sur le plateau."
                               },
                               "seconds": {
                                 "anyOf": [
@@ -6706,7 +6718,8 @@
                   "required": [
                     "printer",
                     "processes",
-                    "filaments"
+                    "filaments",
+                    "bed"
                   ],
                   "properties": {
                     "printer": {
@@ -6787,6 +6800,42 @@
                         },
                         "additionalProperties": false
                       }
+                    },
+                    "bed": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "minX",
+                            "minY",
+                            "maxX",
+                            "maxY",
+                            "height"
+                          ],
+                          "properties": {
+                            "minX": {
+                              "type": "number"
+                            },
+                            "minY": {
+                              "type": "number"
+                            },
+                            "maxX": {
+                              "type": "number"
+                            },
+                            "maxY": {
+                              "type": "number"
+                            },
+                            "height": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Zone imprimable du profil (mm)."
                     }
                   },
                   "additionalProperties": false,
@@ -7075,6 +7124,56 @@
                               },
                               "additionalProperties": false
                             },
+                            "placement": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "file",
+                                  "x",
+                                  "y",
+                                  "rotation",
+                                  "scale"
+                                ],
+                                "properties": {
+                                  "file": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$",
+                                    "description": "Modèle de la bibliothèque (STL ou 3MF tranchable)."
+                                  },
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -5000,
+                                    "maximum": 5000,
+                                    "description": "Centre de l’empreinte au sol, en mm (repère du plateau)."
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": -5000,
+                                    "maximum": 5000
+                                  },
+                                  "rotation": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 9,
+                                    "maxItems": 9,
+                                    "description": "Rotation 3 × 3 orthonormée directe (vecteurs ligne, convention 3MF)."
+                                  },
+                                  "scale": {
+                                    "type": "number",
+                                    "minimum": 0.01,
+                                    "maximum": 100,
+                                    "description": "Échelle uniforme."
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 50,
+                              "description": "Pièces placées à la main (MVP-13b.7) ; absent : disposition automatique."
+                            },
                             "startedBy": {
                               "type": "string"
                             },
@@ -7353,6 +7452,56 @@
                         ]
                       }
                     ]
+                  },
+                  "placement": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "file",
+                        "x",
+                        "y",
+                        "rotation",
+                        "scale"
+                      ],
+                      "properties": {
+                        "file": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9-]{36}$",
+                          "description": "Modèle de la bibliothèque (STL ou 3MF tranchable)."
+                        },
+                        "x": {
+                          "type": "number",
+                          "minimum": -5000,
+                          "maximum": 5000,
+                          "description": "Centre de l’empreinte au sol, en mm (repère du plateau)."
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": -5000,
+                          "maximum": 5000
+                        },
+                        "rotation": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 9,
+                          "maxItems": 9,
+                          "description": "Rotation 3 × 3 orthonormée directe (vecteurs ligne, convention 3MF)."
+                        },
+                        "scale": {
+                          "type": "number",
+                          "minimum": 0.01,
+                          "maximum": 100,
+                          "description": "Échelle uniforme."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "description": "Pièces placées à la main (MVP-13b.7) ; absent : disposition automatique."
                   }
                 },
                 "additionalProperties": false
@@ -7572,6 +7721,56 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "placement": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "file",
+                          "x",
+                          "y",
+                          "rotation",
+                          "scale"
+                        ],
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9-]{36}$",
+                            "description": "Modèle de la bibliothèque (STL ou 3MF tranchable)."
+                          },
+                          "x": {
+                            "type": "number",
+                            "minimum": -5000,
+                            "maximum": 5000,
+                            "description": "Centre de l’empreinte au sol, en mm (repère du plateau)."
+                          },
+                          "y": {
+                            "type": "number",
+                            "minimum": -5000,
+                            "maximum": 5000
+                          },
+                          "rotation": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 9,
+                            "maxItems": 9,
+                            "description": "Rotation 3 × 3 orthonormée directe (vecteurs ligne, convention 3MF)."
+                          },
+                          "scale": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 100,
+                            "description": "Échelle uniforme."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "description": "Pièces placées à la main (MVP-13b.7) ; absent : disposition automatique."
                     },
                     "startedBy": {
                       "type": "string"
@@ -7969,6 +8168,56 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "placement": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "file",
+                          "x",
+                          "y",
+                          "rotation",
+                          "scale"
+                        ],
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9-]{36}$",
+                            "description": "Modèle de la bibliothèque (STL ou 3MF tranchable)."
+                          },
+                          "x": {
+                            "type": "number",
+                            "minimum": -5000,
+                            "maximum": 5000,
+                            "description": "Centre de l’empreinte au sol, en mm (repère du plateau)."
+                          },
+                          "y": {
+                            "type": "number",
+                            "minimum": -5000,
+                            "maximum": 5000
+                          },
+                          "rotation": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 9,
+                            "maxItems": 9,
+                            "description": "Rotation 3 × 3 orthonormée directe (vecteurs ligne, convention 3MF)."
+                          },
+                          "scale": {
+                            "type": "number",
+                            "minimum": 0.01,
+                            "maximum": 100,
+                            "description": "Échelle uniforme."
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "description": "Pièces placées à la main (MVP-13b.7) ; absent : disposition automatique."
                     },
                     "startedBy": {
                       "type": "string"

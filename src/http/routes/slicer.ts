@@ -20,6 +20,7 @@ export const SlicerOptions = Type.Object({
   printer: Printer,
   processes: Type.Array(Type.Object({ name: Type.String(), layerHeight: Type.Union([Type.Number(), Type.Null()]) }, { additionalProperties: false })),
   filaments: Type.Array(Type.Object({ name: Type.String(), type: Type.String(), vendor: Type.String(), generic: Type.Boolean() }, { additionalProperties: false })),
+  bed: Type.Union([Type.Object({ minX: Type.Number(), minY: Type.Number(), maxX: Type.Number(), maxY: Type.Number(), height: Type.Number() }, { additionalProperties: false }), Type.Null()], { description: 'Zone imprimable du profil (mm).' }),
 }, { additionalProperties: false, description: 'Réglages d’impression et matières compatibles avec une imprimante.' });
 const Supports = Type.Union([Type.Literal('profile'), Type.Literal('off'), Type.Literal('normal'), Type.Literal('tree')]);
 const Settings = {
@@ -33,13 +34,22 @@ const Settings = {
   bottomLayers: Type.Optional(Type.Integer({ minimum: 0, maximum: 50, description: 'Couches pleines du dessous.' })),
   infillPattern: Type.Optional(Type.Union(infillPatterns.map(pattern => Type.Literal(pattern)))),
 };
-const Start = Type.Object({ file: Type.String({ pattern: '^[a-f0-9-]{36}$', description: 'Modèle source de la bibliothèque.' }), ...Settings }, { additionalProperties: false });
+const Piece = Type.Object({
+  file: Type.String({ pattern: '^[a-f0-9-]{36}$', description: 'Modèle de la bibliothèque (STL ou 3MF tranchable).' }),
+  x: Type.Number({ minimum: -5000, maximum: 5000, description: 'Centre de l’empreinte au sol, en mm (repère du plateau).' }),
+  y: Type.Number({ minimum: -5000, maximum: 5000 }),
+  rotation: Type.Array(Type.Number(), { minItems: 9, maxItems: 9, description: 'Rotation 3 × 3 orthonormée directe (vecteurs ligne, convention 3MF).' }),
+  scale: Type.Number({ minimum: 0.01, maximum: 100, description: 'Échelle uniforme.' }),
+}, { additionalProperties: false });
+const Placement = Type.Array(Piece, { minItems: 1, maxItems: 50, description: 'Pièces placées à la main (MVP-13b.7) ; absent : disposition automatique.' });
+const Start = Type.Object({ file: Type.String({ pattern: '^[a-f0-9-]{36}$', description: 'Modèle source de la bibliothèque.' }), ...Settings, placement: Type.Optional(Placement) }, { additionalProperties: false });
 const Statistic = Type.Union([Type.Number(), Type.Null()]);
 export const SliceJob = Type.Object({
   id: Type.String(),
   state: Type.Union([Type.Literal('running'), Type.Literal('done'), Type.Literal('failed'), Type.Literal('cancelled')]),
   source: Type.Object({ id: Type.String(), name: Type.String() }, { additionalProperties: false }),
   settings: Type.Object(Settings, { additionalProperties: false }),
+  placement: Type.Optional(Placement),
   startedBy: Type.String(),
   startedAt: Type.String(),
   finishedAt: Type.Union([Type.String(), Type.Null()]),

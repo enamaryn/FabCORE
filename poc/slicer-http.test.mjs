@@ -8,12 +8,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createFabCore } from './server.mjs';
 import { ServiceError } from '../src/application/errors.ts';
+import { readMesh } from '../src/application/slicer/placement-file.ts';
+import { existsSync } from 'node:fs';
 
 async function profiles(root) {
   const write = async (path, value) => { await mkdir(dirname(join(root, path)), { recursive: true }); await writeFile(join(root, path), JSON.stringify(value)); };
   await write('Acme.json', { name: 'Acme', machine_list: [{ name: 'Acme One 0.4 nozzle', sub_path: 'machine/one.json' }],
     process_list: [{ name: '0.20mm Standard @Acme', sub_path: 'process/std.json' }], filament_list: [{ name: 'Acme PLA', sub_path: 'filament/pla.json' }] });
-  await write('Acme/machine/one.json', { type: 'machine', name: 'Acme One 0.4 nozzle', instantiation: 'true', printer_model: 'Acme One', printer_variant: '0.4' });
+  await write('Acme/machine/one.json', { type: 'machine', name: 'Acme One 0.4 nozzle', instantiation: 'true', printer_model: 'Acme One', printer_variant: '0.4', printable_area: ['0x0', '220x0', '220x220', '0x220'], printable_height: '250' });
   await write('Acme/process/std.json', { type: 'process', name: '0.20mm Standard @Acme', instantiation: 'true', layer_height: '0.2', compatible_printers: ['Acme One 0.4 nozzle'] });
   await write('Acme/filament/pla.json', { type: 'filament', name: 'Acme PLA', instantiation: 'true', filament_type: ['PLA'], compatible_printers: ['Acme One 0.4 nozzle'] });
 }
@@ -66,7 +68,7 @@ test('slicer local configuré avec profils : choix proposés et droits', async c
   assert.equal((await call('GET', '/api/slicer', { cookie: observer })).body.canSlice, false, 'observateur : consultation seule');
   const options = await call('GET', '/api/slicer/options?printer=' + encodeURIComponent('Acme One 0.4 nozzle'), { cookie: observer });
   assert.deepEqual(options.body, { printer: status.printers[0], processes: [{ name: '0.20mm Standard @Acme', layerHeight: 0.2 }],
-    filaments: [{ name: 'Acme PLA', type: 'PLA', vendor: 'Acme', generic: false }] });
+    filaments: [{ name: 'Acme PLA', type: 'PLA', vendor: 'Acme', generic: false }], bed: { minX: 0, minY: 0, maxX: 220, maxY: 220, height: 250 } });
   assert.equal((await call('GET', '/api/slicer/options?printer=Inconnue', { cookie: admin })).status, 404);
   assert.equal((await call('GET', '/api/slicer/options', { cookie: admin })).status, 400);
   assert.equal((await call('GET', '/api/slicer/options?printer=x')).status, 401);
@@ -85,6 +87,8 @@ test('slicer local : travail de tranchage, fichier rangé dans la bibliothèque,
     busy: () => busy,
     async slice(job, signal) {
       runs.push(job); busy = true;
+      // 3MF de placement : présent pendant le tranchage, lu comme OrcaSlicer le lirait.
+      if (job.arrange === false) job.placed = await readMesh(job.model, '3mf');
       try {
         await new Promise((done, fail) => { release = done; signal?.addEventListener('abort', () => fail(new ServiceError(409, 'slicer-cancelled'))); });
         return { output, statistics: { seconds: 1800, grams: 7.5, layers: 60 }, durationMs: 5, cleanup: () => {} };
@@ -130,4 +134,21 @@ test('slicer local : travail de tranchage, fichier rangé dans la bibliothèque,
   assert.deepEqual([job.state, job.error], ['cancelled', 'slicer-cancelled']);
   assert.equal((await call('POST', '/api/slicer/job/cancel', { body: {}, cookie: admin })).status, 404);
   assert.equal((await call('GET', '/api/library', { cookie: admin })).body.files.length, 2, 'rien ajouté après annulation');
+
+  // Placement à la main (MVP-13b.7) : deux copies du modèle, 3MF transmis sans disposition automatique puis retiré.
+  const turn = [0, 1, 0, -1, 0, 0, 0, 0, 1];
+  const placement = [{ file: model.id, x: 50, y: 60, rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], scale: 1 }, { file: model.id, x: 150, y: 60, rotation: turn, scale: 2 }];
+  assert.equal((await call('POST', '/api/slicer/job', { body: { ...body, placement: [{ ...placement[0], rotation: [2, 0, 0, 0, 1, 0, 0, 0, 1] }] }, cookie: admin })).body.error, 'slicer-placement', 'rotation non orthonormée');
+  assert.equal((await call('POST', '/api/slicer/job', { body: { ...body, placement: [{ ...placement[0], file: sliced.id }] }, cookie: admin })).body.error, 'model-not-sliceable');
+  const manual = await call('POST', '/api/slicer/job', { body: { ...body, placement }, cookie: admin });
+  assert.equal(manual.status, 202);
+  assert.equal(manual.body.placement.length, 2);
+  for (let tries = 0; tries < 50 && !runs.at(-1)?.placed; tries++) await new Promise(resolve => setTimeout(resolve, 20));
+  const placed = runs.at(-1);
+  assert.deepEqual([placed.arrange, placed.format, placed.placed.triangles.length / 3], [false, '3mf', 2]);
+  release();
+  for (let tries = 0; tries < 50; tries++) { job = (await call('GET', '/api/slicer/job', { cookie: admin })).body.job; if (job.state !== 'running') break; await new Promise(resolve => setTimeout(resolve, 20)); }
+  assert.equal(job.state, 'done');
+  assert.equal((await call('GET', '/api/library', { cookie: admin })).body.files.find(file => file.id === job.result.file).slice.pieces, 2);
+  assert.equal(existsSync(placed.model), false, '3MF de placement retiré');
 });

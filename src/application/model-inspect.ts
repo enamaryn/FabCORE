@@ -57,9 +57,9 @@ async function inspectStl(path: string, size: number): Promise<ModelSummary> {
   return { format: 'stl', triangles: facets!, objects: 1, slicedPlates: 0, sliceable: true, embeddedScripts: false };
 }
 
-interface Entry { name: string; method: number; packed: number; size: number; offset: number }
+export interface Entry { name: string; method: number; packed: number; size: number; offset: number }
 
-async function zipEntries(path: string, size: number): Promise<Entry[]> {
+export async function zipEntries(path: string, size: number): Promise<Entry[]> {
   const handle = await open(path, 'r');
   try {
     const tail = Buffer.alloc(Math.min(size, 65_557));
@@ -91,7 +91,7 @@ async function zipEntries(path: string, size: number): Promise<Entry[]> {
   } finally { await handle.close(); }
 }
 
-function entryStream(path: string, entry: Entry): AsyncIterable<Buffer> {
+export function entryStream(path: string, entry: Entry): AsyncIterable<Buffer> {
   if (entry.packed === 0) return (async function* () { /* entrée vide */ })();
   const raw = createReadStream(path, { start: entry.offset, end: entry.offset + entry.packed - 1 });
   if (entry.method === 0) return raw;

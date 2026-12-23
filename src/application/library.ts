@@ -35,6 +35,8 @@ export interface SliceOrigin {
   topLayers?: number;
   bottomLayers?: number;
   infillPattern?: string;
+  /** Nombre de pièces placées à la main sur le plateau (MVP-13b.7). */
+  pieces?: number;
   /** Estimations d'OrcaSlicer : durée d'impression (s), matière (g), couches. `null` si non fournies. */
   seconds: number | null;
   grams: number | null;

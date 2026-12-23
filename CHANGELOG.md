@@ -15,6 +15,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 - Bibliothèque : modèles 3D source `.stl` et `.3mf` lus au dépôt (triangles, 3MF déjà tranché expliqué, scripts embarqués signalés et jamais exécutés), première étape du tranchage local facultatif (MVP-13b.1, MVP-13b.2).
 - Slicer local facultatif : configuration `FABCORE_SLICER_*`, catalogue des profils OrcaSlicer et lanceur isolé (mémoire, délai, annulation), API `GET /api/slicer` (MVP-13b.3).
 - Bibliothèque : « Préparer pour une machine » tranche un modèle avec le slicer local (imprimante, réglage, matière, supports, résistance), en arrière-plan et annulable ; le fichier produit et ses estimations de durée et de matière sont rangés dans la bibliothèque, sans envoi ni lancement (MVP-13b.4).
+- Préparer pour une machine : placement à la main sur une vue 3D du plateau (déplacer, tourner, poser sur une face, échelle, plusieurs pièces), transmis tel quel à OrcaSlicer (MVP-13b.7).
 - `fabcore slicer install|check|remove` : installation facultative du slicer local (OrcaSlicer 2.5.4 vérifié par SHA-256, profils, bibliothèques), tranchage d’essai avant activation, installation hors ligne avec `--from`, contrôle dans `fabcore doctor` (MVP-13b.9).
 - Documentation open source : code de conduite, journal des modifications, modèles d’issues et de PR, guide utilisateur et d’installation en français et en anglais, guide développeur, vérification du nom (MVP-13).
 - Audit de sécurité et limite des tentatives de connexion par identifiant (#229, MVP-12.1).

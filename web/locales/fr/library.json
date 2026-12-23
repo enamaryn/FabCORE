@@ -95,7 +95,6 @@
       "lightning": "Éclair",
       "crosshatch": "Hachures croisées"
     },
-    "placement": "La pièce est placée et centrée automatiquement sur le plateau, sans réorientation. Le placement à la souris arrivera dans une prochaine version.",
     "start": "Trancher",
     "running": "Tranchage en cours… {minutes} min {seconds} s",
     "hide": "Masquer (le tranchage continue)",
@@ -130,7 +129,41 @@
       "model-unreadable": "OrcaSlicer ne peut pas lire ce modèle.",
       "model-not-sliceable": "Ce fichier ne contient pas de modèle 3D à trancher.",
       "file-quota": "La bibliothèque est pleine : le fichier tranché n’a pas été gardé.",
-      "file-too-large": "Le fichier tranché dépasse la taille autorisée dans la bibliothèque."
+      "file-too-large": "Le fichier tranché dépasse la taille autorisée dans la bibliothèque.",
+      "slicer-unprintable": "OrcaSlicer n’a rien pu imprimer : vérifiez que chaque pièce repose sur une face plane, ou activez les supports.",
+      "slicer-placement": "Placement refusé : vérifiez la position, l’orientation et l’échelle des pièces.",
+      "mesh-too-large": "Les pièces placées dépassent 3 millions de triangles : retirez-en ou utilisez un modèle plus léger."
+    },
+    "place": {
+      "mode": "Placement sur le plateau",
+      "auto": "Automatique : la pièce est centrée, sans réorientation",
+      "manual": "À la main, sur la vue 3D du plateau",
+      "noBed": "Le profil de cette imprimante ne donne pas la taille du plateau : placement automatique seulement.",
+      "title": "Plateau",
+      "help": "Glissez une pièce pour la déplacer. Faites tourner la vue avec un autre glissement, zoomez à la molette ou en pinçant. Les champs ci-dessous permettent les mêmes réglages au clavier.",
+      "faceHelp": "Touchez la face de la pièce qui doit reposer sur le plateau.",
+      "noWebgl": "La vue 3D n’est pas disponible dans ce navigateur (WebGL désactivé). Utilisez les champs ci-dessous.",
+      "unreadable": "Un modèle n’a pas pu être lu pour l’affichage.",
+      "offBed": "{count, plural, one {Une pièce dépasse} other {# pièces dépassent}} du plateau : déplacez-les ou réduisez-les avant de trancher.",
+      "piece": "Pièce sélectionnée",
+      "pieceName": "{index}. {name}",
+      "outside": "hors du plateau",
+      "x": "X (mm)",
+      "y": "Y (mm)",
+      "scale": "Échelle (%)",
+      "size": "Encombrement : {x} × {y} × {z} mm",
+      "rotate": "Orientation",
+      "turnLeft": "Tourner de 15° à gauche",
+      "turnRight": "Tourner de 15° à droite",
+      "tiltX": "Basculer de 90° (axe X)",
+      "tiltY": "Basculer de 90° (axe Y)",
+      "face": "Poser sur une face",
+      "reset": "Orientation et taille d’origine",
+      "copy": "Ajouter une copie",
+      "remove": "Retirer la pièce",
+      "other": "Ajouter un autre modèle",
+      "chooseModel": "Choisir un modèle",
+      "add": "Ajouter"
     }
   }
 }

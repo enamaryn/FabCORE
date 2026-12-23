@@ -95,7 +95,6 @@
       "lightning": "Lightning",
       "crosshatch": "Cross hatch"
     },
-    "placement": "The part is placed and centred automatically on the bed, without reorienting it. Placing it with the mouse will come in a later version.",
     "start": "Slice",
     "running": "Slicing… {minutes} min {seconds} s",
     "hide": "Hide (slicing continues)",
@@ -130,7 +129,41 @@
       "model-unreadable": "OrcaSlicer cannot read this model.",
       "model-not-sliceable": "This file has no 3D model to slice.",
       "file-quota": "The library is full: the sliced file was not kept.",
-      "file-too-large": "The sliced file is larger than the library allows."
+      "file-too-large": "The sliced file is larger than the library allows.",
+      "slicer-unprintable": "OrcaSlicer could not print anything: check that each part rests on a flat face, or turn supports on.",
+      "slicer-placement": "Placement refused: check the position, orientation and scale of the parts.",
+      "mesh-too-large": "The placed parts exceed 3 million triangles: remove some or use a lighter model."
+    },
+    "place": {
+      "mode": "Placement on the bed",
+      "auto": "Automatic: the part is centred, not reoriented",
+      "manual": "By hand, on the 3D bed view",
+      "noBed": "This printer profile does not give the bed size: automatic placement only.",
+      "title": "Bed",
+      "help": "Drag a part to move it. Drag elsewhere to turn the view, zoom with the wheel or by pinching. The fields below offer the same settings from the keyboard.",
+      "faceHelp": "Touch the face of the part that should rest on the bed.",
+      "noWebgl": "The 3D view is not available in this browser (WebGL disabled). Use the fields below.",
+      "unreadable": "A model could not be read for display.",
+      "offBed": "{count, plural, one {One part goes} other {# parts go}} beyond the bed: move or shrink them before slicing.",
+      "piece": "Selected part",
+      "pieceName": "{index}. {name}",
+      "outside": "off the bed",
+      "x": "X (mm)",
+      "y": "Y (mm)",
+      "scale": "Scale (%)",
+      "size": "Size: {x} × {y} × {z} mm",
+      "rotate": "Orientation",
+      "turnLeft": "Turn 15° left",
+      "turnRight": "Turn 15° right",
+      "tiltX": "Tip over 90° (X axis)",
+      "tiltY": "Tip over 90° (Y axis)",
+      "face": "Lay on a face",
+      "reset": "Original orientation and size",
+      "copy": "Add a copy",
+      "remove": "Remove the part",
+      "other": "Add another model",
+      "chooseModel": "Choose a model",
+      "add": "Add"
     }
   }
 }
