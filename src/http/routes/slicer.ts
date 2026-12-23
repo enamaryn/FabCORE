@@ -1,6 +1,7 @@
 import Type from 'typebox';
 import type { RouteModule, Viewer } from '../app.ts';
 import { errorResponses } from '../errors.ts';
+import { infillPatterns } from '../../application/slicer/settings.ts';
 
 const Printer = Type.Object({
   name: Type.String({ description: 'Nom exact du profil machine OrcaSlicer.' }),
@@ -20,15 +21,51 @@ export const SlicerOptions = Type.Object({
   processes: Type.Array(Type.Object({ name: Type.String(), layerHeight: Type.Union([Type.Number(), Type.Null()]) }, { additionalProperties: false })),
   filaments: Type.Array(Type.Object({ name: Type.String(), type: Type.String(), vendor: Type.String(), generic: Type.Boolean() }, { additionalProperties: false })),
 }, { additionalProperties: false, description: 'Réglages d’impression et matières compatibles avec une imprimante.' });
+const Supports = Type.Union([Type.Literal('profile'), Type.Literal('off'), Type.Literal('normal'), Type.Literal('tree')]);
+const Settings = {
+  printer: Type.String({ minLength: 1, maxLength: 200 }),
+  process: Type.String({ minLength: 1, maxLength: 200 }),
+  filament: Type.String({ minLength: 1, maxLength: 200 }),
+  infill: Type.Optional(Type.Integer({ minimum: 0, maximum: 100, description: 'Remplissage en % ; absent = valeur du réglage.' })),
+  supports: Type.Optional(Supports),
+  walls: Type.Optional(Type.Integer({ minimum: 1, maximum: 20, description: 'Parois ; absent = valeur du réglage.' })),
+  topLayers: Type.Optional(Type.Integer({ minimum: 0, maximum: 50, description: 'Couches pleines du dessus.' })),
+  bottomLayers: Type.Optional(Type.Integer({ minimum: 0, maximum: 50, description: 'Couches pleines du dessous.' })),
+  infillPattern: Type.Optional(Type.Union(infillPatterns.map(pattern => Type.Literal(pattern)))),
+};
+const Start = Type.Object({ file: Type.String({ pattern: '^[a-f0-9-]{36}$', description: 'Modèle source de la bibliothèque.' }), ...Settings }, { additionalProperties: false });
+const Statistic = Type.Union([Type.Number(), Type.Null()]);
+export const SliceJob = Type.Object({
+  id: Type.String(),
+  state: Type.Union([Type.Literal('running'), Type.Literal('done'), Type.Literal('failed'), Type.Literal('cancelled')]),
+  source: Type.Object({ id: Type.String(), name: Type.String() }, { additionalProperties: false }),
+  settings: Type.Object(Settings, { additionalProperties: false }),
+  startedBy: Type.String(),
+  startedAt: Type.String(),
+  finishedAt: Type.Union([Type.String(), Type.Null()]),
+  result: Type.Union([Type.Object({
+    file: Type.String({ description: 'Fichier rangé dans la bibliothèque.' }), name: Type.String(), durationMs: Type.Number(),
+    seconds: Statistic, grams: Statistic, layers: Statistic,
+  }, { additionalProperties: false, description: 'Estimations d’OrcaSlicer : durée d’impression (s), matière (g), couches.' }), Type.Null()]),
+  error: Type.Union([Type.String(), Type.Null()]),
+}, { additionalProperties: false, description: 'Travail de tranchage (un seul à la fois).' });
 const Query = Type.Object({ printer: Type.String({ minLength: 1, maxLength: 200 }) }, { additionalProperties: false });
 
 export interface SlicerDependencies {
   status(viewer: Viewer): Type.Static<typeof SlicerStatus>;
   /** Lève 404 `missing` si l'imprimante n'est pas un profil sélectionnable, 503 `slicer-unavailable` sans module. */
   options(viewer: Viewer, printer: string): Type.Static<typeof SlicerOptions>;
+  job(viewer: Viewer): { job: Type.Static<typeof SliceJob> | null };
+  /** Lève 403 sans droit « fichiers », 404/400 pour le modèle, 409 `slicer-profile` ou `slicer-busy`, 503 sans module. */
+  start(viewer: Viewer, body: Type.Static<typeof Start>): Type.Static<typeof SliceJob>;
+  /** Annule le travail en cours (son auteur ou un administrateur). */
+  cancel(viewer: Viewer): Type.Static<typeof SliceJob>;
 }
 
-/** Slicer local facultatif (MVP-13b.3) : état du module et profils proposés. Lecture seule ; rien n'est tranché ici. */
+/**
+ * Slicer local facultatif (MVP-13b.3, 13b.4) : état du module, profils proposés et travail de tranchage. Le résultat
+ * est rangé dans la bibliothèque ; rien n'est envoyé ni lancé sur une machine.
+ */
 export const slicerRoutes = (dependencies: SlicerDependencies): RouteModule => (app, guards) => {
   const session = [{ session: [] }];
   app.get('/api/slicer', {
@@ -42,4 +79,18 @@ export const slicerRoutes = (dependencies: SlicerDependencies): RouteModule => (
     schema: { summary: 'Réglages d’impression et matières compatibles avec une imprimante du slicer local', tags: ['fichiers'], security: session, querystring: Query,
       response: { 200: SlicerOptions, ...errorResponses(400, 401, 404, 421, 503) } },
   }, async request => dependencies.options(guards.signedIn(request), request.query.printer));
+  app.get('/api/slicer/job', {
+    schema: { summary: 'Dernier travail de tranchage (en cours ou terminé)', tags: ['fichiers'], security: session,
+      response: { 200: Type.Object({ job: Type.Union([SliceJob, Type.Null()]) }, { additionalProperties: false }), ...errorResponses(401, 421) } },
+  }, async request => dependencies.job(guards.signedIn(request)));
+  app.post<{ Body: Type.Static<typeof Start> }>('/api/slicer/job', {
+    onRequest: async request => { guards.operator(request); guards.json(request); },
+    schema: { summary: 'Trancher un modèle de la bibliothèque (arrière-plan) ; le fichier produit est rangé dans la bibliothèque, jamais envoyé ni lancé', tags: ['fichiers'], security: session, body: Start,
+      response: { 202: SliceJob, ...errorResponses(400, 401, 403, 404, 409, 415, 421, 503) } },
+  }, async (request, reply) => reply.code(202).send(dependencies.start(guards.operator(request), request.body)));
+  app.post('/api/slicer/job/cancel', {
+    onRequest: async request => { guards.operator(request); guards.json(request); },
+    schema: { summary: 'Annuler le tranchage en cours (son auteur ou un administrateur)', tags: ['fichiers'], security: session,
+      response: { 200: SliceJob, ...errorResponses(401, 403, 404, 415, 421) } },
+  }, async request => dependencies.cancel(guards.operator(request)));
 };

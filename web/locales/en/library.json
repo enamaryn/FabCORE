@@ -52,6 +52,85 @@
     "gcodeOnlyHelp": "This 3MF only holds G-code that is already sliced, without the 3D model. It can be sent as is to a compatible machine, but it cannot be re-sliced for another machine: import the source model (STL or 3MF with geometry).",
     "emptyHelp": "This 3MF holds neither a 3D model nor sliced G-code. Export it again from your modelling software or import the STL.",
     "scriptsIgnored": "The archive declares a post-processing script. FabCore will never run it.",
-    "notSliced": "Source model: it must be sliced for a machine before it can be sent. Local slicing is an optional FabCore module."
+    "notSliced": "Source model: it must be sliced for a machine before it can be sent. Local slicing is an optional FabCore module.",
+    "toSlice": "Source model: slice it for a machine with “Prepare for a machine” before sending it."
+  },
+  "slice": {
+    "prepare": "Prepare for a machine",
+    "title": "Prepare for a machine",
+    "source": "Model:",
+    "search": "Search for a printer",
+    "printer": "Printer and nozzle",
+    "choose": "Choose a printer",
+    "nozzle": "{size} mm nozzle",
+    "optionsUnavailable": "This printer’s profiles cannot be read. Check the slicer installation.",
+    "process": "Print setting (quality)",
+    "filament": "Material",
+    "supports": "Supports",
+    "supportModes": {
+      "profile": "As set in the profile",
+      "off": "No supports",
+      "normal": "Normal supports",
+      "tree": "Tree supports"
+    },
+    "strength": "Strength",
+    "strengthHelp": "Leave empty to keep the value of the chosen setting.",
+    "profileValue": "As set in the profile",
+    "fields": {
+      "infill": "Infill (%)",
+      "walls": "Walls",
+      "topLayers": "Solid top layers",
+      "bottomLayers": "Solid bottom layers",
+      "infillPattern": "Infill pattern"
+    },
+    "patterns": {
+      "grid": "Grid",
+      "gyroid": "Gyroid",
+      "honeycomb": "Honeycomb",
+      "cubic": "Cubic",
+      "adaptivecubic": "Adaptive cubic",
+      "triangles": "Triangles",
+      "rectilinear": "Rectilinear",
+      "line": "Lines",
+      "lightning": "Lightning",
+      "crosshatch": "Cross hatch"
+    },
+    "placement": "The part is placed and centred automatically on the bed, without reorienting it. Placing it with the mouse will come in a later version.",
+    "start": "Slice",
+    "running": "Slicing… {minutes} min {seconds} s",
+    "hide": "Hide (slicing continues)",
+    "close": "Close",
+    "cancel": "Cancel slicing",
+    "again": "New settings",
+    "busy": "Another slicing job is running (“{name}”, started by {user}). Wait for it to finish.",
+    "inProgress": "Slicing in progress: “{name}”, started by {user}.",
+    "follow": "Follow",
+    "done": "“{name}” is in the library.",
+    "estimates": {
+      "duration": "Estimated print time",
+      "material": "Estimated material",
+      "layers": "Layers"
+    },
+    "duration": "{hours, plural, =0 {} other {# h }}{minutes} min",
+    "grams": "{value} g",
+    "unknown": "not provided",
+    "next": "OrcaSlicer estimates. Nothing was sent or started: use “Send to a machine”, then start it from the machine.",
+    "cancelled": "Slicing cancelled. Nothing was kept.",
+    "origin": "Sliced from “{source}” for {printer}, {filament}",
+    "errors": {
+      "slicer-failed": "Slicing failed. Nothing was kept.",
+      "slicer-busy": "Another slicing job is running. Wait for it to finish.",
+      "slicer-unavailable": "The local slicer is not available on this server.",
+      "slicer-profile": "This setting or material is not compatible with the chosen printer.",
+      "slicer-settings": "Setting refused: check the values you entered.",
+      "slicer-outside-bed": "The part does not fit on this printer’s bed.",
+      "slicer-memory": "Not enough memory to slice this model. Raise FABCORE_SLICER_MEMORY_MB or the server’s memory.",
+      "slicer-timeout": "Slicing took longer than allowed and was stopped.",
+      "slicer-scripts": "The model asks for a post-processing script: FabCore never runs it.",
+      "model-unreadable": "OrcaSlicer cannot read this model.",
+      "model-not-sliceable": "This file has no 3D model to slice.",
+      "file-quota": "The library is full: the sliced file was not kept.",
+      "file-too-large": "The sliced file is larger than the library allows."
+    }
   }
 }

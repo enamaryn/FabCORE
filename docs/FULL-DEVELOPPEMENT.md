@@ -102,6 +102,7 @@ Demande utilisateur du 18 novembre 2026 : réunir planification de production et
 
 - [ ] FD-09.1 Aperçu 3D du G-code.
 - [ ] FD-09.2 Formats `.bgcode` et conteneurs `.3mf`.
+- [ ] FD-09.3 Découper un modèle dans le slicer local de FabCore et ajouter des connecteurs (tenons, goujons) entre les morceaux. Demande de l’utilisateur du 23 décembre 2026, après le MVP ; s’appuie sur la vue 3D du plateau de MVP-13b.7.
 
 ## FD-10 · Assistance IA optionnelle
 

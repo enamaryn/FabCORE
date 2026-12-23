@@ -15,13 +15,13 @@ const anonymous = new Set(['GET /api/session', 'GET /api/health', 'POST /api/log
   'POST /api/invitations/check', 'POST /api/invitations/accept', 'GET /api/oidc/start', 'GET /api/oidc/test', 'GET /api/oidc/callback']);
 // Lectures et actions personnelles permises à tout compte connecté.
 const everyone = new Set(['GET /api/machines', 'GET /api/events', 'GET /api/version', 'GET /api/projects', 'GET /api/production',
-  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'GET /api/history', 'GET /api/library', 'GET /api/library/{id}', 'GET /api/slicer', 'GET /api/slicer/options', 'POST /api/alerts/read', 'POST /api/alerts/preferences',
+  'POST /api/account/totp', 'POST /api/logout', 'GET /api/alerts', 'GET /api/history', 'GET /api/library', 'GET /api/library/{id}', 'GET /api/slicer', 'GET /api/slicer/options', 'GET /api/slicer/job', 'POST /api/alerts/read', 'POST /api/alerts/preferences',
   'GET /api/push', 'POST /api/push/subscribe', 'POST /api/push/unsubscribe', 'POST /api/push/test']);
 // Lectures d'une machine visible (observateur : tout le parc ; opérateur : ses machines).
 const machineReads = new Set(['GET /api/machines/{id}/camera', 'GET /api/machines/{id}/camera/{view}', 'GET /api/machines/{id}/camera/preview',
   'GET /api/machines/{id}/camera/preview/{view}', 'GET /api/machines/{id}/controls', 'GET /api/machines/{id}/files', 'GET /api/machines/{id}/file']);
 // Écritures hors machine permises à l'opérateur (bibliothèque MVP-09.2 : dépôt, retrait de ses fichiers, envoi vers ses machines).
-const operatorWrites = new Set(['POST /api/library', 'POST /api/library/{id}/delete', 'POST /api/library/{id}/send']);
+const operatorWrites = new Set(['POST /api/library', 'POST /api/library/{id}/delete', 'POST /api/library/{id}/send', 'POST /api/slicer/job', 'POST /api/slicer/job/cancel']);
 // Pilotage d'une machine attribuée (opérateur).
 const machineWrites = new Set(['POST /api/machines/{id}/command', 'POST /api/machines/{id}/controls', 'POST /api/machines/{id}/files',
   'POST /api/machines/{id}/transfer', 'POST /api/machines/{id}/print']);

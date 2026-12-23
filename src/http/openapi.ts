@@ -12,7 +12,7 @@ export async function openApiDocument(): Promise<unknown> {
     audit: { read: unused },
     history: { read: unused },
     library: { list: unused, remove: unused, send: unused, upload: unused, download: unused },
-    slicer: { status: unused, options: unused },
+    slicer: { status: unused, options: unused, job: unused, start: unused, cancel: unused },
     alerts: { list: unused, markRead: unused, setPreferences: unused, routing: unused, setRouting: unused, push: { status: unused, subscribe: unused, unsubscribe: unused, test: unused } },
     health: { storage: unused, uptimeSeconds: unused },
     fleet: { list: unused },

@@ -52,6 +52,8 @@ import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
 import { createHistory } from '../src/application/history.ts';
 import { createLibrary } from '../src/application/library.ts';
 import { createSlicerCatalog } from '../src/application/slicer/catalog.ts';
+import { createSliceJobs } from '../src/application/slicer/jobs.ts';
+import { createSlicerRunner } from '../src/application/slicer/runner.ts';
 import { createWebPush, pushSubscription } from '../src/application/web-push.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
@@ -1283,13 +1285,33 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   // Slicer local facultatif (MVP-13b) : profils lus à la demande, seulement si le module est configuré.
   const slicerCatalog = slicer ? createSlicerCatalog(slicer.profiles) : null;
   const slicerInstalled = () => slicerCatalog?.available() === true;
+  // Travaux de tranchage (MVP-13b.4) : processus isolé, un seul à la fois, dossier `slicer/` des données.
+  const slicerJobs = slicer && directory ? createSliceJobs({
+    runner: (slicer.runner ?? createSlicerRunner)({ command: slicer.command, directory: join(directory, 'slicer'), memoryLimitMb: slicer.memoryLimitMb, timeoutMs: slicer.timeoutMs }),
+    catalog: slicerCatalog, profiles: slicer.profiles, library,
+    finished: job => diagnostics.record('files', job.state === 'done' ? 'slice-done' : job.state === 'cancelled' ? 'slice-cancelled' : 'slice-failed'),
+  }) : null;
   const slicerService = {
-    status: viewer => ({ installed: slicerInstalled(), canSlice: slicerInstalled() && libraryWriter(viewer), printers: slicerInstalled() ? slicerCatalog.printers() : [] }),
+    status: viewer => ({ installed: slicerInstalled(), canSlice: slicerInstalled() && slicerJobs !== null && libraryWriter(viewer), printers: slicerInstalled() ? slicerCatalog.printers() : [] }),
     options(_viewer, printer) {
       if (!slicerInstalled()) throw new HttpError(503, 'slicer-unavailable');
       const options = slicerCatalog.options(printer);
       if (!options) throw new HttpError(404, 'missing');
       return options;
+    },
+    job: () => ({ job: slicerJobs?.current() ?? null }),
+    start(viewer, body) {
+      if (!libraryWriter(viewer)) throw new HttpError(403, 'forbidden');
+      if (!slicerInstalled() || !slicerJobs) throw new HttpError(503, 'slicer-unavailable');
+      const { file, ...settings } = body;
+      const job = slicerJobs.start(file, settings, viewer.username);
+      diagnostics.record('files', 'slice-started');
+      return job;
+    },
+    cancel(viewer) {
+      if (!libraryWriter(viewer)) throw new HttpError(403, 'forbidden');
+      if (!slicerJobs) throw new HttpError(404, 'missing');
+      return slicerJobs.cancel(viewer.username, roleOf(sessions.get(viewer.session)) === 'admin');
     },
   };
   const libraryService = {
@@ -1645,7 +1667,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     pages: { asset: handleAsset, oidc: handleOidc }
   }));
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, (req, res) => http.dispatch(req, res));
-  server.on('close', () => { for (const timer of ntfyTimers) clearTimeout(timer); fleetWatcher.stop(); alerts.stop(); events.close(() => true); connectors.close(); void http.close(); });
+  server.on('close', () => { slicerJobs?.stop(); for (const timer of ntfyTimers) clearTimeout(timer); fleetWatcher.stop(); alerts.stop(); events.close(() => true); connectors.close(); void http.close(); });
   return { server, token };
 }
 
