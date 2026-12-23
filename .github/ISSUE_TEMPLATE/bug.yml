@@ -1,0 +1,81 @@
+name: Signaler un problème · Bug report
+description: Un comportement de FabCore ne correspond pas à la documentation. · FabCore does not behave as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème. Vous pouvez écrire en français ou en anglais.
+
+        **Ne publiez aucun secret** : code d’accès LAN, clé API, mot de passe, jeton, QR code ou code de récupération 2FA, fichier `state.json`, adresse publique de votre installation. Masquez-les dans les journaux et les captures.
+        Une faille de sécurité se signale en privé : voir [SECURITY.md](https://github.com/enamaryn/FabCORE/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version ou commit
+      description: Visible dans « Compte et paramètres », ou `fabcore status` sur le serveur.
+      placeholder: "main @ a4d0250"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Debian / Ubuntu / LXC Proxmox (script d’installation)
+        - Docker Compose
+        - Développement local (npm run dev)
+        - Autre
+    validations:
+      required: true
+  - type: dropdown
+    id: storage
+    attributes:
+      label: Stockage
+      options:
+        - state.json
+        - PostgreSQL
+        - Je ne sais pas
+  - type: input
+    id: machine
+    attributes:
+      label: Machine concernée
+      description: Modèle, firmware et connecteur choisi dans FabCore, si le problème touche une machine.
+      placeholder: "Bambu Lab P2S, firmware 01.02.00.00, mode LAN"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Ouvrir la fiche de la machine
+        2. Cliquer sur « Pause »
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Résultat observé
+      description: Message affiché, état de la machine, navigateur et appareil.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostic (facultatif)
+      description: Sortie de `fabcore doctor` ou extrait de `fabcore logs --errors`, secrets masqués.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Vérifications
+      options:
+        - label: J’ai vérifié qu’aucun secret ni adresse privée n’apparaît dans cette issue.
+          required: true
+        - label: J’ai cherché une issue existante sur le même sujet.

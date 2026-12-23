@@ -25,7 +25,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-10b | Cloud constructeur | Retiré de Community · Pro sous condition de partenariat |
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | 12.1 en revue ; 12.2 à 12.4 à faire |
-| MVP-13 | Open source et documentation | À faire |
+| MVP-13 | Open source et documentation | En revue |
 | MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
 
@@ -259,14 +259,14 @@ En cours.
 
 ## MVP-13 · Open source et documentation
 
-À faire.
+En revue. Documentation rédigée ; captures d’écran des guides après MVP-12.4, contrôles de marque et de domaines par le porteur du projet.
 
 - [x] MVP-13.1 [Licence GPL-3.0](../LICENSE) retenue. Maintenir le contrôle des licences des dépendances en CI.
-- [ ] MVP-13.2 `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`.
-- [ ] MVP-13.3 Modèles d’issues et de PR.
-- [ ] MVP-13.4 Documentation utilisateur et guide d’installation FR/EN.
-- [ ] MVP-13.5 Documentation développeur et guide des connecteurs.
-- [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique.
+- [ ] MVP-13.2 `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`. En revue : [code de conduite](../CODE_OF_CONDUCT.md) et [journal des modifications](../CHANGELOG.md) ajoutés, CONTRIBUTING relié.
+- [ ] MVP-13.3 Modèles d’issues et de PR. En revue : problème, amélioration, nouvelle machine, signalement privé ; modèle de PR Résultat, Vérifications, Reprise (`.github/`).
+- [ ] MVP-13.4 Documentation utilisateur et guide d’installation FR/EN. En revue : [guides](guide/README.md) ; captures d’écran à ajouter après MVP-12.4.
+- [ ] MVP-13.5 Documentation développeur et guide des connecteurs. En revue : [guide développeur](DEVELOPER.md) ; [guide des connecteurs](ADD-CONNECTOR.md) livré par MIG-07.
+- [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique. En revue : [relevé](NAME-CHECK.md) ; marques INPI/EUIPO/WIPO et domaines à vérifier par le porteur du projet.
 
 ## MVP-13b · Slicer local Community
 
