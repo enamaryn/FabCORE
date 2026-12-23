@@ -24,7 +24,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-10 | Agent local et FabCore Cloud | Piste Pro à cadrer |
 | MVP-10b | Cloud constructeur | Retiré de Community · Pro sous condition de partenariat |
 | MVP-11 | Offre professionnelle et tarification | À faire |
-| MVP-12 | Sécurité, accessibilité et qualité | 12.1 en revue ; 12.2 à 12.4 à faire |
+| MVP-12 | Sécurité, accessibilité et qualité | 12.1 fusionné ; 12.2 en revue ; 12.3 et 12.4 à faire |
 | MVP-13 | Open source et documentation | À faire |
 | MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
@@ -252,8 +252,8 @@ Les anciens lots MVP-10b.1 à MVP-10b.9 sont [archivés dans l’historique](htt
 
 En cours.
 
-- [ ] MVP-12.1 Audit sécurité : CSRF, SSRF, WebSocket, flux vidéo, secrets, limitation des tentatives. *En revue.* [Rapport](SECURITY-AUDIT.md) : toutes les écritures publiées refusent une origine absente ou étrangère, hôte inconnu refusé, en-têtes de sécurité partout, aucun secret dans les lectures, aucun point WebSocket, test `poc/security-audit.test.mjs` sur toutes les routes de l’OpenAPI. Corrigé : la limite de connexion s’applique par identifiant (8 essais par minute, plafond commun de 30) et un compte qui ouvre des sessions en série ne ferme plus celles des autres. Recette R13.4.
-- [ ] MVP-12.2 Tests de non-régression des parcours principaux.
+- [x] MVP-12.1 Audit sécurité : CSRF, SSRF, WebSocket, flux vidéo, secrets, limitation des tentatives. *Fusionné ([#229](https://github.com/enamaryn/FabCORE/pull/229)).* [Rapport](SECURITY-AUDIT.md) : toutes les écritures publiées refusent une origine absente ou étrangère, hôte inconnu refusé, en-têtes de sécurité partout, aucun secret dans les lectures, aucun point WebSocket, test `poc/security-audit.test.mjs` sur toutes les routes de l’OpenAPI. Corrigé : la limite de connexion s’applique par identifiant (8 essais par minute, plafond commun de 30) et un compte qui ouvre des sessions en série ne ferme plus celles des autres. Recette R13.4.
+- [ ] MVP-12.2 Tests de non-régression des parcours principaux. *En revue.* `npm run test:e2e` (`e2e/parcours.e2e.mjs`) rejoue dans Chromium, en français, contre le vrai serveur et une machine Klipper simulée : installation en 8 étapes avec première machine et verrouillage du jeton, connexion refusée puis acceptée, envoi d’un fichier sans lancement, lancement seulement après confirmation du plateau (annulation sans effet), travail planifié sur une machine sans lancement, opérateur limité à sa machine sans console ni administration, événement du lancement dans l’historique, déconnexion. Job `e2e` de la CI sous Node 24. Hors champ : matériel réel, caméra, Pocket ID, notifications réelles (recettes R7 à R13).
 - [ ] MVP-12.3 Tests responsive (desktop, tablette, mobile) et i18n.
 - [ ] MVP-12.4 Accessibilité WCAG 2.2 AA dans les deux thèmes.
 
