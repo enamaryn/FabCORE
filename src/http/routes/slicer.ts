@@ -1,7 +1,7 @@
 import Type from 'typebox';
 import type { RouteModule, Viewer } from '../app.ts';
 import { errorResponses } from '../errors.ts';
-import { infillPatterns } from '../../application/slicer/settings.ts';
+import { infillPatterns } from '../../application/slicer/index.ts';
 
 const Printer = Type.Object({
   name: Type.String({ description: 'Nom exact du profil machine OrcaSlicer.' }),
