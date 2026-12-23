@@ -26,7 +26,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-11 | Offre professionnelle et tarification | À faire |
 | MVP-12 | Sécurité, accessibilité et qualité | 12.1 à 12.4 fusionnés ; recettes R4.7, R4.8 et R13.4 à faire |
 | MVP-13 | Open source et documentation | 13.2 à 13.5 fusionnés, captures des guides en revue ; 13.6 : contrôles de marque et de domaines à faire |
-| MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
+| MVP-13b | Slicer local Community | 13b.1 étude ouverte, suite à décider · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
 
 ## MVP-00 · Cadrage
@@ -272,7 +272,7 @@ Documentation fusionnée ([#230](https://github.com/enamaryn/FabCORE/pull/230)).
 
 À développer en fin de MVP, avant la recette de sortie. Priorité basse. Community doit pouvoir préparer une impression FDM entièrement hors ligne. Cette première version servira de base à FabCore Cloud pour les professionnels.
 
-- [ ] MVP-13b.1 Évaluer OrcaSlicer en ligne de commande. Mesurer mémoire, temps de calcul et taille des fichiers sur les installations prises en charge. Prévoir un processus local isolé, des limites de ressources et l’annulation sans bloquer la supervision.
+- [ ] MVP-13b.1 Évaluer OrcaSlicer en ligne de commande. Mesurer mémoire, temps de calcul et taille des fichiers sur les installations prises en charge. Prévoir un processus local isolé, des limites de ressources et l’annulation sans bloquer la supervision. Ouvert : [étude OrcaSlicer 2.5.4](research/SLICER-ORCASLICER.md), mesures sur x86-64 de 1 à 4 vCPU ; recommandation : continuer avec un module facultatif (2 vCPU et 1,5 Go de RAM en plus). Mesures sur le LXC réel et arm64 à faire.
 - [ ] MVP-13b.2 Importer un STL ou un 3MF contenant un maillage exploitable. Si l’archive contient uniquement du G-code déjà tranché, expliquer pourquoi il faut le modèle source. Ne pas exécuter les scripts embarqués.
 - [ ] MVP-13b.3 Choisir machine, buse, matière et profil d’impression. Permettre de régler qualité, remplissage et supports. Conserver le modèle source pour préparer des variantes par machine.
 - [ ] MVP-13b.4 Prévisualiser le résultat, présenter les estimations de durée et de matière disponibles puis enregistrer le fichier compatible dans la bibliothèque. Vérifier les droits et séparer tranchage, transfert et lancement confirmé.
