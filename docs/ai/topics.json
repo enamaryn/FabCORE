@@ -692,7 +692,8 @@
       "web/test/slicer.test.ts",
       "scripts/fabcore-cli.test.mjs",
       "src/domain/placement.test.ts",
-      "web/test/placement.test.ts"
+      "web/test/placement.test.ts",
+      "poc/slicer-offline.test.mjs"
     ],
     "docs": [
       "docs/research/SLICER-ORCASLICER.md",
