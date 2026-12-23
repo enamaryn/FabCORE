@@ -366,6 +366,28 @@
     ]
   },
   {
+    "id": "security-audit",
+    "title": "Audit de sécurité : CSRF, hôte, en-têtes, secrets, limite de connexion (MVP-12.1)",
+    "files": [
+      "src/http/app.ts",
+      "src/http/routes/accounts.ts",
+      "poc/server.mjs"
+    ],
+    "symbols": [
+      "createHttpApp",
+      "createFabCore"
+    ],
+    "tests": [
+      "poc/security-audit.test.mjs",
+      "poc/write-routes.test.mjs",
+      "poc/permissions-matrix.test.mjs"
+    ],
+    "docs": [
+      "docs/SECURITY-AUDIT.md",
+      "SECURITY.md"
+    ]
+  },
+  {
     "id": "cockpit",
     "title": "Fiche machine et parc",
     "files": [

@@ -431,6 +431,11 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Attendu : la session est fermée et la connexion est redemandée (sessions en mémoire, 8 heures maximum).
   - Si échec : noter le comportement.
 
+- [ ] **R13.4 · Limite de connexion par compte (MVP-12.1)**
+  - Action : sur l’installation derrière le proxy inverse, depuis un téléphone, saisir dix fois un mauvais mot de passe pour un identifiant fictif. Dans la minute, se connecter avec le compte administrateur depuis un ordinateur.
+  - Attendu : après huit essais, le téléphone affiche un refus temporaire ; l’administrateur se connecte normalement. Le journal d’audit liste les essais refusés, sans mot de passe.
+  - Si échec : noter le message affiché et l’heure, sans joindre d’identifiant réel.
+
 - [X] **R13.3 · Parc simulé**
   - Action : avec toutes les machines déclarées, compter les connexions ouvertes par FabCore (`ss -tnp | grep -c node`) et reporter les délais de retour observés en R4.5 et R11.1.
   - Attendu : une connexion au plus par machine à session persistante (P2S, CC2, xTool M2, Ray5) et des délais relevés dans le relevé final.

@@ -15,8 +15,8 @@ export interface HttpDependencies {
   allowedHost: string;
   /** Origine publique exacte exigée sur les écritures (`Origin`), sinon 403 `origin`. */
   origin: string;
-  /** Limiteur de tentatives partagé avec le POC (même compteur par clé) ; faux = 429 `rate`. */
-  limit(key: string): boolean;
+  /** Limiteur de tentatives partagé avec le POC (même compteur par clé, `max` par minute, 8 par défaut) ; faux = 429 `rate`. */
+  limit(key: string, max?: number): boolean;
   /** Session de la requête, résolue par le POC pendant la migration. */
   viewer(request: IncomingMessage): Viewer | null;
   /** Appelé pour toute erreur interne (500), comme `request-failed` dans le diagnostic du POC. */
@@ -74,8 +74,8 @@ export interface Guards {
   operator(request: FastifyRequest): Viewer;
   /** Écriture JSON : origine exacte (403 `origin`) puis `Content-Type: application/json` (415 `invalid`). Vérifié avant la lecture du corps. */
   json(request: FastifyRequest): void;
-  /** Limite de tentatives par clé : 429 `rate`. */
-  rate(key: string): void;
+  /** Limite de tentatives par clé (`max` par minute, 8 par défaut) : 429 `rate`. */
+  rate(key: string, max?: number): void;
   /**
    * Hook `onRequest` qui applique `guard` puis confie la requête à `handler` sans lire le corps :
    * en-têtes de sécurité posés, erreur interne 500 `internal` signalée, flux fermé si déjà commencé.
@@ -207,8 +207,8 @@ export function createHttpApp(dependencies: HttpDependencies, routes: RouteModul
       if (request.headers.origin !== dependencies.origin) throw new HttpError(403, 'origin');
       if (request.headers['content-type']?.split(';')[0] !== 'application/json') throw new HttpError(415, 'invalid');
     },
-    rate(key) {
-      if (!dependencies.limit(key)) throw new HttpError(429, 'rate');
+    rate(key, max) {
+      if (!dependencies.limit(key, max)) throw new HttpError(429, 'rate');
     },
     raw: (handler, guard) => async (request, reply) => {
       guard?.(request);

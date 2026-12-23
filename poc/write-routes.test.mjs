@@ -93,9 +93,32 @@ test('connexion : identifiants, rotation de session, déconnexion et limite part
   assert.deepEqual(logout.body, { authenticated: false });
   assert.match(logout.headers['set-cookie'][0], /^fabcore_session=; .*Max-Age=0$/);
   assert.deepEqual((await send('/api/logout', { raw: '' })).body, { authenticated: false }, 'déconnexion sans corps ni session');
+  // MVP-12.1 : 8 essais par minute et par identifiant ; les essais sur un autre compte ne bloquent pas l'administrateur.
   let status = 0;
-  for (let attempt = 0; attempt < 8 && status !== 429; attempt++) status = (await send('/api/login', { body: { username: 'x', password: 'y' } })).status;
-  assert.deepEqual(await send('/api/login', { raw: '{' }).then(r => [r.status, r.body]), [429, { error: 'rate' }], 'limite atteinte : 429 avant le corps');
+  for (let attempt = 0; attempt < 9 && status !== 429; attempt++) status = (await send('/api/login', { body: { username: 'x', password: 'y' } })).status;
+  assert.equal(status, 429, 'identifiant visé : 429 après 8 essais');
+  assert.equal((await send('/api/login', { body: { username: ' x ', password: 'y' } })).status, 429, 'même identifiant après suppression des espaces');
+  assert.equal((await send('/api/login', { body: { username: 'atelier', password: 'long-enough-password' } })).status, 200, 'autre compte : connexion permise');
+  // Plafond commun de 30 essais par minute, vérifié avant la lecture du corps.
+  status = 0;
+  for (let attempt = 0; attempt < 30 && status !== 429; attempt++) status = (await send('/api/login', { body: { username: 'autre-' + attempt, password: 'y' } })).status;
+  assert.deepEqual(await send('/api/login', { raw: '{' }).then(r => [r.status, r.body]), [429, { error: 'rate' }], 'plafond atteint : 429 avant le corps');
+});
+
+test('sessions pleines : un compte remplace ses propres sessions, pas celle de l’administrateur (MVP-12.1)', async ctx => {
+  const { send, token } = await start(ctx);
+  const admin = cookieOf(await send('/api/setup', { body: { username: 'atelier', password: 'long-enough-password', token } }));
+  assert.equal((await send('/api/observers', { body: { username: 'lecture', password: 'long-enough-password' }, cookie: admin })).status, 201);
+  const realNow = Date.now;
+  ctx.after(() => { Date.now = realNow; });
+  let offset = 0;
+  Date.now = () => realNow() + offset;
+  // 40 connexions de l'observateur, par lots de 8 par minute (limite par identifiant) : plus que les 32 sessions gardées.
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (attempt && attempt % 8 === 0) offset += 61_000;
+    assert.equal((await send('/api/login', { body: { username: 'lecture', password: 'long-enough-password' } })).status, 200);
+  }
+  assert.equal((await send('/api/users', { method: 'GET', type: null, cookie: admin })).status, 200, 'session administrateur conservée');
 });
 
 test('observateurs : droits avant corps, doublon, création 201', async ctx => {

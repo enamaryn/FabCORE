@@ -257,7 +257,8 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     const id = randomBytes(32).toString('base64url');
     for (const [key, entry] of sessions) if (entry.expires <= Date.now()) sessions.delete(key);
     if (sessions.size >= 32) {
-      const oldest = sessions.keys().next().value;
+      // MVP-12.1 : un compte qui ouvre des sessions en série remplace d'abord les siennes, pas celles des autres.
+      const oldest = [...sessions].find(([, entry]) => entry.username === username)?.[0] ?? sessions.keys().next().value;
       sessions.delete(oldest);
       stopCameraStreams(oldest);
     }
@@ -279,14 +280,18 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const watches = (entry, machine) => Boolean(entry) && roleOf(entry) !== null && canWatch(actorOf(entry), store.state, machine.id);
   // MVP-04.2 : `permission` = type de commande (job, start, controls, files) ou `emergency`, toujours permis.
   const operates = (entry, machine, permission) => Boolean(entry) && roleOf(entry) !== null && canOperate(actorOf(entry), store.state, machine.id, permission);
-  function withinLimit(route) {
+  // Fenêtre d'une minute par clé. Clés libres (identifiant de connexion) : compteurs expirés purgés et nombre borné,
+  // une saturation refuse au lieu de grossir la mémoire.
+  function withinLimit(route, max = 8) {
     const now = Date.now();
     let bucket = attempts.get(route);
     if (!bucket || bucket.reset <= now) {
+      if (attempts.size >= 1024) for (const [key, entry] of attempts) if (entry.reset <= now) attempts.delete(key);
+      if (attempts.size >= 1024) return false;
       bucket = { count: 0, reset: now + minute };
       attempts.set(route, bucket);
     }
-    return ++bucket.count <= 8;
+    return ++bucket.count <= max;
   }
   function requireJson(req, res) {
     if (req.headers.origin !== publicUrl.origin) {
