@@ -51,6 +51,7 @@ import { createAlertMonitor } from '../src/application/alerts.ts';
 import { alertKinds, createAlertFeed } from '../src/application/alert-feed.ts';
 import { createHistory } from '../src/application/history.ts';
 import { createLibrary } from '../src/application/library.ts';
+import { createSlicerCatalog } from '../src/application/slicer/catalog.ts';
 import { createWebPush, pushSubscription } from '../src/application/web-push.ts';
 import { openStore } from './store.mjs';
 import { validateControl } from './manual-controls.mjs';
@@ -142,7 +143,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000 } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000, slicer = null } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -1279,6 +1280,18 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     return role === 'admin' || (role === 'operator' && commandsOf(store.state, viewer.username).includes('files'));
   };
   const libraryList = (viewer) => ({ files: library.list(), limits: library.limits(), canUpload: libraryWriter(viewer) });
+  // Slicer local facultatif (MVP-13b) : profils lus à la demande, seulement si le module est configuré.
+  const slicerCatalog = slicer ? createSlicerCatalog(slicer.profiles) : null;
+  const slicerInstalled = () => slicerCatalog?.available() === true;
+  const slicerService = {
+    status: viewer => ({ installed: slicerInstalled(), canSlice: slicerInstalled() && libraryWriter(viewer), printers: slicerInstalled() ? slicerCatalog.printers() : [] }),
+    options(_viewer, printer) {
+      if (!slicerInstalled()) throw new HttpError(503, 'slicer-unavailable');
+      const options = slicerCatalog.options(printer);
+      if (!options) throw new HttpError(404, 'missing');
+      return options;
+    },
+  };
   const libraryService = {
     list: viewer => libraryList(viewer),
     remove(viewer, id) {
@@ -1561,6 +1574,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     audit: { read: query => audit.read(query) },
     history: { read: (viewer, query) => history.read({ ...query, scope: historyScope(viewer) }) },
     library: libraryService,
+    slicer: slicerService,
     alerts: {
       list: viewer => alertsFor(viewer),
       markRead: (viewer, upTo) => { alertFeed.markRead(viewer.username, upTo); return alertsFor(viewer); },
@@ -1664,11 +1678,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       process.exit(1);
     }
   }
+  // Slicer local facultatif (MVP-13b) : absent sans FABCORE_SLICER_COMMAND.
+  const { loadSlicerConfig } = await import('../src/config/slicer.ts');
+  let slicer;
+  try { slicer = loadSlicerConfig(process.env); }
+  catch (failure) {
+    console.error(`FabCore · configuration du slicer invalide (${failure.message}) : vérifier ${failure.variable ?? 'la configuration'}.`);
+    process.exit(1);
+  }
   const accountAuth = loadAccountAuth(process.env.FABCORE_ACCOUNT_AUTH_FILE, process.env.FABCORE_RECOVERY_CODE);
   const recovery = accountAuth.recovery;
   if (recovery) console.warn('FabCore · récupération locale active. Retirez FABCORE_RECOVERY_CODE après intervention.');
   const { server, token } = createFabCore({ directory, ...(store ? { store } : {}), origin,
-    oidc: recovery ? null : createOidc(origin), accountAuth, logLevel });
+    oidc: recovery ? null : createOidc(origin), accountAuth, logLevel, slicer });
   if (store) server.on('close', () => { void store.close(); });
   server.listen(port, host, () => {
     console.log(`FabCore · ${origin.origin}`);

@@ -6242,6 +6242,270 @@
         }
       }
     },
+    "/api/slicer": {
+      "get": {
+        "summary": "État du slicer local et imprimantes proposées",
+        "tags": [
+          "fichiers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slicer local facultatif (MVP-13b).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "installed",
+                    "canSlice",
+                    "printers"
+                  ],
+                  "properties": {
+                    "installed": {
+                      "type": "boolean"
+                    },
+                    "canSlice": {
+                      "type": "boolean"
+                    },
+                    "printers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "vendor",
+                          "model",
+                          "nozzle"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Nom exact du profil machine OrcaSlicer."
+                          },
+                          "vendor": {
+                            "type": "string"
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "nozzle": {
+                            "type": "string",
+                            "description": "Diamètre de buse en mm."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Slicer local facultatif (MVP-13b)."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slicer/options": {
+      "get": {
+        "summary": "Réglages d’impression et matières compatibles avec une imprimante du slicer local",
+        "tags": [
+          "fichiers"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "printer",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Réglages d’impression et matières compatibles avec une imprimante.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "printer",
+                    "processes",
+                    "filaments"
+                  ],
+                  "properties": {
+                    "printer": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "vendor",
+                        "model",
+                        "nozzle"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "Nom exact du profil machine OrcaSlicer."
+                        },
+                        "vendor": {
+                          "type": "string"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "nozzle": {
+                          "type": "string",
+                          "description": "Diamètre de buse en mm."
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "processes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "layerHeight"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "layerHeight": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "filaments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "type",
+                          "vendor",
+                          "generic"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "vendor": {
+                            "type": "string"
+                          },
+                          "generic": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Réglages d’impression et matières compatibles avec une imprimante."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Santé du serveur et du stockage",

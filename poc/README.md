@@ -271,6 +271,10 @@ FabCore lit le numéro de série et l’état de la M2. À l’ajout, il mémori
 | `FABCORE_ORIGIN` | `http://127.0.0.1:3000` si port par défaut | Origine exacte utilisée par le navigateur |
 | `FABCORE_DATA` | `.fabcore` | Répertoire de stockage |
 | `FABCORE_DATABASE_URL` | absent | PostgreSQL ≥ 16 (`postgres://…`) : remplace `state.json` ; schéma migré au démarrage. Fichiers et journaux restent dans `FABCORE_DATA` |
+| `FABCORE_SLICER_COMMAND` | absent | Slicer local facultatif (MVP-13b) : chemin absolu de `AppRun` d’OrcaSlicer 2.5.4 extrait. Absent : tranchage non installé |
+| `FABCORE_SLICER_PROFILES` | absent | Chemin absolu des profils système JSON de la même version (`resources/profiles` de l’étiquette `v2.5.4` du dépôt OrcaSlicer) ; obligatoire avec `FABCORE_SLICER_COMMAND` |
+| `FABCORE_SLICER_MEMORY_MB` | `1024` | Mémoire maximale d’un tranchage (256 à 65 536 Mo) ; au-delà, le tranchage est arrêté (« mémoire insuffisante ») |
+| `FABCORE_SLICER_TIMEOUT_S` | `600` | Durée maximale d’un tranchage (30 à 7 200 s) |
 
 ### Passer de state.json à PostgreSQL (MIG-04)
 

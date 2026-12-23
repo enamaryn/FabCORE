@@ -644,6 +644,38 @@
     ]
   },
   {
+    "id": "slicer",
+    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3)",
+    "files": [
+      "src/application/slicer/catalog.ts",
+      "src/application/slicer/settings.ts",
+      "src/application/slicer/runner.ts",
+      "src/config/slicer.ts",
+      "src/http/routes/slicer.ts",
+      "poc/server.mjs"
+    ],
+    "symbols": [
+      "createSlicerCatalog",
+      "sliceSettings",
+      "sliceArguments",
+      "createSlicerRunner",
+      "loadSlicerConfig",
+      "slicerRoutes",
+      "slicerService"
+    ],
+    "tests": [
+      "src/application/slicer/slicer.test.ts",
+      "src/config/slicer.test.ts",
+      "poc/slicer-http.test.mjs"
+    ],
+    "docs": [
+      "docs/research/SLICER-ORCASLICER.md",
+      "docs/MVP.md",
+      "docs/PRODUCT.md",
+      "poc/README.md"
+    ]
+  },
+  {
     "id": "install",
     "title": "Installation, mise à jour et données",
     "files": [
