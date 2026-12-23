@@ -7,8 +7,8 @@ Contrôles transverses déjà en place pour tous les écrans : affichage FR/EN s
 | Case | État | Preuve dans le code | Écart restant |
 | --- | --- | --- | --- |
 | 02.1 Navigation | Fait | `Shell.tsx` : barre latérale complète ; barre mobile Atelier, Machines, Alertes, Plus ; `MorePage.tsx` : Caméras, Bibliothèque, Projets, Production, Historique, et l’administration pour l’administrateur | Avant cette revue, la barre mobile affichait six liens et aucune page « Plus » · `web/test/components.test.mjs`, `e2e/affichage.e2e.mjs` |
-| 02.4 Vue d’ensemble | Écart | `FleetPage.tsx` (`overview`) : quatre indicateurs, machines, lien vers l’historique | « Activité récente » ne montre que les changements d’état vus depuis l’ouverture de la page, perdus au rechargement. L’historique serveur (MVP-09.1) existe et doit l’alimenter |
-| 02.5 Parc | Écart | `FleetPage.tsx` : cartes, liste (`MachineList`), parc vide, chargement et erreur avec « Réessayer » (`App.tsx` → `Workshop`) | Aucun filtre par état, donc pas d’état « aucune machine pour ce filtre » |
+| 02.4 Vue d’ensemble | Fait | `FleetPage.tsx` (`overview`) : quatre indicateurs, machines ; « Activité récente » : cinq derniers événements de l’historique serveur (`ActivityList.tsx`, `App.tsx` → `Workshop`), relus à chaque changement d’état et toutes les 30 s | Avant cette revue, l’activité ne montrait que les changements vus depuis l’ouverture de la page · `web/test/components.test.mjs`, `e2e/parcours.e2e.mjs` |
+| 02.5 Parc | Fait | `FleetPage.tsx` : cartes, liste (`MachineList`), filtre par état, « Aucune machine pour cet état » avec retour à tout le parc, parc vide, chargement et erreur avec « Réessayer » (`App.tsx` → `Workshop`) | — · `web/test/components.test.mjs`, `e2e/parcours.e2e.mjs` |
 | 02.6 Fiche machine | Fait | `MachineDetail.tsx` : sept états (`StatusBadge`), commandes masquées à l’observateur, confirmation d’annulation, d’arrêt d’urgence et des commandes sensibles (`PrintConfirmation`, `controls/shared.tsx`) | — · tests `web/test/cockpit.test.mjs`, `web/test/controls.test.mjs` |
 | 02.7 Ajout et découverte | Fait | « Ajouter une machine » depuis le parc → `AddMachinePage.tsx` : scan du réseau local ou saisie manuelle. Réservé à l’administrateur | — · `web/test/machine-admin.test.mjs`, `poc/machine-writes.test.mjs` |
 | 02.8 Caméras | Fait | `CamerasPage.tsx` : mur, plein écran, caméra indisponible et reconnexion (MVP-07) | — · `web/test/cameras.test.mjs` |
@@ -28,5 +28,5 @@ Contrôles transverses déjà en place pour tous les écrans : affichage FR/EN s
 ## Développements prévus
 
 1. ~~Navigation mobile Atelier, Machines, Alertes, Plus, avec une page « Plus » ; message « réservé à l’administrateur » sur les écrans d’administration (02.1, 02.13, 02.18).~~ Fait.
-2. Filtre par état du parc et activité récente lue dans l’historique serveur (02.4, 02.5).
+2. ~~Filtre par état du parc et activité récente lue dans l’historique serveur (02.4, 02.5).~~ Fait.
 3. Écran Catalogue de connecteurs et vocabulaire par famille dans le parc (02.16, 02.17).

@@ -27,7 +27,7 @@ test('React : catalogues complets FR/EN, aucune clé orpheline et syntaxe ICU va
   }
 });
 test('React parc : toutes les machines, inconnus explicites, texte échappé, aucune caméra et observateur sans ajout', () => {
-  const html = render(FleetPage, { machines: Array.from({ length: 8 }, (_, i) => ({ ...machine, id: 'test-' + i })), overview: true, role: 'observer', events: [] });
+  const html = render(FleetPage, { machines: Array.from({ length: 8 }, (_, i) => ({ ...machine, id: 'test-' + i })), overview: true, role: 'observer', activity: [] });
   assert.equal((html.match(/<article/g) ?? []).length, 8);
   assert.match(html, /&lt;img/); assert.doesNotMatch(html, /onerror="|<img|<video|camera\/|screen=add/);
   assert.match(html, /Non communiqué/); assert.doesNotMatch(html, /0 °C/);
@@ -49,7 +49,7 @@ test('React parc (MVP-06.1, 06.5) : liste par ligne, temps écoulé et restant e
   assert.match(native, /Écoulé 1 h 00 · <span title="Durée restante donnée par la machine\.">reste 30 min/);
   assert.match(render(JobTimes, { machine: { ...printing, job: undefined, remainingSeconds: 600, checkedAt: new Date(now).toISOString() }, now }), /^<small class="job-times"><span[^>]*>reste 10 min<\/span><\/small>$/);
   // La page propose les deux affichages ; les cartes restent l'affichage par défaut.
-  const page = render(FleetPage, { machines: [printing], overview: false, role: 'observer', events: [] });
+  const page = render(FleetPage, { machines: [printing], overview: false, role: 'observer', activity: [] });
   assert.match(page, /aria-pressed="true"[^>]*>Cartes/); assert.match(page, />Liste</); assert.match(page, /<article/);
 });
 test('React pastilles : priorité des modules réels, actif, multi-module compact et couleur confinée', () => {
@@ -108,4 +108,20 @@ test('React navigation mobile : Atelier, Machines, Alertes, Plus ; Plus allumé 
   assert.match(render(MorePage, { role: 'admin' }), /href="#access"[\s\S]*href="#setup"/);
   const denied = render(AdminOnly, { role: 'observer' });
   assert.match(denied, /Écran réservé à l’administrateur/); assert.match(denied, /Observateur/); assert.match(denied, /href="#home"/);
+});
+test('React vue d’ensemble et parc (MVP-02.4, 02.5) : activité de l’historique serveur, filtre par état sur l’écran Machines', () => {
+  const events = [
+    { type: 'event', id: 'e1', at: '2026-12-23T10:00:00.000Z', machineId: 'm-1', name: 'Voron <b>', kind: 'status', from: 'printing', status: 'done' },
+    { type: 'event', id: 'e2', at: '2026-12-23T09:00:00.000Z', machineId: 'm-1', name: 'Voron <b>', kind: 'command', command: 'pause', actor: 'julie' },
+  ];
+  const overview = render(FleetPage, { machines: [machine], overview: true, role: 'observer', activity: events });
+  assert.match(overview, /Activité récente/); assert.match(overview, /Voron &lt;b&gt;/); assert.match(overview, /href="#machine\/m-1"/);
+  assert.equal((overview.match(/class="activity row"/g) ?? []).length, 2);
+  assert.doesNotMatch(overview, /Tous les états/, 'vue d’ensemble : pas de filtre');
+  assert.match(render(FleetPage, { machines: [machine], overview: true, role: 'observer', activity: [] }), /Aucun événement enregistré/);
+  assert.match(render(FleetPage, { machines: [machine], overview: true, role: 'observer', activity: 'failed' }), /Activité récente indisponible/);
+  assert.match(render(FleetPage, { machines: [machine], overview: true, role: 'observer' }), /Chargement de l’activité/);
+  const fleet = render(FleetPage, { machines: [machine], overview: false, role: 'observer' });
+  assert.match(fleet, /<option value=""[^>]*>Tous les états<\/option>/); assert.match(fleet, /<option value="paused">En pause<\/option>/);
+  assert.doesNotMatch(render(FleetPage, { machines: [], overview: false, role: 'observer' }), /Tous les états/, 'parc vide : pas de filtre');
 });

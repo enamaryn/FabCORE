@@ -57,10 +57,3 @@ export type MachineData = Static<typeof FleetMachine> & {
   manualSpool?: ManualSpool | null;
   issue?: string | null;
 };
-export interface ActivityEntry {
-  id: string;
-  machineId: string;
-  machineName: string;
-  status: MachineData['status'];
-  at: string;
-}

@@ -10,7 +10,7 @@
   "viewHistory": "Voir l’historique",
   "emptyAdmin": "Le parc est vide. Ajoutez une machine pour commencer.",
   "emptyObserver": "Aucune machine dans votre parc.",
-  "noEvents": "Aucun événement reçu pendant cette session.",
+  "noEvents": "Aucun événement enregistré pour le moment.",
   "noJob": "Aucune fabrication communiquée",
   "progressUnknown": "Progression non communiquée",
   "progressFor": "Progression de {name}",
@@ -62,5 +62,11 @@
     "times": "Temps",
     "temperatures": "Températures"
   },
-  "cameras": "Caméras"
+  "cameras": "Caméras",
+  "filter": "État",
+  "allStatuses": "Tous les états",
+  "noMatch": "Aucune machine pour cet état.",
+  "clearFilter": "Afficher tout le parc",
+  "activityLoading": "Chargement de l’activité…",
+  "activityFailed": "Activité récente indisponible. Consultez l’historique."
 }

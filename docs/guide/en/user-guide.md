@@ -10,8 +10,8 @@ The side menu opens the screens below. On phones, the bottom bar offers **Worksh
 
 | Screen | Content |
 | --- | --- |
-| **Overview** | Workshop status, running machines, recent activity |
-| **Machines** | The whole fleet, as cards or a list, and each machine page |
+| **Overview** | Workshop status, running machines, latest history events |
+| **Machines** | The whole fleet, as cards or a list, filterable by status, and each machine page |
 | **Cameras** | Wall of the cameras your account may watch |
 | **Library** | Files kept in FabCore, ready to send to a machine |
 | **History** | Past jobs and events |

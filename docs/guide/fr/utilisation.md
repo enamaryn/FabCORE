@@ -10,8 +10,8 @@ Le menu latéral donne accès aux écrans ci-dessous. Sur téléphone, la barre 
 
 | Écran | Contenu |
 | --- | --- |
-| **Vue d’ensemble** | État de l’atelier, machines en cours, activité récente |
-| **Machines** | Tout le parc, en cartes ou en liste, et l’accès à chaque fiche |
+| **Vue d’ensemble** | État de l’atelier, machines en cours, derniers événements de l’historique |
+| **Machines** | Tout le parc, en cartes ou en liste, filtrable par état, et l’accès à chaque fiche |
 | **Caméras** | Mur des caméras permises à votre compte |
 | **Bibliothèque** | Fichiers gardés dans FabCore, à envoyer vers une machine |
 | **Historique** | Fabrications passées et événements |

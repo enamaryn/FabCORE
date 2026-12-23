@@ -139,6 +139,23 @@ test('historique : le lancement confirmé est consigné', async () => {
   await page.getByRole('main').getByText(/piece\.gcode/).first().waitFor();
 });
 
+test('parc : filtre par état, aucun résultat puis tout le parc ; activité récente lue sur le serveur', async () => {
+  await page.goto(bench.origin + '/app#machines');
+  await page.getByRole('heading', { name: 'Machines', exact: true }).first().waitFor();
+  const cards = page.locator('article.machine');
+  const total = await cards.count();
+  assert.ok(total > 0);
+  await page.getByLabel('État').selectOption('offline');
+  await page.getByText('Aucune machine pour cet état.').waitFor();
+  assert.equal(await cards.count(), 0);
+  await button('Afficher tout le parc').click();
+  assert.equal(await cards.count(), total);
+  // Vue d'ensemble : activité de l'historique serveur, conservée au rechargement.
+  await page.goto(bench.origin + '/app#home');
+  await page.reload();
+  await page.locator('.activity-list .activity').first().waitFor();
+});
+
 test('déconnexion : retour à l’écran de connexion, API refusée', async () => {
   await page.locator('summary', { hasText: 'Compte' }).click();
   await button('Déconnexion').click();
