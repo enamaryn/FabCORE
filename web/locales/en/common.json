@@ -6,7 +6,6 @@
   "security": "Security · 2FA",
   "account": "Account and settings",
   "logout": "Sign out",
-  "changeLanguage": "Change language",
   "language": "Language: {language}",
   "themeLabel": "Theme: {theme}",
   "theme": {

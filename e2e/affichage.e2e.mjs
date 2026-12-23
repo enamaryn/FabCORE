@@ -90,7 +90,7 @@ test('langue : bascule français → anglais depuis le menu du compte, conservé
     await page.goto(`${bench.origin}/app#history`);
     await page.getByRole('heading', { name: 'Historique' }).first().waitFor();
     await page.locator('summary', { hasText: 'Compte et paramètres' }).click();
-    await page.getByRole('button', { name: 'Changer de langue' }).click();
+    await page.getByRole('button', { name: 'Langue : Français' }).click();
     await page.getByRole('heading', { name: 'History' }).first().waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
     await page.reload();

@@ -389,11 +389,12 @@
   },
   {
     "id": "e2e",
-    "title": "Parcours navigateur et affichage responsive FR/EN (MVP-12.2, MVP-12.3)",
+    "title": "Parcours navigateur, affichage responsive FR/EN et accessibilité WCAG (MVP-12.2 à 12.4)",
     "files": [
       "e2e/bench.mjs",
       "e2e/parcours.e2e.mjs",
       "e2e/affichage.e2e.mjs",
+      "e2e/accessibilite.e2e.mjs",
       ".github/workflows/ci.yml",
       "web/src/app.css"
     ],
@@ -403,7 +404,8 @@
     ],
     "tests": [
       "e2e/parcours.e2e.mjs",
-      "e2e/affichage.e2e.mjs"
+      "e2e/affichage.e2e.mjs",
+      "e2e/accessibilite.e2e.mjs"
     ],
     "docs": [
       "CONTRIBUTING.md"
