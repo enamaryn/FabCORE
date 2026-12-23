@@ -19,7 +19,7 @@ The side menu opens the screens below. On phones, the bottom bar offers **Worksh
 | **Projects** | Kanban of creative projects, from idea to deliverable |
 | **Production** | Schedule of jobs to produce, per machine |
 
-The **Account and settings** menu holds the language (French or English), the theme (dark, light or system), **Security · 2FA**, the installed version and, for administrators, **Diagnostics**, **Audit log**, **Notifications**, accounts and the **Setup wizard** (also listed under **More** on phones). Another role opening one of these screens from a link sees “Administrator-only screen”. Screens update by themselves: no need to reload the page.
+The **Account and settings** menu holds the language (French or English), the theme (dark, light or system, kept on every device the account signs in from), **Security · 2FA**, the installed version and, for administrators, **Diagnostics**, **Audit log**, **Notifications**, accounts and the **Setup wizard** (also listed under **More** on phones). Another role opening one of these screens from a link sees “Administrator-only screen”. Screens update by themselves: no need to reload the page.
 
 FabCore can be installed as an app on a phone or computer (PWA): choose “Install” in the browser or, on iPhone, **Share → Add to Home Screen**.
 

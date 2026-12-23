@@ -149,6 +149,8 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       if (data.authenticated && (typeof data.username !== 'string' || !['admin', 'operator', 'observer'].includes(data.role ?? ''))) throw new ApiError('response', 502);
       return data;
     },
+    /** MVP-01.7 : thème du compte, retrouvé sur ses autres appareils. */
+    async savePreferences(theme: 'dark' | 'light' | 'system'): Promise<void> { await request('account/preferences', { theme }); },
     async fleet(signal?: AbortSignal): Promise<MachineData[]> {
       const value = await request('machines', undefined, signal);
       if (!value || typeof value !== 'object' || !('machines' in value) || !Array.isArray(value.machines)) throw new ApiError('response', 502);

@@ -33,4 +33,24 @@ export default tseslint.config(
       ] }],
     },
   },
+  {
+    // ADR 0003 · MVP-01.1 : les cas d'usage ne dépendent ni du HTTP, ni du stockage, ni du chargement de configuration.
+    files: ['src/application/**/*.ts'],
+    ignores: ['src/application/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['**/http/**', '**/persistence/**', '**/config/**'], message: 'L’application ne dépend que du domaine ; le HTTP, le stockage et la configuration l’appellent (ADR 0003).' },
+      ] }],
+    },
+  },
+  {
+    // ADR 0003 · MVP-01.1 : adaptateurs séparés ; les routes passent par l'application, jamais directement par le stockage.
+    files: ['src/http/**/*.ts', 'src/config/**/*.ts', 'src/persistence/**/*.ts'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [
+        { group: ['**/http/**', '../persistence/**', '../../persistence/**'], message: 'Un adaptateur n’importe pas un autre adaptateur ; passer par l’application (ADR 0003).' },
+      ] }],
+    },
+  },
 );

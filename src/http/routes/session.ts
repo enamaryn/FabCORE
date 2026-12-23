@@ -13,6 +13,7 @@ export const SessionState = Type.Object({
   oidcEnabled: Type.Optional(Type.Literal(true)),
   commands: Type.Optional(Type.Array(Type.Union([Type.Literal('job'), Type.Literal('start'), Type.Literal('controls'), Type.Literal('files')]), {
     description: 'Opérateur (MVP-04.2) : types de commande permis sur ses machines ; l’arrêt d’urgence reste toujours permis.' })),
+  theme: Type.Optional(Type.Union([Type.Literal('dark'), Type.Literal('light'), Type.Literal('system')], { description: 'MVP-01.7 : thème enregistré pour ce compte ; absent : préférence du navigateur.' })),
 }, { additionalProperties: false });
 export type SessionState = Type.Static<typeof SessionState>;
 
@@ -25,6 +26,8 @@ export interface SessionDependencies {
   viewer(request: IncomingMessage): Viewer | null;
   /** Types de commande d'un opérateur (MVP-04.2). */
   commands?(username: string): readonly ('job' | 'start' | 'controls' | 'files')[];
+  /** Thème enregistré pour le compte (MVP-01.7). */
+  theme?(username: string): 'dark' | 'light' | 'system' | undefined;
 }
 
 /** État de session public : lu par l'interface avant connexion, sans exiger de session. */
@@ -43,6 +46,7 @@ export const sessionRoutes = (dependencies: SessionDependencies): RouteModule =>
       installed: dependencies.installed(), authenticated: Boolean(viewer),
       username: viewer?.username ?? null, ...(viewer ? { role: viewer.role } : {}),
       ...(viewer?.role === 'operator' && dependencies.commands ? { commands: [...dependencies.commands(viewer.username)] } : {}),
+      ...(viewer && dependencies.theme?.(viewer.username) ? { theme: dependencies.theme(viewer.username)! } : {}),
       ...(dependencies.oidcOnly?.() ? { oidcOnly: true as const } : {}),
       ...(dependencies.oidcEnabled() ? { oidcEnabled: true as const } : {}),
     };

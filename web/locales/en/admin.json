@@ -60,6 +60,7 @@
       "setup": "Administrator creation",
       "oidc-callback": "Pocket ID sign-in",
       "account-totp": "Personal 2FA",
+      "account-preferences": "Account theme",
       "observers": "Account creation",
       "users-access": "Account role and rights",
       "users-disabled": "Account enabled or disabled",

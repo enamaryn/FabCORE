@@ -56,6 +56,7 @@
     "print": "Klipper reports a print error.",
     "connection": "FabCore cannot reach Moonraker.",
     "moonraker-shutdown": "Klipper emergency shutdown: restart the firmware.",
+    "read-timeout": "The machine no longer answers within the read deadline. Other machines stay monitored; FabCore retries on its own.",
     "cloud-removed": "Cloud connection removed: delete this machine and add it over LAN."
   },
   "diagnostic": {

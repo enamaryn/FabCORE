@@ -118,7 +118,12 @@ function fileValidator(kind, definition) {
   return definition?.projects ? productionPath : filePath;
 }
 
-function monitor(readPrinter) {
+// Isolation par machine (MVP-01.5) : une lecture qui ne répond pas dans ce délai ne retient ni le parc, ni le flux SSE,
+// ni la boucle d'alertes. La lecture en cours n'est pas relancée : on attend qu'elle se termine (délais des connecteurs).
+export const READ_DEADLINE_MS = 8000;
+const unanswered = () => ({ status: 'offline', issue: 'read-timeout', progress: 0, nozzle: null, bed: null, file: '' });
+
+function monitor(readPrinter, deadlineMs = READ_DEADLINE_MS) {
   const cache = new Map();
   function snapshot(machine) {
     let entry = cache.get(machine.id);
@@ -126,7 +131,9 @@ function monitor(readPrinter) {
       entry = { current: { status: 'connecting', issue: null, progress: 0, nozzle: null, bed: null, file: '' }, next: 0 };
       cache.set(machine.id, entry);
     }
+    if (entry.pending && Date.now() - entry.started > deadlineMs) entry.current = unanswered();
     if (!entry.pending && Date.now() >= entry.next) {
+      entry.started = Date.now();
       entry.pending = Promise.resolve().then(() => readPrinter(machine)).then(
         (result) => { entry.current = result; },
         (error) => {
@@ -145,7 +152,7 @@ function monitor(readPrinter) {
   return snapshot;
 }
 
-export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000, slicer = null } = {}) {
+export function createFabCore({ directory, store: storage = openStore(directory), origin, readPrinter, readOcto, readPrusa, crealityConnect, sendCommand, sendGcode, fetchFiles, readCC2, identifyCC2, readCC1, bambu, ray5, activationToken, networks = discoveryNetworks, scan = scanNetwork, openCamera, oidc: envOidc, oidcFetch, accountAuth = loadAccountAuth(), notify = sendNotification, logLevel = 'debug', eventHeartbeatMs = 15_000, versionFetch, alertIntervalMs = 15_000, pushFetch, ntfyProbe = checkNtfy, ntfyCheckMs = 5 * 60_000, slicer = null, readDeadlineMs = READ_DEADLINE_MS } = {}) {
   const publicUrl = new URL(origin);
   if (!['http:', 'https:'].includes(publicUrl.protocol) || publicUrl.href !== publicUrl.origin + '/') {
     throw new Error('FABCORE_ORIGIN doit contenir une origine HTTP ou HTTPS.');
@@ -213,7 +220,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const snapshot = monitor(async (machine) => {
     const { serial, fingerprint, jobId, ...telemetry } = await connectors.read(machine.kind ?? 'klipper', machine);
     return telemetry;
-  });
+  }, readDeadlineMs);
   const klipperConfig = createMoonrakerConfig({ encodePath, validOrigin: moonrakerOrigin, multipart, readResponse: readMoonrakerResponse }, fetchFiles ?? fetch);
   const tramming = createMoonrakerTramming({ validOrigin: moonrakerOrigin, readResponse: readMoonrakerResponse }, fetchFiles ?? fetch);
   const trammingCycles = new Map();
@@ -1190,6 +1197,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       return result;
     },
     setDisabled: async data => { const result = await accountService.setDisabled(data); securityNotice(result.username, result.disabled ? 'account-disabled' : 'account-enabled'); revokeCameraStreams(); events.close(subscriber => roleOf(sessions.get(subscriber.session)) === null); events.publish('fleet.changed', { machineId: null }); return result; },
+    setPreferences: (viewer, data) => accountService.savePreferences(viewer.username, data),
     removeTotp: async data => { const result = await accountService.removeTotp(data); securityNotice(result.username, 'totp-removed'); return result; },
     setAccess: async data => { const result = await accountService.setAccess(data); revokeCameraStreams(); events.publish('fleet.changed', { machineId: null }); return result; },
     // MVP-04.2 : un groupe modifié ou supprimé change le parc visible des opérateurs concernés.
@@ -1241,10 +1249,16 @@ export function createFabCore({ directory, store: storage = openStore(directory)
   const notificationView = (view) => ({ ...view, status: { ntfy: ntfyHealth.status(ntfyOn()) } });
   // Service de lecture du parc, appelé par la route typée GET /api/machines.
   // Télémétrie d'une machine telle que servie par GET /api/machines (lecture directe ou instantané en cache).
+  // Lecture directe (connecteurs `live`) bornée par machine (MVP-01.5) : une session bloquée ne retient pas le reste du parc.
+  async function withinDeadline(reading) {
+    let timer;
+    const late = new Promise(resolve => { timer = setTimeout(() => resolve(unanswered()), readDeadlineMs); timer.unref?.(); });
+    try { return await Promise.race([reading, late]); } finally { clearTimeout(timer); }
+  }
   async function telemetryOf(machine) {
     if (machine.kind === 'bambu-cloud') return { status: 'offline', issue: 'cloud-removed', progress: 0, nozzle: null, bed: null, file: '' };
     try {
-      const telemetry = (connectorDefinition(machine.kind ?? 'klipper')?.live ? await connectors.read(machine.kind, machine) : null) ?? snapshot(machine);
+      const telemetry = (connectorDefinition(machine.kind ?? 'klipper')?.live ? await withinDeadline(connectors.read(machine.kind, machine)) : null) ?? snapshot(machine);
       if (!['connecting', 'ready', 'printing', 'paused', 'done', 'offline', 'error'].includes(telemetry?.status)) throw new Error('invalid-telemetry');
       try { await projectService.observeExecution(machine.id, telemetry); } catch { /* A planning storage failure must not hide machine telemetry. */ }
       return telemetry;
@@ -1591,7 +1605,7 @@ export function createFabCore({ directory, store: storage = openStore(directory)
     projects: { ...projectService, scopeOf: viewer => { const entry = sessions.get(viewer.session); return roleOf(entry) === null ? new Set() : machineScope(actorOf(entry), store.state); } },
     session: { installed: () => Boolean(store.state.admin), oidcEnabled, oidcOnly,
       secondFactor: () => recovery ? 'recovery' : accountAuth.totp || enrollment.any() ? 'totp' : undefined, viewer: viewerOf,
-      commands: username => commandsOf(store.state, username) },
+      commands: username => commandsOf(store.state, username), theme: username => accountService.preferences(username).theme },
     diagnostics: { view: () => diagnostics.view(), fleet: () => store.state.machines.map(({ id, name }) => ({ id, name })) },
     audit: { read: query => audit.read(query) },
     history: { read: (viewer, query) => history.read({ ...query, scope: historyScope(viewer) }) },

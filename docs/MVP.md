@@ -12,7 +12,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | Étape | Contenu | État |
 | --- | --- | --- |
 | MVP-00 | Cadrage et décisions d’architecture | En cours |
-| MVP-01 | Socle technique et migration TypeScript | En cours : outillage/contrats fusionnés, connecteurs en migration |
+| MVP-01 | Socle technique et migration TypeScript | Développement terminé (01.1, 01.5 et 01.7 en revue) ; recettes R4.9 et R11.3 à faire |
 | MVP-02 | Interface complète de la maquette UX/UI | En cours |
 | MVP-03 | Installation, mise à jour et administration | Développement terminé, recette sur site à faire |
 | MVP-04 | Comptes, rôles et permissions | Fusionné (recette à faire) |
@@ -46,20 +46,20 @@ En cours. Décisions acquises synthétisées dans le [bilan](POC-BILAN.md) ; cho
 
 ## MVP-01 · Socle technique et migration TypeScript
 
-En cours. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stockage PostgreSQL avec import JSON et les événements SSE sont intégrés. La recette de la candidate doit encore confirmer la restauration et le retour arrière sur l’installation cible.
+Développement terminé, en revue. MIG-01 et MIG-02 sont fusionnés. Le socle Fastify et OpenAPI, le stockage PostgreSQL avec import JSON et les événements SSE sont intégrés. Revue du 23 décembre 2026 : 01.1, 01.5 et 01.7 complétés (voir ces cases). La recette de la candidate doit encore confirmer la restauration et le retour arrière sur l’installation cible, puis R4.9 et R11.3.
 
 - [x] MVP-01.0 Migration vers TypeScript :
   - [x] Outillage : Node.js LTS, `tsconfig` strict, lint, formatage limité aux fichiers migrés.
   - [x] Types partagés : machine, télémétrie, capacités, événements, erreurs.
   - [x] Connecteurs du POC migrés un par un, tests existants conservés et verts (`connectors/`, MIG-02).
   - [x] Serveur HTTP et routes migrés, comportement inchangé (Fastify, #115). Une partie des gestionnaires reste en JavaScript dans `poc/server.mjs`.
-- [ ] MVP-01.1 Structure du monolithe modulaire : présentation, authentification, utilisateurs, registre des machines, connecteurs, commandes, télémétrie, événements, notifications, fichiers, administration.
+- [x] MVP-01.1 Structure du monolithe modulaire : présentation, authentification, utilisateurs, registre des machines, connecteurs, commandes, télémétrie, événements, notifications, fichiers, administration. Couches et modules selon l’[ADR 0003](adr/0003-frontieres.md) : `web/` (présentation), `src/domain/` (machine, capacités, télémétrie, commandes, événements), `src/application/` (comptes et droits, registre des connecteurs, notifications, alertes, bibliothèque, historique, audit), `src/http/` (routes), `src/persistence/`, `connectors/`. Sens des dépendances contrôlé par le lint : domaine, connecteurs, et depuis cette revue application et adaptateurs (HTTP, stockage, configuration). Limite connue : une partie des gestionnaires reste dans `poc/server.mjs` (voir 01.0), à déplacer au fil des évolutions, sans réécriture globale.
 - [x] MVP-01.2 Persistance et migrations versionnées, avec migration des installations POC (PostgreSQL, `fabcore import`, MIG-04). Bascule d’une installation réelle à faire en recette.
 - [x] MVP-01.3 API REST documentée (OpenAPI), contrôlée en CI.
 - [x] MVP-01.4 Temps réel (SSE ou WebSocket) sécurisé (`/api/events` réservé aux sessions, MIG-05).
-- [ ] MVP-01.5 Isolation des connecteurs : délais, reconnexions et erreurs indépendants par machine.
+- [x] MVP-01.5 Isolation des connecteurs : délais, reconnexions et erreurs indépendants par machine. Erreurs et reconnexions : déjà isolées (session et cache par machine, `poc/fleet-async.test.mjs`). Délais : une lecture qui ne répondait jamais bloquait toute la liste du parc, le flux SSE et la boucle d’alertes ; chaque lecture est désormais bornée à 8 s par machine (`read-timeout`), sans relance de la lecture en cours. Recette R11.3.
 - [x] MVP-01.6 i18n centralisée FR/EN : catalogues de traductions, dates et unités localisées, test de complétude (ICU, `web/test/components.test.mjs`).
-- [ ] MVP-01.7 Application React : design system en tokens repris de [design/](../design/README.md), composants de base, thèmes sombre, clair et système, préférence par utilisateur. Fait sauf la préférence par utilisateur, aujourd’hui enregistrée dans le navigateur.
+- [x] MVP-01.7 Application React : design system en tokens repris de [design/](../design/README.md), composants de base, thèmes sombre, clair et système, préférence par utilisateur. Thème enregistré par compte côté serveur (`POST /api/account/preferences`, renvoyé par `GET /api/session`), retrouvé sur tous les appareils ; le navigateur en garde une copie pour l’écran de connexion. Recette R4.9.
 - [x] MVP-01.8 Intégration continue : tests, lint, typecheck et vérification des licences à chaque PR (Node 24 et 26, PostgreSQL 16).
 
 ## MVP-02 · Interface complète de la maquette UX/UI

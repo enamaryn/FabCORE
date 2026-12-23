@@ -5,7 +5,8 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { camerasOf, commandKinds, commandList, commandsOf, groupList, machineList, withoutGroup, type CommandKind, type MachineAccess, type MachineGroup, type Role } from './access.ts';
 import { ServiceError } from './errors.ts';
-import type { FabCoreState, Invitation, StateStore } from './state-store.ts';
+import type { AccountPreferences, FabCoreState, Invitation, StateStore, Theme } from './state-store.ts';
+const themes: readonly Theme[] = ['dark', 'light', 'system'];
 type Grants = { machines: string[]; groups: string[]; commands: CommandKind[] };
 
 const derive = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
@@ -148,6 +149,18 @@ export function createAccountService({ store, persist, activation, now = () => D
         ...names.map(username => ({ username, role: null, local: false, ...grants(username), ...profile(username) })),
       ], invitations: (state.invitations ?? []).filter(entry => entry.expires > now())
         .map(({ username, email, kind, role, expires }) => ({ username, ...(email ? { email } : {}), kind, ...(role ? { role } : {}), expires })) };
+    },
+    /** MVP-01.7 : thème du compte, enregistré côté serveur pour le retrouver sur tous ses appareils. */
+    preferences(username: string): AccountPreferences {
+      const theme = store.state.accountPreferences?.[username]?.theme;
+      return theme && themes.includes(theme) ? { theme } : {};
+    },
+    async savePreferences(username: string, data: Input): Promise<AccountPreferences> {
+      if (!themes.includes(data.theme as Theme)) throw new ServiceError(400, 'invalid');
+      const theme = data.theme as Theme;
+      const current = store.state.accountPreferences ?? {};
+      if (current[username]?.theme !== theme) await persist({ ...store.state, accountPreferences: { ...current, [username]: { ...current[username], theme } } });
+      return { theme };
     },
     /** Rôle d'un compte local, machines, groupes et types de commande d'un opérateur (local ou Pocket ID), caméras visibles (MVP-07.3). */
     async setAccess(data: Input) {

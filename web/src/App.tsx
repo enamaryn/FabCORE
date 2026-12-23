@@ -75,7 +75,14 @@ export function App() {
   useEffect(() => { if (session.data?.role === 'admin' && shouldPrompt(version.data, Date.now())) setPrompt(true); }, [version.data, session.data?.role, pageKey]);
   const logout = useMutation({ mutationFn: () => api.logout(), retry: false, onSuccess: async () => { await client.cancelQueries(); const next = signedOut(); client.clear(); client.setQueryData(['session'], next); } });
   const toggleLanguage = () => { const language = i18n.resolvedLanguage?.startsWith('fr') ? 'en' : 'fr'; savePreference('fabcore-lang', language); void i18n.changeLanguage(language); };
-  const toggleTheme = () => { const next = theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark'; savePreference('fabcore-theme', next); setTheme(next); };
+  // MVP-01.7 : thème du compte, suivi sur tous ses appareils ; le navigateur garde une copie pour l'écran de connexion.
+  const accountTheme = session.data?.authenticated ? session.data.theme : undefined;
+  useEffect(() => { if (accountTheme) { savePreference('fabcore-theme', accountTheme); setTheme(accountTheme); } }, [accountTheme]);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark';
+    savePreference('fabcore-theme', next); setTheme(next);
+    if (session.data?.authenticated) void client.cancelQueries({ queryKey: ['session'] }).then(() => api.savePreferences(next)).then(() => client.setQueryData<SessionState>(['session'], current => current?.authenticated ? { ...current, theme: next } : current), () => { /* Thème gardé sur cet appareil ; nouvel essai au prochain changement. */ });
+  };
   if (!session.data) return <main className="setup area"><Brand /><h1 tabIndex={-1}>{session.isError ? t('failed') : t('loading')}</h1>{session.isError && <button type="button" onClick={() => { void session.refetch(); }}>{t('retry')}</button>}</main>;
   // MVP-04.2 : types de commande de l'opérateur, relus avec la session (toutes les 30 s et après connexion).
   setCommands(session.data.authenticated ? session.data.commands : undefined);

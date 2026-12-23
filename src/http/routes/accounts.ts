@@ -34,6 +34,8 @@ export const IssuedLink = Type.Object({
   username: Type.String(), expires: Type.Number(), link: Type.String({ description: 'Lien à usage unique, affiché une seule fois.' }),
   emailed: Type.Boolean({ description: 'Envoyé par e-mail (SMTP configuré et adresse connue).' }),
 }, { additionalProperties: false });
+export const Theme = Type.Union([Type.Literal('dark'), Type.Literal('light'), Type.Literal('system')]);
+export const AccountPreferences = Type.Object({ theme: Type.Optional(Theme) }, { additionalProperties: false });
 export const MachineGroup = Type.Object({ id: Type.String(), name: Type.String(), machines: Type.Array(Type.String()) }, { additionalProperties: false });
 
 type Body = Record<string, unknown>;
@@ -57,6 +59,8 @@ export interface AccountDependencies {
   setDisabled(data: Body): Promise<{ username: string; disabled: boolean }>;
   removeTotp(data: Body): Promise<{ username: string; removed: true }>;
   setAccess(data: Body): Promise<Type.Static<typeof UserAccess>>;
+  /** MVP-01.7 : préférences d'affichage du compte connecté (tous rôles). */
+  setPreferences(viewer: Viewer, data: Body): Promise<Type.Static<typeof AccountPreferences>>;
   groups(): { groups: Type.Static<typeof MachineGroup>[] };
   saveGroup(data: Body): Promise<Type.Static<typeof MachineGroup>>;
   deleteGroup(data: Body): Promise<{ deleted: true }>;
@@ -80,6 +84,11 @@ export const accountRoutes = (dependencies: AccountDependencies): RouteModule =>
       Type.Object({ uri: Type.String(), expires: Type.Number() })]),
         ...errorResponses(400, 401, 403, 409, 410, 415, 421, 429, 503) } },
   }, async request => dependencies.enrollment(guards.signedIn(request), request.body));
+  app.post<{ Body: Body }>('/api/account/preferences', {
+    onRequest: async request => { guards.json(request); guards.signedIn(request); },
+    schema: { summary: 'Enregistrer le thème du compte connecté (`theme` : dark, light ou system), retrouvé sur tous ses appareils', tags: ['session'], security: [{ session: [] }], ...body,
+      response: { 200: AccountPreferences, ...errorResponses(400, 401, 403, 415, 421, 503) } },
+  }, async request => dependencies.setPreferences(guards.signedIn(request), request.body));
   app.post<{ Body: Body }>('/api/setup/check', {
     onRequest: async request => {
       guards.json(request);

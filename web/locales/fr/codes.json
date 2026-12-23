@@ -56,6 +56,7 @@
     "print": "Klipper signale une erreur de fabrication.",
     "connection": "FabCore ne parvient pas à joindre Moonraker.",
     "moonraker-shutdown": "Klipper en arrêt d’urgence (shutdown) : redémarrez le firmware.",
+    "read-timeout": "La machine ne répond plus dans le délai de lecture. Les autres machines restent suivies ; FabCore réessaie seul.",
     "cloud-removed": "Connexion cloud retirée : supprimez cette machine et ajoutez-la en LAN."
   },
   "diagnostic": {

@@ -168,6 +168,21 @@ test('catalogue des connecteurs : familles, résine et CNC indisponibles, ajout 
   await page.getByRole('heading', { name: 'Saisie manuelle' }).waitFor();
 });
 
+test('thème du compte : retrouvé sur un autre appareil (MVP-01.7)', async () => {
+  await page.goto(bench.origin + '/app#home');
+  await page.locator('summary', { hasText: 'Compte' }).click();
+  const saved = page.waitForResponse(response => response.url().endsWith('/api/account/preferences') && response.status() === 200);
+  await button('Thème : sombre').click();
+  await saved;
+  await page.locator('summary', { hasText: 'Compte' }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+  const other = await (await bench.browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } })).newPage();
+  await signIn(other, admin);
+  await other.getByRole('heading', { name: 'Vue d’ensemble' }).waitFor();
+  await other.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await other.context().close();
+});
+
 test('déconnexion : retour à l’écran de connexion, API refusée', async () => {
   await page.locator('summary', { hasText: 'Compte' }).click();
   await button('Déconnexion').click();

@@ -139,6 +139,11 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Attendu : aucune page ne défile horizontalement ; les listes déroulantes et le bouton **Actualiser** restent dans l’écran ; l’entrée du menu s’appelle « Comptes et accès » (« Accounts and access ») et ouvre l’écran des comptes.
   - Si échec : capture d’écran avec le modèle du téléphone et la langue.
 
+- [ ] **R4.9 · Thème du compte sur deux appareils (MVP-01.7)**
+  - Action : sur l’ordinateur, choisir le thème clair dans **Compte et paramètres**. Se connecter avec le même compte sur le téléphone. Choisir ensuite **Système** sur le téléphone, puis recharger l’ordinateur. Se connecter enfin avec un autre compte sur l’ordinateur.
+  - Attendu : le téléphone s’ouvre en thème clair dès la connexion ; l’ordinateur passe en « Système » au rechargement ; l’autre compte garde son propre thème.
+  - Si échec : noter le navigateur et le thème affiché.
+
 - [ ] **R4.8 · Clavier et lecteur d’écran (MVP-12.4)**
   - Action : sans souris, depuis l’écran de connexion, se connecter, ouvrir une machine, son onglet **Fichiers**, ouvrir **Lancer** puis **Annuler** avec Échap, aller dans **Production** et faire défiler le planning avec les flèches. Recommencer en thème clair. Puis activer VoiceOver (iPhone ou Mac) ou NVDA (Windows) et parcourir la vue d’ensemble et une fiche machine.
   - Attendu : chaque élément atteint montre un cadre de focus ; aucune action ne demande la souris ; Échap ferme la fenêtre et rend le focus au bouton ; le lecteur annonce le logo « FabCore Community », les boutons et les états des machines dans la langue choisie.
@@ -344,6 +349,11 @@ Pour chaque machine du relevé, cocher les lignes qui s’appliquent. Relever en
   - Action : débrancher ou couper le Wi-Fi de la P2S puis d’une CC2 pendant une minute, puis rétablir.
   - Attendu : la machine passe hors ligne, puis revient sans redémarrer FabCore, sans état périmé et sans commande rejouée.
   - Si échec : noter la durée avant retour et exporter le journal machine.
+
+- [ ] **R11.3 · Une machine muette ne bloque pas les autres (MVP-01.5)**
+  - Action : pendant que plusieurs machines sont suivies, débrancher l’alimentation réseau d’une seule machine Klipper ou de la P2S (ou bloquer son adresse sur le routeur pour qu’elle ne réponde plus du tout), puis observer la vue d’ensemble et **Machines** pendant deux minutes. Rétablir la machine.
+  - Attendu : les autres machines continuent de se mettre à jour sans pause ; la machine muette passe hors ligne en moins de 10 s, avec un motif de connexion ou « La machine ne répond plus dans le délai de lecture » ; elle revient seule au rétablissement, sans commande rejouée.
+  - Si échec : noter l’heure, la machine et les machines figées, et exporter le journal de diagnostic.
 
 - [X] **R11.2 · Modifier puis supprimer une machine connectée**
   - Action : renommer une machine, puis supprimer une machine ajoutée pour l’essai.
