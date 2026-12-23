@@ -124,6 +124,24 @@ Les sauvegardes sont dans `.fabcore-backups` du dossier FabCore. **Copiez-les au
 
 Par défaut, FabCore enregistre ses données dans un fichier `state.json`. Pour un parc plus important : `fabcore database setup` installe PostgreSQL local, importe les données et bascule le service. Pour une base existante, voir le [guide d’exploitation](../../../poc/README.md#passer-de-statejson-à-postgresql-mig-04).
 
+## Installer le slicer local (facultatif)
+
+Le slicer local permet de préparer un modèle STL ou 3MF pour une imprimante directement dans la Bibliothèque, sans Internet ni autre logiciel. Il repose sur OrcaSlicer 2.5.4 (licence AGPL-3.0) et demande en plus environ 2 vCPU, 1,5 Go de RAM et 1,5 Go de disque ([étude](../../research/SLICER-ORCASLICER.md)). Il n’est pas installé par défaut.
+
+Sur une installation par script (Debian 12 ou 13, Ubuntu 24.04, processeur x86_64 ou aarch64) :
+
+```bash
+sudo fabcore slicer install
+```
+
+La commande installe les bibliothèques graphiques nécessaires (GTK, WebKitGTK, Mesa ; aucun écran n’est utilisé), télécharge l’AppImage officielle d’OrcaSlicer et vérifie son empreinte SHA-256 publiée par GitHub, puis récupère les profils d’imprimantes de la même version. Elle fait ensuite un tranchage d’essai d’un cube de 20 mm et n’active le module que s’il réussit. FabCore redémarre quelques secondes. Le bouton **Préparer pour une machine** apparaît alors dans la Bibliothèque.
+
+- Sans accès Internet sur le serveur : téléchargez sur un autre poste `OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage` (ou la version `aarch64`) depuis la [page de la version](https://github.com/OrcaSlicer/OrcaSlicer/releases/tag/v2.5.4) et l’archive des sources `v2.5.4.tar.gz`, copiez-les dans un dossier puis lancez `sudo fabcore slicer install --from <dossier>`. Comparez l’empreinte affichée avec celle de la page de la version.
+- `fabcore slicer check` refait un tranchage d’essai ; `fabcore doctor` indique si le slicer est installé.
+- `sudo fabcore slicer remove` désactive et supprime le slicer ; les fichiers déjà tranchés restent dans la Bibliothèque.
+- Limites réglables dans `/etc/fabcore/slicer.env` : `FABCORE_SLICER_MEMORY_MB` (1024 par défaut) et `FABCORE_SLICER_TIMEOUT_S` (600 par défaut).
+- Avec Docker Compose, le slicer local n’est pas encore proposé.
+
 ## En cas de problème
 
 | Situation | Que faire |

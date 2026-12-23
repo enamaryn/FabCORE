@@ -126,6 +126,24 @@ Backups live in `.fabcore-backups` inside the FabCore folder. **Copy them off th
 
 By default FabCore stores its data in a `state.json` file. For a larger fleet, `fabcore database setup` installs a local PostgreSQL, imports the data and switches the service. For an existing database, see the [operations guide](../../../poc/README.md#passer-de-statejson-à-postgresql-mig-04) (in French).
 
+## Install the local slicer (optional)
+
+The local slicer prepares an STL or 3MF model for a printer directly in the Library, without Internet access or other software. It relies on OrcaSlicer 2.5.4 (AGPL-3.0 licence) and needs about 2 more vCPUs, 1.5 GB more RAM and 1.5 GB of disk ([study](../../research/SLICER-ORCASLICER.md), in French). It is not installed by default.
+
+On a script installation (Debian 12 or 13, Ubuntu 24.04, x86_64 or aarch64 processor):
+
+```bash
+sudo fabcore slicer install
+```
+
+The command installs the graphics libraries it needs (GTK, WebKitGTK, Mesa; no screen is used), downloads the official OrcaSlicer AppImage and checks the SHA-256 digest published by GitHub, then fetches the printer profiles of the same version. It then slices a 20 mm test cube and only enables the module if that works. FabCore restarts for a few seconds. The **Prepare for a machine** button then appears in the Library.
+
+- Without Internet access on the server: on another computer, download `OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage` (or the `aarch64` one) from the [release page](https://github.com/OrcaSlicer/OrcaSlicer/releases/tag/v2.5.4) and the `v2.5.4.tar.gz` source archive, copy them into a folder and run `sudo fabcore slicer install --from <folder>`. Compare the digest shown with the one on the release page.
+- `fabcore slicer check` runs a test slice again; `fabcore doctor` shows whether the slicer is installed.
+- `sudo fabcore slicer remove` disables and deletes the slicer; files already sliced stay in the Library.
+- Limits can be set in `/etc/fabcore/slicer.env`: `FABCORE_SLICER_MEMORY_MB` (1024 by default) and `FABCORE_SLICER_TIMEOUT_S` (600 by default).
+- With Docker Compose, the local slicer is not available yet.
+
 ## Troubleshooting
 
 | Situation | What to do |
