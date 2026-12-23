@@ -34,7 +34,9 @@ export type Diagnostics = {
   machines?: Record<string, { reportAt?: string | null; frameAt?: string | null }>;
 };
 export type LibraryFamily = 'fdm' | 'laser';
-export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string }
+/** Modèle 3D source lu au dépôt (MVP-13b.2). */
+export interface LibraryModel { format: 'stl' | '3mf'; triangles: number; objects: number; slicedPlates: number; sliceable: boolean; embeddedScripts: boolean }
+export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string; model?: LibraryModel }
 export interface LibraryList { files: LibraryFile[]; limits: { fileLimit: number; quota: number; used: number }; canUpload: boolean }
 export type JobOutcome = 'running' | 'finished' | 'failed' | 'cancelled' | 'interrupted';
 export type HistoryEventKind = 'status' | 'alert' | 'command';

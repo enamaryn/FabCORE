@@ -1,6 +1,6 @@
 # MVP-13b.1 — Étude d’OrcaSlicer en ligne de commande
 
-État : **étude ouverte, suite à décider** (23 décembre 2026). Aucun code produit n’est ajouté : cette étude mesure et recommande. Les étapes [MVP-13b.2 à 13b.6](../MVP.md#mvp-13b--slicer-local-community) ne sont pas engagées.
+État : **étude terminée ; décision prise le 23 décembre 2026 : continuer avec un module facultatif, désactivé par défaut**. Aucun code produit n’est ajouté : cette étude mesure et recommande. Les étapes [MVP-13b.2 à 13b.6](../MVP.md#mvp-13b--slicer-local-community) ne sont pas engagées.
 
 Question posée : OrcaSlicer, appelé en ligne de commande par FabCore, peut-il trancher hors ligne un STL ou un 3MF sur les installations Community prises en charge, avec un processus isolé, des limites de ressources et une annulation, sans bloquer la supervision ?
 
@@ -159,6 +159,6 @@ Alternatives écartées pour l’instant :
 - **Reporter** après la bêta : possible si la recette de sortie retire le tranchage local du parcours de référence. Les mesures restent valables pour la version 2.5.4.
 - **Abandonner OrcaSlicer** pour PrusaSlicer ou CuraEngine : non mesurés ici. CuraEngine est plus léger (pas de bibliothèques graphiques), mais n’apporte pas les profils P2S et Centauri Carbon 2 qu’OrcaSlicer fournit déjà. À étudier seulement si l’empreinte d’OrcaSlicer est jugée inacceptable.
 
-## Première action suivante
+## Décision
 
-Décision de l’utilisateur : continuer, reporter ou abandonner. Si la suite est approuvée, commencer par MVP-13b.2 (import STL/3MF et contrôles de l’archive) et mesurer le banc sur le LXC réel avec `scripts/slicer-bench/run.sh`.
+Le 23 décembre 2026, l’utilisateur a choisi **« Continuer en module facultatif »** : MVP-13b.2 à 13b.6 sont engagés, le tranchage reste désactivé par défaut, avec les conditions ci-dessus. L’étude a été fusionnée par la [PR 236](https://github.com/enamaryn/FabCORE/pull/236) ; MVP-13b.2 (lecture des modèles STL et 3MF dans la bibliothèque) suit dans une PR de suivi. Reste à mesurer le banc sur le LXC réel avec `scripts/slicer-bench/run.sh`.

@@ -12,7 +12,7 @@ const read = async (stream: Readable) => { const chunks: Buffer[] = []; for awai
 test('bibliothèque : noms sûrs, taille vérifiée, quota, doublon, relecture après redémarrage', async ctx => {
   const directory = mkdtempSync(join(tmpdir(), 'fabcore-library-'));
   ctx.after(() => rmSync(directory, { recursive: true, force: true }));
-  for (const name of ['cube.gcode', 'plaque.NC', 'part.bgcode', 'plate.3mf', 'a b (2).gco']) assert.equal(libraryName(name), name);
+  for (const name of ['cube.gcode', 'plaque.NC', 'part.bgcode', 'plate.3mf', 'a b (2).gco', 'support.STL']) assert.equal(libraryName(name), name);
   for (const name of ['../x.gcode', 'dir/x.gcode', '.hidden.gcode', ' x.gcode', 'x.txt', 'é.gcode', 'x'.repeat(200) + '.gcode', null]) assert.equal(libraryName(name), null);
   const library = createLibrary({ directory, fileLimit: 10, quota: 15 });
   const cube = await library.add({ name: 'cube.gcode', size: 4, uploadedBy: 'atelier' }, body('G28\n'));

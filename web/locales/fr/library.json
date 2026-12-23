@@ -2,7 +2,7 @@
   "title": "Bibliothèque",
   "description": "Fichiers déposés dans FabCore, à envoyer vers une machine à la fois. Un envoi ne lance jamais de fabrication.",
   "upload": "Déposer un fichier",
-  "file": "Fichier (G-code, G-code binaire, 3MF, GRBL)",
+  "file": "Fichier (G-code, G-code binaire, 3MF, GRBL, modèle STL)",
   "family": "Type de machine",
   "families": {
     "fdm": "Impression 3D",
@@ -29,7 +29,7 @@
   "remove": "Retirer",
   "confirmRemove": "Retirer « {name} » de la bibliothèque ? Les copies déjà envoyées sur les machines sont conservées.",
   "errors": {
-    "invalid": "Format ou nom refusé : nom ASCII sans dossier, extension .gcode, .gco, .g, .gc, .nc, .bgcode, .bgc ou .3mf.",
+    "invalid": "Format ou nom refusé : nom ASCII sans dossier, extension .gcode, .gco, .g, .gc, .nc, .bgcode, .bgc, .3mf ou .stl.",
     "file-exists": "Un fichier porte déjà ce nom dans la bibliothèque.",
     "file-too-large": "Le fichier dépasse la taille autorisée.",
     "file-quota": "La bibliothèque est pleine. Retirez des fichiers avant d’en déposer d’autres.",
@@ -40,6 +40,18 @@
     "upload-unknown": "Résultat inconnu. Actualisez la liste avant un nouvel essai.",
     "file-truncated": "Le fichier reçu est incomplet. Rien n’a été gardé.",
     "upload-failed": "Le dépôt a échoué. Rien n’a été gardé.",
-    "sign-in": "Votre session a expiré. Reconnectez-vous."
+    "sign-in": "Votre session a expiré. Reconnectez-vous.",
+    "model-unreadable": "Modèle illisible : le fichier STL ou 3MF est abîmé ou incomplet. Rien n’a été gardé.",
+    "model-too-large": "Le modèle se décompresse en plus de 2 Go. Rien n’a été gardé."
+  },
+  "model": {
+    "sliceable": "Modèle 3D",
+    "gcode-only": "Déjà tranché",
+    "empty": "Sans maillage",
+    "triangles": "{count, plural, one {# triangle} other {# triangles}}",
+    "gcodeOnlyHelp": "Ce 3MF ne contient que du G-code déjà tranché, sans le modèle 3D. Il s’envoie tel quel vers une machine compatible, mais il ne peut pas être retranché pour une autre machine : importez le modèle source (STL ou 3MF avec géométrie).",
+    "emptyHelp": "Ce 3MF ne contient ni modèle 3D ni G-code tranché. Réexportez-le depuis votre logiciel de modélisation ou importez le STL.",
+    "scriptsIgnored": "L’archive déclare un script de post-traitement. FabCore ne l’exécutera jamais.",
+    "notSliced": "Modèle source : à trancher pour une machine avant tout envoi. Le tranchage local est un module facultatif de FabCore."
   }
 }

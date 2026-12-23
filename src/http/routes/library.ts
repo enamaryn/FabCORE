@@ -10,6 +10,14 @@ export const LibraryFile = Type.Object({
   family: Family,
   uploadedBy: Type.String(),
   uploadedAt: Type.String(),
+  model: Type.Optional(Type.Object({
+    format: Type.Union([Type.Literal('stl'), Type.Literal('3mf')]),
+    triangles: Type.Number(),
+    objects: Type.Number(),
+    slicedPlates: Type.Number({ description: 'Plaques déjà tranchées (G-code) contenues dans un 3MF.' }),
+    sliceable: Type.Boolean({ description: 'Maillage exploitable par le slicer local.' }),
+    embeddedScripts: Type.Boolean({ description: 'Script de post-traitement déclaré dans l’archive : jamais exécuté.' }),
+  }, { additionalProperties: false, description: 'Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2).' })),
 }, { additionalProperties: false });
 export const LibraryList = Type.Object({
   files: Type.Array(LibraryFile),
@@ -45,7 +53,7 @@ export const libraryRoutes = (dependencies: LibraryDependencies): RouteModule =>
   app.post('/api/library', {
     config: { query: true },
     onRequest: guards.raw(dependencies.upload, request => guards.operator(request)),
-    schema: { summary: 'Déposer un fichier dans la bibliothèque (corps `application/octet-stream`, `name`, `family=fdm|laser`)', tags: ['fichiers'], security: session,
+    schema: { summary: 'Déposer un fichier dans la bibliothèque (corps `application/octet-stream`, `name`, `family=fdm|laser`) ; un STL illisible est refusé (`model-unreadable`)', tags: ['fichiers'], security: session,
       response: { 201: LibraryFile, ...errorResponses(400, 401, 403, 409, 411, 413, 415, 421, 502, 503) } },
   }, async () => undefined);
   app.get(`/api/library/${id}`, {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApi, type LibraryFile } from '../src/api.ts';
 import { parseRoute } from '../src/route.ts';
-import { canReceive, guessFamily, libraryCandidates, sendName } from '../src/library.ts';
+import { canReceive, guessFamily, libraryCandidates, libraryExtension, modelFile, modelState, sendName } from '../src/library.ts';
 import type { MachineData } from '../src/types.ts';
 
 const machine = (id: string, changes: Record<string, unknown> = {}) => ({ id, name: id, kind: 'klipper', status: 'ready', cameraOpen: false, capabilities: { files: true, printJob: true, fileFamily: 'fdm' }, ...changes }) as unknown as MachineData;
@@ -39,4 +39,19 @@ test('bibliothèque : machines compatibles par famille, format et taille ; desti
   assert.equal(sendName(file('cube.gcode'), 'copie.gcode', machine('a')), true);
   assert.equal(sendName(file('cube.gcode'), 'copie.3mf', machine('a')), false);
   assert.equal(sendName(file('cube.bgcode'), 'cube.gcode', machine('mk4', { kind: 'prusalink' })), false);
+});
+
+test('bibliothèque : modèle 3D source (MVP-13b.2), jamais envoyé sans tranchage', () => {
+  const machines = [machine('voron'), machine('p2s', { kind: 'bambu', capabilities: { files: true, projects: true, fileFamily: 'fdm' } })];
+  const summary = { format: '3mf' as const, triangles: 10, objects: 1, slicedPlates: 0, sliceable: true, embeddedScripts: false };
+  assert.equal(libraryExtension.test('support.STL'), true);
+  assert.equal(modelFile('support.stl') && modelFile('plate.3mf') && !modelFile('cube.gcode'), true);
+  assert.deepEqual(libraryCandidates({ ...file('support.stl'), model: { ...summary, format: 'stl' } }, machines), []);
+  assert.deepEqual(libraryCandidates({ ...file('modele.3mf'), model: summary }, machines), [], '3MF sans plaque tranchée');
+  assert.deepEqual(libraryCandidates({ ...file('plaque.3mf'), model: { ...summary, slicedPlates: 1 } }, machines).map(item => item.id), ['p2s']);
+  assert.deepEqual(libraryCandidates(file('ancien.3mf'), machines).map(item => item.id), ['p2s'], '3MF déposé avant MVP-13b.2 : inchangé');
+  assert.equal(modelState(file('cube.gcode')), null);
+  assert.equal(modelState({ ...file('m.3mf'), model: summary }), 'sliceable');
+  assert.equal(modelState({ ...file('g.3mf'), model: { ...summary, triangles: 0, sliceable: false, slicedPlates: 2 } }), 'gcode-only');
+  assert.equal(modelState({ ...file('v.3mf'), model: { ...summary, triangles: 0, sliceable: false } }), 'empty');
 });

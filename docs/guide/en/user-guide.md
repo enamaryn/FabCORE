@@ -74,13 +74,15 @@ On the machine page the camera shows a preview; **Open camera** starts the live 
 
 ## Files and library
 
-The **Library** keeps files in FabCore, independently of machines: G-code (`.gcode`, `.gco`, `.g`), Prusa binary G-code (`.bgcode`), sliced Bambu Lab projects (`.3mf`) and GRBL laser files (`.gc`, `.nc`).
+The **Library** keeps files in FabCore, independently of machines: G-code (`.gcode`, `.gco`, `.g`), Prusa binary G-code (`.bgcode`), sliced Bambu Lab projects (`.3mf`), GRBL laser files (`.gc`, `.nc`) and source 3D models (`.stl`, `.3mf` with geometry).
 
 1. **Add** a file and choose its machine type (3D printing or laser).
 2. **Send to a machine**: pick **one** compatible machine and, if needed, the destination file name. Sending starts nothing.
 3. When the copy ends: **Do not start**, or tick the confirmation then **Start the job** if the machine is ready.
 
 FabCore copies the file as is, without re-slicing it: make sure it was prepared for this machine, nozzle and material. Maximum size: 512 MB per file.
+
+A **3D model** (`.stl`, or a `.3mf` holding a mesh) is read when added: FabCore shows its triangle count and refuses a damaged STL. It cannot be sent as is: it must first be sliced for a machine, by FabCore’s optional local slicing. A `.3mf` that only holds G-code is marked **Already sliced**: it can be sent to a compatible machine, but only the source model can be prepared for another machine. A post-processing script declared in the archive is flagged and never run.
 
 ![Library with two G-code files ready to send to a machine](../images/en/bibliotheque.webp)
 

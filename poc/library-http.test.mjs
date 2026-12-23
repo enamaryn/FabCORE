@@ -98,6 +98,16 @@ test('bibliothèque (MVP-09.2) : dépôt, envoi vers une seule machine sans lanc
   assert.equal((await call('GET', '/api/library/' + gear.body.id, { cookie: admin })).status, 404);
   assert.equal((await readdir(join(directory, 'library'))).filter(name => name.endsWith('.bin')).length, 2);
 
+  // Modèle 3D source (MVP-13b.2) : STL lu au dépôt, jamais envoyé tel quel vers une machine ; STL abîmé refusé.
+  const stl = Buffer.alloc(84 + 50 * 2); stl.writeUInt32LE(2, 80);
+  const model = await upload('support.stl', stl, julie);
+  assert.equal(model.status, 201);
+  assert.deepEqual(model.body.model, { format: 'stl', triangles: 2, objects: 1, slicedPlates: 0, sliceable: true, embeddedScripts: false });
+  assert.equal((await upload('abime.stl', Buffer.from('solid rien'), admin)).body.error, 'model-unreadable');
+  assert.equal((await upload('laser.stl', stl, admin, '&family=laser')).status, 400);
+  assert.equal((await send(model.body.id, { machine: prusa, name: 'support.stl', confirm: true }, julie)).status, 400, 'un modèle doit être tranché avant l\u2019envoi');
+  assert.equal((await readdir(join(directory, 'library'))).filter(name => name.endsWith('.part')).length, 0, 'aucun dépôt partiel gardé');
+
   // Envoi tracé dans l'historique (MVP-09.1) avec son auteur.
   const events = (await call('GET', '/api/history?kind=command', { cookie: admin })).body.entries;
   assert.deepEqual(events.map(entry => [entry.command, entry.actor, entry.machineId]).sort(), [['send', 'atelier', voron], ['send', 'julie', prusa]].sort());
