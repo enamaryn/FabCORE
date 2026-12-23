@@ -2,7 +2,7 @@
   "title": "Library",
   "description": "Files stored in FabCore, to send to one machine at a time. Sending never starts a job.",
   "upload": "Add a file",
-  "file": "File (G-code, binary G-code, 3MF, GRBL)",
+  "file": "File (G-code, binary G-code, 3MF, GRBL, STL model)",
   "family": "Machine type",
   "families": {
     "fdm": "3D printing",
@@ -29,7 +29,7 @@
   "remove": "Remove",
   "confirmRemove": "Remove “{name}” from the library? Copies already sent to machines are kept.",
   "errors": {
-    "invalid": "Format or name refused: ASCII name without folders, extension .gcode, .gco, .g, .gc, .nc, .bgcode, .bgc or .3mf.",
+    "invalid": "Format or name refused: ASCII name without folders, extension .gcode, .gco, .g, .gc, .nc, .bgcode, .bgc, .3mf or .stl.",
     "file-exists": "A file with this name is already in the library.",
     "file-too-large": "The file exceeds the allowed size.",
     "file-quota": "The library is full. Remove files before adding more.",
@@ -40,6 +40,18 @@
     "upload-unknown": "Unknown outcome. Refresh the list before trying again.",
     "file-truncated": "The received file is incomplete. Nothing was kept.",
     "upload-failed": "The upload failed. Nothing was kept.",
-    "sign-in": "Your session has expired. Sign in again."
+    "sign-in": "Your session has expired. Sign in again.",
+    "model-unreadable": "Unreadable model: the STL or 3MF file is damaged or incomplete. Nothing was kept.",
+    "model-too-large": "The model expands to more than 2 GB. Nothing was kept."
+  },
+  "model": {
+    "sliceable": "3D model",
+    "gcode-only": "Already sliced",
+    "empty": "No mesh",
+    "triangles": "{count, plural, one {# triangle} other {# triangles}}",
+    "gcodeOnlyHelp": "This 3MF only holds G-code that is already sliced, without the 3D model. It can be sent as is to a compatible machine, but it cannot be re-sliced for another machine: import the source model (STL or 3MF with geometry).",
+    "emptyHelp": "This 3MF holds neither a 3D model nor sliced G-code. Export it again from your modelling software or import the STL.",
+    "scriptsIgnored": "The archive declares a post-processing script. FabCore will never run it.",
+    "notSliced": "Source model: it must be sliced for a machine before it can be sent. Local slicing is an optional FabCore module."
   }
 }

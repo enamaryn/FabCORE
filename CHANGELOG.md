@@ -12,6 +12,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 
 ### Ajouté
 
+- Bibliothèque : modèles 3D source `.stl` et `.3mf` lus au dépôt (triangles, 3MF déjà tranché expliqué, scripts embarqués signalés et jamais exécutés), première étape du tranchage local facultatif (MVP-13b.1, MVP-13b.2).
 - Documentation open source : code de conduite, journal des modifications, modèles d’issues et de PR, guide utilisateur et d’installation en français et en anglais, guide développeur, vérification du nom (MVP-13).
 - Audit de sécurité et limite des tentatives de connexion par identifiant (#229, MVP-12.1).
 - Caméras : mur des caméras, plein écran, reconnexion automatique, caméras visibles par compte (#222), éclairage par caméra et « Tout éclairer » (#226, #228).

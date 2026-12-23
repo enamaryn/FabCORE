@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ServiceError } from './errors.ts';
+import { inspectModel, modelExtension, type ModelSummary } from './model-inspect.ts';
 
 export type LibraryFamily = 'fdm' | 'laser';
 export interface LibraryFile {
@@ -17,10 +18,12 @@ export interface LibraryFile {
   family: LibraryFamily;
   uploadedBy: string;
   uploadedAt: string;
+  /** Modèle 3D source (STL, 3MF) : résumé lu au dépôt (MVP-13b.2). Absent pour un G-code ou un 3MF déposé avant. */
+  model?: ModelSummary;
 }
 
-/** Extensions acceptées : G-code (FDM ou laser), G-code binaire Prusa, projet 3MF Bambu, fichiers GRBL. */
-const extension = /\.(gcode|gco|g|gc|nc|bgcode|bgc|3mf)$/i;
+/** Extensions acceptées : G-code (FDM ou laser), G-code binaire Prusa, projet 3MF, fichiers GRBL, modèle STL. */
+const extension = /\.(gcode|gco|g|gc|nc|bgcode|bgc|3mf|stl)$/i;
 export const laserExtension = /\.(gc|nc)$/i;
 /** Nom sûr : ASCII imprimable sans dossier, sans espace en bord, 200 caractères au plus. */
 export function libraryName(value: unknown): string | null {
@@ -64,7 +67,7 @@ export function createLibrary({ directory, fileLimit = 512 * 1024 * 1024, quota 
     async add(input: { name: string; size: number; family?: LibraryFamily; uploadedBy: string }, body: Readable, signal?: AbortSignal): Promise<LibraryFile> {
       if (!base) throw new ServiceError(503, 'storage-unavailable');
       const name = libraryName(input.name);
-      if (!name) throw new ServiceError(400, 'invalid');
+      if (!name || (modelExtension.test(name) && input.family === 'laser')) throw new ServiceError(400, 'invalid');
       if (!Number.isSafeInteger(input.size) || input.size < 1) throw new ServiceError(411, 'invalid');
       if (input.size > fileLimit) throw new ServiceError(413, 'file-too-large');
       if (used() + input.size > quota) throw new ServiceError(413, 'file-quota');
@@ -79,9 +82,11 @@ export function createLibrary({ directory, fileLimit = 512 * 1024 * 1024, quota 
         } }), createWriteStream(partial, { flags: 'wx', mode: 0o600 }), ...(signal ? [{ signal }] : []));
         if (size !== input.size) throw new ServiceError(400, 'file-truncated');
         // Deux dépôts simultanés du même nom : le second est refusé.
+        // Modèle 3D : lu sans rien extraire ni exécuter ; un STL illisible est refusé.
+        const model = modelExtension.test(name) ? await inspectModel(partial, name) : undefined;
         if (files.some(file => file.name.toLowerCase() === name.toLowerCase())) throw new ServiceError(409, 'file-exists');
         renameSync(partial, target);
-        const file: LibraryFile = { id, name, size, family: input.family ?? defaultFamily(name), uploadedBy: input.uploadedBy, uploadedAt: now().toISOString() };
+        const file: LibraryFile = { id, name, size, family: input.family ?? defaultFamily(name), uploadedBy: input.uploadedBy, uploadedAt: now().toISOString(), ...(model ? { model } : {}) };
         files.push(file);
         try { save(); } catch (failure) { files = files.filter(entry => entry.id !== id); rmSync(target, { force: true }); throw failure; }
         return file;

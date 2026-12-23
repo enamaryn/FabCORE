@@ -74,13 +74,15 @@ Sur la fiche, la caméra montre un aperçu ; **Voir la caméra** lance le direct
 
 ## Fichiers et bibliothèque
 
-La **Bibliothèque** garde des fichiers dans FabCore, indépendamment des machines : G-code (`.gcode`, `.gco`, `.g`), G-code binaire Prusa (`.bgcode`), projets Bambu Lab tranchés (`.3mf`) et fichiers laser GRBL (`.gc`, `.nc`).
+La **Bibliothèque** garde des fichiers dans FabCore, indépendamment des machines : G-code (`.gcode`, `.gco`, `.g`), G-code binaire Prusa (`.bgcode`), projets Bambu Lab tranchés (`.3mf`), fichiers laser GRBL (`.gc`, `.nc`) et modèles 3D source (`.stl`, `.3mf` avec géométrie).
 
 1. **Déposer** un fichier et choisir son type de machine (impression 3D ou laser).
 2. **Envoyer vers une machine** : choisissez **une** machine compatible et, si besoin, le nom à destination. L’envoi ne lance rien.
 3. À la fin de la copie : **Ne pas lancer**, ou cochez la confirmation puis **Lancer la fabrication** si la machine est prête.
 
 FabCore copie le fichier tel quel, sans le retrancher : vérifiez qu’il a été préparé pour cette machine, sa buse et sa matière. Taille maximale : 512 Mo par fichier.
+
+Un **modèle 3D** (`.stl`, ou `.3mf` contenant un maillage) est lu au dépôt : FabCore affiche son nombre de triangles et refuse un STL abîmé. Il ne s’envoie pas tel quel : il doit d’abord être tranché pour une machine, par le tranchage local facultatif de FabCore. Un `.3mf` qui ne contient que du G-code est marqué **Déjà tranché** : il s’envoie vers une machine compatible, mais seul le modèle source permet de le préparer pour une autre machine. Un script de post-traitement déclaré dans l’archive est signalé et n’est jamais exécuté.
 
 ![Bibliothèque avec deux fichiers G-code prêts à envoyer vers une machine](../images/fr/bibliotheque.webp)
 

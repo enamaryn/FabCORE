@@ -5452,6 +5452,55 @@
                           },
                           "uploadedAt": {
                             "type": "string"
+                          },
+                          "model": {
+                            "type": "object",
+                            "required": [
+                              "format",
+                              "triangles",
+                              "objects",
+                              "slicedPlates",
+                              "sliceable",
+                              "embeddedScripts"
+                            ],
+                            "properties": {
+                              "format": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "stl"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "3mf"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "triangles": {
+                                "type": "number"
+                              },
+                              "objects": {
+                                "type": "number"
+                              },
+                              "slicedPlates": {
+                                "type": "number",
+                                "description": "Plaques déjà tranchées (G-code) contenues dans un 3MF."
+                              },
+                              "sliceable": {
+                                "type": "boolean",
+                                "description": "Maillage exploitable par le slicer local."
+                              },
+                              "embeddedScripts": {
+                                "type": "boolean",
+                                "description": "Script de post-traitement déclaré dans l’archive : jamais exécuté."
+                              }
+                            },
+                            "additionalProperties": false,
+                            "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
                           }
                         },
                         "additionalProperties": false
@@ -5509,7 +5558,7 @@
         }
       },
       "post": {
-        "summary": "Déposer un fichier dans la bibliothèque (corps `application/octet-stream`, `name`, `family=fdm|laser`)",
+        "summary": "Déposer un fichier dans la bibliothèque (corps `application/octet-stream`, `name`, `family=fdm|laser`) ; un STL illisible est refusé (`model-unreadable`)",
         "tags": [
           "fichiers"
         ],
@@ -5565,6 +5614,55 @@
                     },
                     "uploadedAt": {
                       "type": "string"
+                    },
+                    "model": {
+                      "type": "object",
+                      "required": [
+                        "format",
+                        "triangles",
+                        "objects",
+                        "slicedPlates",
+                        "sliceable",
+                        "embeddedScripts"
+                      ],
+                      "properties": {
+                        "format": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "stl"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "3mf"
+                              ]
+                            }
+                          ]
+                        },
+                        "triangles": {
+                          "type": "number"
+                        },
+                        "objects": {
+                          "type": "number"
+                        },
+                        "slicedPlates": {
+                          "type": "number",
+                          "description": "Plaques déjà tranchées (G-code) contenues dans un 3MF."
+                        },
+                        "sliceable": {
+                          "type": "boolean",
+                          "description": "Maillage exploitable par le slicer local."
+                        },
+                        "embeddedScripts": {
+                          "type": "boolean",
+                          "description": "Script de post-traitement déclaré dans l’archive : jamais exécuté."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
                     }
                   },
                   "additionalProperties": false
@@ -5818,6 +5916,55 @@
                           },
                           "uploadedAt": {
                             "type": "string"
+                          },
+                          "model": {
+                            "type": "object",
+                            "required": [
+                              "format",
+                              "triangles",
+                              "objects",
+                              "slicedPlates",
+                              "sliceable",
+                              "embeddedScripts"
+                            ],
+                            "properties": {
+                              "format": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "stl"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "3mf"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "triangles": {
+                                "type": "number"
+                              },
+                              "objects": {
+                                "type": "number"
+                              },
+                              "slicedPlates": {
+                                "type": "number",
+                                "description": "Plaques déjà tranchées (G-code) contenues dans un 3MF."
+                              },
+                              "sliceable": {
+                                "type": "boolean",
+                                "description": "Maillage exploitable par le slicer local."
+                              },
+                              "embeddedScripts": {
+                                "type": "boolean",
+                                "description": "Script de post-traitement déclaré dans l’archive : jamais exécuté."
+                              }
+                            },
+                            "additionalProperties": false,
+                            "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
                           }
                         },
                         "additionalProperties": false

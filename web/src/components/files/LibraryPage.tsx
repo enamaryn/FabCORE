@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, type createApi, type LibraryFamily, type LibraryFile } from '../../api.ts';
 import type { MachineData } from '../../types.ts';
-import { canReceive, guessFamily, libraryCandidates, libraryExtension, sendName } from '../../library.ts';
+import { canReceive, guessFamily, libraryCandidates, libraryExtension, modelFile, modelState, sendName } from '../../library.ts';
 import { SendDialog } from './SendDialog.tsx';
 
 type Props = { api: ReturnType<typeof createApi>; machines: MachineData[]; role: 'admin' | 'operator' | 'observer'; username: string };
@@ -34,9 +34,9 @@ export function LibraryPage({ api, machines, role, username }: Props) {
     {data?.canUpload && <section className="panel stack">
       <h2>{t('upload')}</h2>
       <form className="row wrap" onSubmit={event => { event.preventDefault(); if (file && !upload.isPending) { setMessage(null); upload.mutate(file); } }}>
-        <label className="stack">{t('file')}<input ref={input} type="file" accept=".gcode,.gco,.g,.gc,.nc,.bgcode,.bgc,.3mf" required disabled={upload.isPending}
+        <label className="stack">{t('file')}<input ref={input} type="file" accept=".gcode,.gco,.g,.gc,.nc,.bgcode,.bgc,.3mf,.stl" required disabled={upload.isPending}
           onChange={event => { const selected = event.target.files?.[0] ?? null; setFile(selected); if (selected) setFamily(guessFamily(selected.name)); setMessage(selected && !libraryExtension.test(selected.name) ? { kind: 'error', text: t('errors.invalid') } : null); }} /></label>
-        <label className="stack">{t('family')}<select value={family} disabled={upload.isPending} onChange={event => setFamily(event.target.value as LibraryFamily)}>
+        <label className="stack">{t('family')}<select value={family} disabled={upload.isPending || (!!file && /\.stl$/i.test(file.name))} onChange={event => setFamily(event.target.value as LibraryFamily)}>
           <option value="fdm">{t('families.fdm')}</option><option value="laser">{t('families.laser')}</option>
         </select></label>
         <button type="submit" className="primary" disabled={!file || upload.isPending}>{upload.isPending ? t('uploading', { percent: progress ?? 0 }) : t('add')}</button>
@@ -51,12 +51,17 @@ export function LibraryPage({ api, machines, role, username }: Props) {
         : data.files.length ? <ul className="react-activity activity-list">{data.files.map(entry => {
           const candidates = libraryCandidates(entry, machines);
           const own = role === 'admin' || (data.canUpload && entry.uploadedBy === username);
+          const state = modelState(entry);
           return <li key={entry.id} className="activity library-file">
-            <p><strong>{entry.name}</strong> <span className="badge">{t('families.' + entry.family)}</span></p>
-            <small>{size(entry.size)} · {date(entry.uploadedAt)} · {t('by', { name: entry.uploadedBy })}</small>
+            <p><strong>{entry.name}</strong> <span className="badge">{t('families.' + entry.family)}</span>{state && <> <span className="badge">{t('model.' + state)}</span></>}</p>
+            <small>{size(entry.size)} · {date(entry.uploadedAt)} · {t('by', { name: entry.uploadedBy })}{entry.model && entry.model.triangles > 0 && <> · {t('model.triangles', { count: entry.model.triangles })}</>}</small>
+            {state === 'gcode-only' && <p className="notice">{t('model.gcodeOnlyHelp')}</p>}
+            {state === 'empty' && <p className="notice">{t('model.emptyHelp')}</p>}
+            {state === 'sliceable' && entry.model?.slicedPlates === 0 && <p><small>{t('model.notSliced')}</small></p>}
+            {entry.model?.embeddedScripts && <p className="notice">{t('model.scriptsIgnored')}</p>}
             <div className="row wrap">
-              {data.canUpload && <button type="button" className="primary" disabled={!candidates.length} title={candidates.length ? undefined : t('noMachine')} onClick={() => { setMessage(null); setSending(entry); }}>{t('send')}</button>}
-              {!/\.3mf$/i.test(entry.name) && <a className="button ghost" href={'#library/' + entry.id + '/view'}>{t('view')}</a>}
+              {data.canUpload && entry.model?.slicedPlates !== 0 && <button type="button" className="primary" disabled={!candidates.length} title={candidates.length ? undefined : t('noMachine')} onClick={() => { setMessage(null); setSending(entry); }}>{t('send')}</button>}
+              {!modelFile(entry.name) && <a className="button ghost" href={'#library/' + entry.id + '/view'}>{t('view')}</a>}
               <a className="button ghost" href={'/api/library/' + encodeURIComponent(entry.id)} download={entry.name}>{t('download')}</a>
               {own && <button type="button" className="ghost" disabled={remove.isPending} onClick={() => { if (window.confirm(t('confirmRemove', { name: entry.name }))) remove.mutate(entry.id); }}>{t('remove')}</button>}
             </div>
