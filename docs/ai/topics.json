@@ -655,7 +655,9 @@
       "src/http/routes/slicer.ts",
       "poc/server.mjs",
       "web/src/components/files/SliceDialog.tsx",
-      "web/src/slicer.ts"
+      "web/src/slicer.ts",
+      "scripts/fabcore.sh",
+      "scripts/slicer.mjs"
     ],
     "symbols": [
       "createSlicerCatalog",
@@ -674,14 +676,16 @@
       "src/application/slicer/slicer.test.ts",
       "src/config/slicer.test.ts",
       "poc/slicer-http.test.mjs",
-      "web/test/slicer.test.ts"
+      "web/test/slicer.test.ts",
+      "scripts/fabcore-cli.test.mjs"
     ],
     "docs": [
       "docs/research/SLICER-ORCASLICER.md",
       "docs/MVP.md",
       "docs/PRODUCT.md",
       "poc/README.md",
-      "docs/guide/fr/utilisation.md"
+      "docs/guide/fr/utilisation.md",
+      "docs/guide/fr/installation.md"
     ]
   },
   {

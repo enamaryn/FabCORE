@@ -104,6 +104,91 @@ test('fabcore doctor (MVP-03.2) : contrôles en lecture seule, échec signalé s
   assert.ok(readFileSync(join(data, 'state.json'), 'utf8').includes('atelier'), 'rien modifié');
 });
 
+/** Version OrcaSlicer simulée pour `fabcore slicer install --from` : AppImage qui s'extrait, archive des sources avec profils. */
+function fakeSlicerRelease(root, { broken = false } = {}) {
+  const from = join(root, 'release');
+  const asset = process.arch === 'arm64' ? 'OrcaSlicer_Linux_AppImage_Ubuntu2404_aarch64_V2.5.4.AppImage' : 'OrcaSlicer_Linux_AppImage_Ubuntu2404_V2.5.4.AppImage';
+  mkdirSync(from, { recursive: true });
+  // Faux OrcaSlicer : écrit G-code, statistiques et résultat comme la version 2.5.
+  const orca = `#!/usr/bin/env node
+const fs = require('node:fs'), path = require('node:path');
+const args = process.argv.slice(2), out = args[args.indexOf('--outputdir') + 1];
+${broken ? "process.stderr.write('libwebkit2gtk-4.1.so.0: cannot open shared object file\\n'); process.exit(127);" : ''}
+fs.writeFileSync(path.join(out, 'plate_1.gcode'), 'G28\\n');
+fs.writeFileSync(path.join(out, 'plate_1.statistics.json'), JSON.stringify({ summary: { time: 1500, weight: 9.6, layer_count: 100 } }));
+fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ return_code: 0 }));
+`;
+  writeFileSync(join(from, asset), `#!/bin/sh
+[ "$1" = --appimage-extract ] || exit 2
+mkdir -p squashfs-root && cat > squashfs-root/AppRun <<'ORCA'
+${orca}ORCA
+chmod 755 squashfs-root/AppRun
+`, { mode: 0o755 });
+  const tree = join(root, 'tree', 'OrcaSlicer-2.5.4', 'resources', 'profiles');
+  const write = (path, value) => { mkdirSync(join(tree, path, '..'), { recursive: true }); writeFileSync(join(tree, path), JSON.stringify(value)); };
+  write('Acme.json', { name: 'Acme', machine_list: [{ name: 'Acme One 0.4 nozzle', sub_path: 'machine/one.json' }],
+    process_list: [{ name: '0.20mm Standard @Acme', sub_path: 'process/std.json' }], filament_list: [{ name: 'Acme PLA', sub_path: 'filament/pla.json' }] });
+  write('Acme/machine/one.json', { type: 'machine', name: 'Acme One 0.4 nozzle', instantiation: 'true', printer_model: 'Acme One', printer_variant: '0.4' });
+  write('Acme/process/std.json', { type: 'process', name: '0.20mm Standard @Acme', instantiation: 'true', layer_height: '0.2', compatible_printers: ['Acme One 0.4 nozzle'] });
+  write('Acme/filament/pla.json', { type: 'filament', name: 'Acme PLA', instantiation: 'true', filament_type: ['PLA'], compatible_printers: ['Acme One 0.4 nozzle'] });
+  write('OrcaFilamentLibrary.json', { name: 'OrcaFilamentLibrary', filament_list: [] });
+  mkdirSync(join(root, 'tree', 'OrcaSlicer-2.5.4', 'src'), { recursive: true });
+  writeFileSync(join(root, 'tree', 'OrcaSlicer-2.5.4', 'src', 'main.cpp'), '// non extrait');
+  assert.equal(spawnSync('tar', ['-czf', join(from, 'v2.5.4.tar.gz'), '-C', join(root, 'tree'), 'OrcaSlicer-2.5.4']).status, 0);
+  return from;
+}
+
+test('fabcore slicer (MVP-13b.9) : installation hors ligne vérifiée par un tranchage d’essai, doctor, check et retrait', t => {
+  const { root, run } = sandbox(t);
+  const home = join(root, 'opt'), env = join(root, 'etc', 'slicer.env');
+  const extra = { FABCORE_SLICER_HOME: home, FABCORE_SLICER_ENV: env };
+  assert.match(run(['doctor'], { ...extra, FABCORE_PORT: '1' }).stdout, /· Slicer local : non installé/);
+  assert.match(run(['slicer', 'check'], extra).stderr, /non installé/);
+  assert.equal(run(['slicer', 'install', '--from', fakeSlicerRelease(root), '--no-packages'], extra).status, 1, 'confirmation exigée hors terminal');
+
+  const installed = run(['slicer', 'install', '--from', join(root, 'release'), '--no-packages', '--yes'], extra);
+  assert.equal(installed.status, 0, installed.stderr);
+  assert.match(installed.stdout, /Empreinte SHA-256 de l’AppImage fournie : [0-9a-f]{64}/);
+  assert.match(installed.stdout, /Tranchage d’essai réussi : cube de 20 mm pour Acme One 0\.4 nozzle/);
+  const target = join(home, 'orcaslicer-2.5.4');
+  assert.equal(readFileSync(env, 'utf8'), `# Slicer local facultatif (fabcore slicer install)\nFABCORE_SLICER_COMMAND=${target}/app/AppRun\nFABCORE_SLICER_PROFILES=${target}/profiles\n`);
+  assert.deepEqual(readdirSync(join(target, 'profiles')).sort(), ['Acme', 'Acme.json', 'OrcaFilamentLibrary.json'], 'seuls les profils sont extraits');
+  assert.deepEqual(readdirSync(home), ['orcaslicer-2.5.4'], 'dossier temporaire retiré');
+  const configured = { ...extra, FABCORE_CONFIG: env };
+  const checked = run(['slicer', 'check'], configured);
+  assert.match(checked.stdout, /Tranchage d’essai réussi/, checked.stderr);
+  assert.match(run(['doctor'], { ...configured, FABCORE_PORT: '1' }).stdout, /✓ Slicer local : .*AppRun/);
+
+  // Empreinte imposée différente : rien n'est remplacé.
+  const refused = run(['slicer', 'install', '--from', join(root, 'release'), '--no-packages', '--yes'], { ...extra, FABCORE_SLICER_SHA256: '0'.repeat(64) });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /empreinte SHA-256 différente/);
+  assert.ok(readdirSync(join(target, 'app')).includes('AppRun'), 'installation précédente conservée');
+
+  const removed = run(['slicer', 'remove', '--yes'], extra);
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.deepEqual(readdirSync(home), []);
+  assert.throws(() => readFileSync(env));
+});
+
+test('fabcore slicer : empreinte lue dans la réponse de l’API GitHub, absente ou mal formée refusée', () => {
+  const digest = (asset, release) => spawnSync(process.execPath, [new URL('./slicer.mjs', import.meta.url).pathname, 'digest', asset], { input: JSON.stringify(release), encoding: 'utf8' });
+  const release = { assets: [{ name: 'a.AppImage', digest: 'sha256:' + 'ab'.repeat(32) }, { name: 'b.AppImage', digest: 'sha1:abc' }, { name: 'c.AppImage' }] };
+  assert.equal(digest('a.AppImage', release).stdout, 'ab'.repeat(32) + '\n');
+  for (const asset of ['b.AppImage', 'c.AppImage', 'absent']) assert.equal(digest(asset, release).status, 1, asset);
+});
+
+test('fabcore slicer install : OrcaSlicer qui ne démarre pas sur ce système, rien n’est activé', t => {
+  const { root, run } = sandbox(t);
+  const extra = { FABCORE_SLICER_HOME: join(root, 'opt'), FABCORE_SLICER_ENV: join(root, 'etc', 'slicer.env') };
+  const result = run(['slicer', 'install', '--from', fakeSlicerRelease(root, { broken: true }), '--no-packages', '--yes'], extra);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Tranchage d’essai en échec/);
+  assert.match(result.stderr, /rien n'a été activé/);
+  assert.deepEqual(readdirSync(join(root, 'opt')), [], 'ni installation ni dossier temporaire');
+  assert.throws(() => readFileSync(extra.FABCORE_SLICER_ENV));
+});
+
 const base = process.env.FABCORE_TEST_DATABASE_URL;
 // Outils de la version majeure du serveur de test (16) requis, comme en production.
 const skip = base ? false : 'FABCORE_TEST_DATABASE_URL absent : tests PostgreSQL ignorés';

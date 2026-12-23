@@ -25,6 +25,11 @@ Usage : fabcore <commande> [options]
   import [--apply]                Importe state.json dans PostgreSQL (simulation sans --apply)
   database check                  Vérifie la base configurée : connexion, TLS, version ≥ 16, droits
   database setup [--yes]          Tout-en-un : installe PostgreSQL local, crée la base, importe et bascule le service
+  slicer install [--yes] [--from <dossier>] [--no-packages]
+                                  Installe le slicer local facultatif (OrcaSlicer, profils, bibliothèques), essaie un
+                                  tranchage puis l'active ; --from : AppImage et archive des sources déjà téléchargées
+  slicer check                    Tranchage d'essai hors ligne avec le slicer installé
+  slicer remove [--yes]           Désactive et supprime le slicer local (fichiers tranchés conservés)
   status                          Version, service, stockage et dernière sauvegarde
   logs [-f] [-n <lignes>] [--errors] [--machine <id> | --audit]
                                   Journal du service (journalctl), d'une machine (identifiant ou début) ou d'audit
@@ -399,6 +404,180 @@ cmd_database() {
   esac
 }
 
+# MVP-13b.9 · slicer local facultatif : OrcaSlicer (AppImage officielle extraite, sans FUSE) et ses profils système de
+# la même version, dans FABCORE_SLICER_HOME ; configuration dans FABCORE_SLICER_ENV, lue par le service (drop-in).
+slicer_version=2.5.4
+slicer_home=${FABCORE_SLICER_HOME:-/opt/fabcore-slicer}
+slicer_env=${FABCORE_SLICER_ENV:-/etc/fabcore/slicer.env}
+slicer_dropin() { printf '/etc/systemd/system/%s.service.d/slicer.conf' "$service"; }
+slicer_asset() {
+  case $(uname -m) in
+    x86_64|amd64) printf 'OrcaSlicer_Linux_AppImage_Ubuntu2404_V%s.AppImage' "$slicer_version" ;;
+    aarch64|arm64) printf 'OrcaSlicer_Linux_AppImage_Ubuntu2404_aarch64_V%s.AppImage' "$slicer_version" ;;
+    *) return 1 ;;
+  esac
+}
+# Configuration du slicer transmise à scripts/slicer.mjs par l'environnement (FABCORE_CONFIG n'est pas relu ensuite).
+slicer_environment() {
+  local variable value
+  for variable in FABCORE_SLICER_COMMAND FABCORE_SLICER_PROFILES FABCORE_SLICER_MEMORY_MB FABCORE_SLICER_TIMEOUT_S; do
+    value=$(config "$variable")
+    [[ -z $value && -r $slicer_env ]] && value=$(env_file_value "$variable" "$slicer_env")
+    if [[ -n $value ]]; then export "$variable=$value"; fi
+  done
+}
+# Tranchage d'essai, avec le compte du service quand il en a un (mêmes droits que FabCore).
+slicer_check() {
+  local user=''
+  own_service && user=$(systemctl show "$service" -p User --value 2>/dev/null || true)
+  if [[ -n $user && $user != root ]] && (( EUID == 0 )); then
+    runuser -u "$user" -- env -u FABCORE_CONFIG PATH="$PATH" FABCORE_SLICER_COMMAND="$FABCORE_SLICER_COMMAND" FABCORE_SLICER_PROFILES="$FABCORE_SLICER_PROFILES" \
+      ${FABCORE_SLICER_MEMORY_MB:+FABCORE_SLICER_MEMORY_MB="$FABCORE_SLICER_MEMORY_MB"} node scripts/slicer.mjs check
+  else FABCORE_CONFIG='' node scripts/slicer.mjs check; fi
+}
+# Bibliothèques demandées par l'AppImage (GTK 3, WebKitGTK 4.1, Mesa…) : noms Ubuntu 24.04 et Debian 13 (t64), ou Debian 12.
+slicer_packages() {
+  local wanted=() name candidate
+  for name in libgtk-3-0t64:libgtk-3-0 libwebkit2gtk-4.1-0 libegl1 libgl1 libopengl0 libsecret-1-0 libgstreamer1.0-0 \
+    libgstreamer-plugins-base1.0-0 libwayland-egl1 libwayland-server0 libsoup-3.0-0 libsm6 libice6; do
+    for candidate in ${name//:/ }; do
+      if [[ -n $(apt-cache policy "$candidate" 2>/dev/null | awk '/Candidate:/ && $2 != "(none)" { print $2 }') ]]; then wanted+=("$candidate"); break; fi
+    done
+  done
+  (( ${#wanted[@]} >= 10 )) || fail 'bibliothèques graphiques introuvables dans les dépôts apt (Ubuntu 24.04, Debian 12 ou 13 attendus).'
+  apt-get install -y -q --no-install-recommends "${wanted[@]}"
+}
+
+cmd_slicer_install() (
+  local yes=false from='' packages=true asset target work expected actual free release
+  while (( $# )); do
+    case $1 in
+      --yes) yes=true ;;
+      --no-packages) packages=false ;;
+      --from) shift; from=${1:-}; [[ -d $from ]] || fail '--from attend un dossier contenant l’AppImage et l’archive des sources.' ;;
+      *) fail "option inconnue : $1" ;;
+    esac
+    shift
+  done
+  command -v node >/dev/null || fail 'Node.js introuvable.'
+  asset=$(slicer_asset) || fail "processeur $(uname -m) non pris en charge (x86_64 ou aarch64)."
+  if "$packages"; then
+    (( EUID == 0 )) || fail 'à lancer en root (paquets, /opt, configuration du service).'
+    command -v apt-get >/dev/null || fail 'Debian ou Ubuntu requis (ou --no-packages si les bibliothèques sont déjà là).'
+  fi
+  [[ -n $from ]] || command -v curl >/dev/null || fail 'curl introuvable.'
+  target=$slicer_home/orcaslicer-$slicer_version
+  install -d -m 0755 "$slicer_home" || fail "impossible de créer $slicer_home."
+  free=$(df -Pk -- "$slicer_home" | awk 'NR == 2 { print $4 }')
+  (( free >= 3 * 1048576 )) || fail "espace libre insuffisant dans $slicer_home : 3 Gio requis pendant l’installation, 1,5 Gio ensuite."
+  if ! "$yes"; then
+    [[ -t 0 ]] || fail 'confirmation requise : relancer avec --yes.'
+    printf 'Installer OrcaSlicer %s (AGPL-3.0) et ses profils dans %s%s,\nécrire %s puis redémarrer FabCore (supervision interrompue quelques secondes).\nPrévoir 2 vCPU et 1,5 Go de RAM de plus. Tapez SLICER : ' \
+      "$slicer_version" "$target" "$("$packages" && printf ', installer les bibliothèques graphiques (apt)')" "$slicer_env"
+    local answer; read -r answer
+    [[ $answer == SLICER ]] || fail 'installation annulée.'
+  fi
+  if "$packages"; then apt-get update -q && slicer_packages; fi
+
+  work=$(mktemp -d "$slicer_home/.installation-XXXXXX")
+  trap 'rm -rf -- "$work"' EXIT
+  chmod 0755 "$work"  # lisible par le compte du service pour le tranchage d'essai
+  # 1. AppImage officielle : empreinte publiée par GitHub (ou FABCORE_SLICER_SHA256), vérifiée avant toute exécution.
+  if [[ -n $from ]]; then
+    [[ -f $from/$asset ]] || fail "$from/$asset introuvable."
+    cp -- "$from/$asset" "$work/orcaslicer.AppImage"
+  else
+    echo "Téléchargement de $asset…"
+    curl -fL --retry 3 -o "$work/orcaslicer.AppImage" "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v$slicer_version/$asset" || fail 'téléchargement de l’AppImage impossible.'
+  fi
+  expected=${FABCORE_SLICER_SHA256:-}
+  if [[ -z $expected && -z $from ]]; then
+    release=$(curl -fsSL --retry 3 "https://api.github.com/repos/OrcaSlicer/OrcaSlicer/releases/tags/v$slicer_version" 2>/dev/null || true)
+    expected=$(printf '%s' "$release" | node scripts/slicer.mjs digest "$asset" || true)
+  fi
+  actual=$(sha256sum -- "$work/orcaslicer.AppImage" | awk '{ print $1 }')
+  if [[ -n $expected ]]; then
+    [[ $actual == "$expected" ]] || fail "empreinte SHA-256 différente de celle publiée ($actual) : fichier refusé."
+    echo "Empreinte SHA-256 vérifiée : $actual"
+  elif [[ -n $from ]]; then echo "Empreinte SHA-256 de l’AppImage fournie : $actual (à comparer avec la page de la version)"
+  else fail 'empreinte publiée introuvable : relancer avec FABCORE_SLICER_SHA256=<empreinte de la page de la version>.'
+  fi
+  chmod 0755 "$work/orcaslicer.AppImage"
+  (cd -- "$work" && ./orcaslicer.AppImage --appimage-extract >/dev/null) || fail 'extraction de l’AppImage impossible.'
+  [[ -x $work/squashfs-root/AppRun ]] || fail 'AppImage sans AppRun : fichier inattendu.'
+  mkdir -p -- "$work/new" && mv -- "$work/squashfs-root" "$work/new/app"
+  rm -f -- "$work/orcaslicer.AppImage"
+
+  # 2. Profils système JSON de la même étiquette (l'AppImage n'en contient que des caches .opc).
+  if [[ -n $from ]]; then
+    [[ -f $from/v$slicer_version.tar.gz ]] || fail "$from/v$slicer_version.tar.gz (archive des sources) introuvable."
+    cp -- "$from/v$slicer_version.tar.gz" "$work/sources.tar.gz"
+  else
+    echo "Téléchargement des profils OrcaSlicer $slicer_version…"
+    curl -fL --retry 3 -o "$work/sources.tar.gz" "https://github.com/OrcaSlicer/OrcaSlicer/archive/refs/tags/v$slicer_version.tar.gz" || fail 'téléchargement des profils impossible.'
+  fi
+  mkdir -p -- "$work/new/profiles"
+  tar -xzf "$work/sources.tar.gz" -C "$work/new/profiles" --strip-components=3 --wildcards '*/resources/profiles/*' || fail 'archive des sources illisible.'
+  rm -f -- "$work/sources.tar.gz"
+  [[ -f $work/new/profiles/OrcaFilamentLibrary.json ]] || fail 'profils OrcaSlicer absents de l’archive.'
+  chmod -R a+rX,go-w -- "$work/new"
+
+  # 3. Tranchage d'essai avant d'activer quoi que ce soit.
+  export FABCORE_SLICER_COMMAND=$work/new/app/AppRun FABCORE_SLICER_PROFILES=$work/new/profiles
+  slicer_check || fail "OrcaSlicer ne fonctionne pas sur ce système ; rien n'a été activé (bibliothèques manquantes ? relancer sans --no-packages)."
+  rm -rf -- "$target.old"
+  [[ ! -e $target ]] || mv -- "$target" "$target.old"
+  mv -- "$work/new" "$target"
+  rm -rf -- "$target.old"
+
+  # 4. Configuration et service.
+  install -d -m 0755 "$(dirname -- "$slicer_env")"
+  printf '# Slicer local facultatif (fabcore slicer install)\nFABCORE_SLICER_COMMAND=%s\nFABCORE_SLICER_PROFILES=%s\n' "$target/app/AppRun" "$target/profiles" > "$slicer_env.tmp"
+  chmod 0600 "$slicer_env.tmp" && mv -f -- "$slicer_env.tmp" "$slicer_env"
+  if own_service; then
+    install -d -m 0755 "$(dirname -- "$(slicer_dropin)")"
+    printf '[Service]\nEnvironmentFile=%s\n' "$slicer_env" > "$(slicer_dropin)"
+    systemctl daemon-reload
+    if ! systemctl restart "$service" || ! { sleep 3; systemctl is-active --quiet "$service"; }; then
+      rm -f -- "$(slicer_dropin)"; systemctl daemon-reload; systemctl restart "$service" || true
+      fail "FabCore ne démarre pas avec le slicer (journalctl -u $service) : slicer désactivé, OrcaSlicer laissé dans $target."
+    fi
+    echo "Slicer local installé : OrcaSlicer $slicer_version dans $target. « Préparer pour une machine » est disponible dans la Bibliothèque."
+  else
+    echo "Slicer local installé dans $target. Ajouter $slicer_env à la configuration de FabCore (EnvironmentFile ou FABCORE_CONFIG), puis redémarrer."
+  fi
+)
+
+cmd_slicer_remove() (
+  local yes=false
+  for argument in "$@"; do case $argument in --yes) yes=true ;; *) fail "option inconnue : $argument" ;; esac; done
+  if ! "$yes"; then
+    [[ -t 0 ]] || fail 'confirmation requise : relancer avec --yes.'
+    printf 'Désactiver le slicer local, supprimer %s et %s, puis redémarrer FabCore. Les fichiers déjà tranchés restent dans la bibliothèque. Tapez RETIRER : ' "$slicer_home/orcaslicer-$slicer_version" "$slicer_env"
+    local answer; read -r answer
+    [[ $answer == RETIRER ]] || fail 'suppression annulée.'
+  fi
+  if own_service && [[ -e $(slicer_dropin) ]]; then
+    rm -f -- "$(slicer_dropin)"; systemctl daemon-reload; systemctl restart "$service" || fail "redémarrage de $service impossible (journalctl -u $service)."
+  fi
+  rm -f -- "$slicer_env"
+  rm -rf -- "$slicer_home/orcaslicer-$slicer_version"
+  echo 'Slicer local retiré.'
+)
+
+cmd_slicer() {
+  case ${1:-} in
+    install) shift; cmd_slicer_install "$@" ;;
+    remove) shift; cmd_slicer_remove "$@" ;;
+    check)
+      command -v node >/dev/null || fail 'Node.js introuvable.'
+      slicer_environment
+      [[ -n ${FABCORE_SLICER_COMMAND:-} ]] || fail 'slicer local non installé (fabcore slicer install).'
+      slicer_check ;;
+    *) fail 'Usage : fabcore slicer install [--yes] [--from <dossier>] [--no-packages] | check | remove [--yes]' ;;
+  esac
+}
+
 port() { local value; value=$(config FABCORE_PORT); printf '%s' "${value:-3000}"; }
 # Adresse d'écoute locale (FABCORE_HOST, 127.0.0.1 par défaut ; toutes interfaces → boucle locale).
 listen_address() {
@@ -594,6 +773,12 @@ cmd_doctor() {
   elif [[ -f $data/state.json ]]; then
     if node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$data/state.json" 2>/dev/null; then ok 'Stockage state.json lisible'; else ko 'state.json invalide'; fi
   fi
+  # MVP-13b.9 · slicer local facultatif : fichiers présents (le tranchage d'essai reste « fabcore slicer check »).
+  answer=$(config FABCORE_SLICER_COMMAND)
+  if [[ -z $answer ]]; then info 'Slicer local : non installé (facultatif : fabcore slicer install)'
+  elif [[ ! -x $answer ]]; then ko "Slicer local : $answer introuvable ou non exécutable (fabcore slicer install)"
+  elif [[ ! -f $(config FABCORE_SLICER_PROFILES)/OrcaFilamentLibrary.json ]]; then ko 'Slicer local : profils OrcaSlicer absents (fabcore slicer install)'
+  else ok "Slicer local : $answer (essai : fabcore slicer check)"; fi
   last=$(ls -1t -- "$backups"/fabcore-backup-*.tar.gz 2>/dev/null | head -n 1 || true)
   if [[ -z $last ]]; then info "Aucune sauvegarde dans $backups (fabcore backup)"
   else
@@ -622,6 +807,7 @@ case $command in
   restore) cmd_restore "$@" ;;
   import) cmd_import "$@" ;;
   database) cmd_database "$@" ;;
+  slicer) cmd_slicer "$@" ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
   logs) cmd_logs "$@" ;;
