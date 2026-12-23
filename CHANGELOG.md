@@ -30,6 +30,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 - Interface React unique sur `/app`, mise à jour en temps réel par SSE ; l’ancienne interface a été retirée (#125 à #164).
 - Socle technique : TypeScript strict, serveur Fastify avec API OpenAPI, stockage PostgreSQL facultatif avec import de `state.json` (#100 à #124).
 - Connecteurs migrés en TypeScript sans réécriture de leur comportement (#102 à #109, #196).
+- Navigation : les écrans du menu Compte (Sécurité, Diagnostic, Journal d’audit, Notifications, Comptes et accès, Assistant) n’allument plus « Vue d’ensemble » et sont signalés dans le menu Compte ; la barre du bas du téléphone tient sur une seule ligne.
 
 ### Retiré
 

@@ -64,6 +64,12 @@ for (const [language, locale] of [['français', 'fr-FR'], ['anglais', 'en-US']])
           const { scroll, width } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
           if (scroll > width + 1) problems.push(`${screen} : défilement horizontal (${scroll} px pour ${width} px)`);
           for (const element of await page.evaluate(clippedElements)) problems.push(`${screen} : ${element} coupé`);
+          // Barre du bas sur une seule ligne ; écran du menu Compte : aucun lien de navigation allumé, seul le sien.
+          const rows = await page.$$eval('nav.mobile a', links => new Set(links.filter(link => link.offsetParent).map(link => Math.round(link.getBoundingClientRect().top))).size);
+          if (rows > 1) problems.push(`${screen} : barre du bas sur ${rows} lignes`);
+          const lit = await page.$$eval('aside nav a[aria-current], nav.mobile a[aria-current], .account-menu a[aria-current]', links => links.map(link => link.getAttribute('href')));
+          const account = ['security', 'diagnostics', 'audit', 'notifications', 'access'].includes(screen);
+          if (account ? lit.join() !== '#' + screen : lit.some(href => href?.startsWith('#') && ['#security', '#diagnostics', '#audit', '#notifications', '#access'].includes(href))) problems.push(`${screen} : liens allumés ${lit.join(' ')}`);
           if (locale === 'en-US') {
             // Données saisies exclues (nom de machine, travail) ; « Français » est le nom de la langue proposée.
             const french = await page.evaluate(() => (document.querySelector('main')?.innerText ?? '').split('\n')
