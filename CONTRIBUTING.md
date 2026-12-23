@@ -24,7 +24,7 @@ Le [guide d’exploitation](poc/README.md) décrit les variables d’environneme
 | Commande | Contenu |
 | --- | --- |
 | `npm run check` | Types, lint, tests, licences, OpenAPI et build de l’interface. Obligatoire avant une PR qui touche du code. |
-| `npm run test:e2e` | Parcours principaux (MVP-12.2) et affichage téléphone, tablette et bureau en français et en anglais (MVP-12.3), dans Chromium contre le vrai serveur et une machine Klipper simulée. Installer le navigateur une fois : `npx playwright-core install chromium`, ou indiquer un Chromium existant dans `FABCORE_E2E_CHROMIUM`. À lancer quand une PR touche un écran ou une route de ces parcours. |
+| `npm run test:e2e` | Parcours principaux (MVP-12.2), affichage téléphone, tablette et bureau en français et en anglais (MVP-12.3) et accessibilité WCAG 2.2 AA avec axe-core dans les deux thèmes (MVP-12.4), dans Chromium contre le vrai serveur et une machine Klipper simulée. Installer le navigateur une fois : `npx playwright-core install chromium`, ou indiquer un Chromium existant dans `FABCORE_E2E_CHROMIUM`. À lancer quand une PR touche un écran ou une route de ces parcours. |
 | `npm run simulate` | [Simuler les machines sans matériel](docs/SIMULATORS.md) pour les 12 familles. |
 | `node --test <fichiers>` | Tests ciblés pendant le travail. Après un échec, relancer seulement les tests concernés. |
 | `npm run openapi` | Régénère `docs/api/openapi.json` après une évolution de route. |

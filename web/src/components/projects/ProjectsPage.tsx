@@ -55,7 +55,7 @@ export function ProjectBoardView({ board, machines, role, busy, error, clearErro
     </> : <><label>{t('machine')}<select value={machineFilter} onChange={event => setMachineFilter(event.target.value)}><option value="all">{t('all')}</option><option value="none">{t('unassigned')}</option>{machines.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>{t('workState')}<select value={workState} onChange={event => setWorkState(event.target.value)}><option value="all">{t('all')}</option>{['todo', 'done', 'cancelled'].map(value => <option key={value} value={value}>{t('workStates.' + value)}</option>)}</select></label></>}
     </div>
     {error && !editor && <p className="error" role="alert">{t('errors.' + error)}</p>}{!admin && <p className="notice">{t('readOnly')}</p>}
-    {tab === 'board' ? <><div className="project-board" aria-label={t('kanban')}>{projectStages.map(stage => {
+    {tab === 'board' ? <><div className="project-board" role="region" tabIndex={0} aria-label={t('kanban')}>{projectStages.map(stage => {
       const items = filtered.filter(item => item.stage === stage);
       return <section key={stage} className="project-column" aria-labelledby={'stage-' + stage} onDragOver={event => { if (admin && !busy && event.dataTransfer.types.includes('application/x-fabcore-project')) event.preventDefault(); }} onDrop={event => {
         if (!admin || busy) return; event.preventDefault();

@@ -139,6 +139,11 @@ Les commandes sont à lancer par l’exploitant, dans le LXC indiqué, avec le c
   - Attendu : aucune page ne défile horizontalement ; les listes déroulantes et le bouton **Actualiser** restent dans l’écran ; l’entrée du menu s’appelle « Comptes et accès » (« Accounts and access ») et ouvre l’écran des comptes.
   - Si échec : capture d’écran avec le modèle du téléphone et la langue.
 
+- [ ] **R4.8 · Clavier et lecteur d’écran (MVP-12.4)**
+  - Action : sans souris, depuis l’écran de connexion, se connecter, ouvrir une machine, son onglet **Fichiers**, ouvrir **Lancer** puis **Annuler** avec Échap, aller dans **Production** et faire défiler le planning avec les flèches. Recommencer en thème clair. Puis activer VoiceOver (iPhone ou Mac) ou NVDA (Windows) et parcourir la vue d’ensemble et une fiche machine.
+  - Attendu : chaque élément atteint montre un cadre de focus ; aucune action ne demande la souris ; Échap ferme la fenêtre et rend le focus au bouton ; le lecteur annonce le logo « FabCore Community », les boutons et les états des machines dans la langue choisie.
+  - Si échec : noter l’écran, l’élément et le navigateur ou le lecteur utilisé.
+
 ## R5 · Assistant de première installation sur un dossier neuf
 
 Se fait dans la copie, avec une seconde instance JSON sur un autre port. Arrêter le service de la copie pendant cette étape pour ne pas connecter deux fois les machines (`systemctl stop fabcore`).

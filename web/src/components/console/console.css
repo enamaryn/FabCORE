@@ -6,3 +6,5 @@
 .console-message{margin:0}
 .console-form input{flex:1 1 14rem;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .console-quick{align-items:center;gap:6px}.console-quick button{min-height:32px;padding:4px 10px;font-family:ui-monospace,monospace;font-size:12px}
+/* MVP-12.4 : le journal reste sombre dans les deux thèmes ; texte secondaire lisible (contraste ≥ 4,5:1). */
+.console-log .muted{color:#9aa5a0}

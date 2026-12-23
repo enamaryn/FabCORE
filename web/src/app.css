@@ -28,3 +28,5 @@
 
 /* MVP-12.3 : un long nom de machine dans une liste déroulante ne fait plus déborder la page sur téléphone. */
 .stack{grid-template-columns:minmax(0,1fr)}.stack>*,label>select{min-width:0;max-width:100%}.row>label{min-width:0;max-width:100%}
+/* MVP-12.4 : les champs date et heure de Chromium placent le focus dans leurs segments internes ; cadre de focus visible sur le champ. */
+input:is([type=date],[type=time],[type=datetime-local]):focus-within{outline:2px solid var(--accent);outline-offset:3px}
