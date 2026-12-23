@@ -440,6 +440,12 @@ Devant la machine, avec un petit fichier de test, uniquement les commandes que l
   - Action : avant l’essai, copier sur la machine un fichier **sans FabCore** (clé USB, carte SD, logiciel du fabricant ou interface Mainsail/Fluidd). Ouvrir l’onglet **Fichiers** de la CC2, de la P2S, de la Ray5 (au repos) et d’une machine Klipper. Lire l’encadré d’inventaire, la colonne **Support**, puis utiliser le filtre **Support** sur la P2S. Ouvrir ensuite une machine Creality, Flashforge ou xTool si elle existe, et la CC1 si elle existe. Cliquer sur **Bibliothèque** dans l’encadré.
   - Attendu : le fichier copié sans FabCore apparaît avec son support (CC2 « Mémoire interne », P2S « Stockage de la machine » ou « Cache de la machine », Ray5 « Carte SD », Klipper « Mémoire interne ») ; l’encadré indique les supports non lus (CC2 « Clé USB », Ray5 « Mémoire interne ») ; le filtre n’affiche que le support choisi ; Creality, Flashforge et xTool affichent « Inventaire des fichiers indisponible » sans liste ; la CC1 indique « Inventaire natif indisponible » et ses fichiers sont des « Copie FabCore » ; le lien ouvre la Bibliothèque. Aucune commande n’est envoyée à la machine. Noter si la clé USB de la CC2 contient des fichiers que FabCore ne montre pas.
 
+- [ ] **R12.17 · Slicer local réel (MVP-13b)** *(facultatif si le module n’est pas installé)*
+  - Action : sur la copie, `sudo fabcore slicer install`, puis `fabcore doctor`. Dans **Bibliothèque**, déposer un petit STL, **Préparer pour une machine** pour la P2S, placer la pièce sur le plateau, trancher, puis **Envoyer vers une machine** sans lancer. Refaire avec une matière distincte pour les supports sur l’AMS de la P2S, puis sur le Canvas de la CC2, et lancer une seule fois sous surveillance.
+  - Attendu : le G-code tranché apparaît dans la bibliothèque avec durée et matière estimées ; l’envoi ne lance rien ; au lancement, la machine utilise les emplacements choisis pour la pièce et pour les supports.
+  - Si échec : noter l’imprimante, le réglage, la matière et le message affiché. Arrêter la machine depuis son écran en cas de doute.
+
+## R13 · Exploitation
 
 - [ ] **R13.1 · Journaux bornés et secrets**
   - Action : consulter le journal d’une machine, puis le télécharger. Chercher un code d’accès, un mot de passe ou un jeton connu dans le fichier.

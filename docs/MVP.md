@@ -27,7 +27,7 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-12 | Sécurité, accessibilité et qualité | 12.1 à 12.4 fusionnés ; recettes R4.7, R4.8 et R13.4 à faire |
 | MVP-13 | Open source et documentation | 13.2 à 13.5 fusionnés, captures des guides en revue ; 13.6 : contrôles de marque et de domaines à faire |
 | MVP-13b | Slicer local Community | En cours : 13b.1 à 13b.4, 13b.7 (placement) et 13b.9 (installation) fusionnés, 13b.8 (matière des supports) ouvert ; module facultatif approuvé le 23 décembre 2026 |
-| MVP-14 | Bêta et recette de sortie | À faire |
+| MVP-14 | Bêta et recette de sortie | En cours : parcours de référence rejoué sur simulateurs ([bilan](MVP-14-BETA.md)) ; recette sur l’installation réelle à faire |
 
 ## MVP-00 · Cadrage
 
@@ -284,8 +284,8 @@ Documentation fusionnée ([#230](https://github.com/enamaryn/FabCORE/pull/230)).
 
 ## MVP-14 · Bêta et recette de sortie
 
-À faire.
+En cours. Le parcours de référence est rejoué de bout en bout sur simulateurs, une correction faite (commande vers une machine injoignable) et les essais restants rangés en six séances : voir le [bilan de préparation](MVP-14-BETA.md). La sortie dépend de ces essais sur l’installation et les machines réelles.
 
-- [ ] MVP-14.1 Bêta Community sur une instance auto-hébergée et un seul atelier, avec des machines en LAN et sans compte cloud constructeur. Valider les droits, les parcours dégradés et la restauration.
-- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp), y compris le tranchage local de MVP-13b, et joindre les preuves de la [recette](MVP-RECETTE.md).
+- [ ] MVP-14.1 Bêta Community sur une instance auto-hébergée et un seul atelier, avec des machines en LAN et sans compte cloud constructeur. Valider les droits, les parcours dégradés et la restauration. Simulation : droits de l’opérateur, machine injoignable isolée avec alerte et refus sans envoi, sauvegarde puis restauration et redémarrage (`e2e/beta.e2e.mjs`). Reste la recette réelle.
+- [ ] MVP-14.2 Vérifier le [parcours de référence de la V3](../MASTER_PROMPT.md#8-parcours-de-référence-du-mvp), y compris le tranchage local de MVP-13b, et joindre les preuves de la [recette](MVP-RECETTE.md). Simulation : les dix étapes du parcours passent dans Chromium, tranchage local compris (`e2e/beta.e2e.mjs`). Reste la recette réelle, dont R12.17 pour le slicer.
 - [ ] MVP-14.3 Bilan et cadrage du [développement complet](FULL-DEVELOPPEMENT.md).

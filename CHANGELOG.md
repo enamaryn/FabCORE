@@ -32,6 +32,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 - Projets créatifs en Kanban (#150), planning Production avec suivi prévu/réalisé (#152, #153).
 - Klipper : éditeur de configuration (#154, #159), nivellement 4 points et planéité (#160), arrêt d’urgence logiciel (#149).
 - Guide « ajouter un connecteur », connecteur d’exemple simulé et suite de conformité (#176).
+- Parcours de référence de la bêta rejoué dans Chromium sur simulateurs (`e2e/beta.e2e.mjs`), de l’installation reprise à la restauration ; liste ordonnée des essais réels dans `docs/MVP-14-BETA.md` (MVP-14).
 
 ### Modifié
 
@@ -42,6 +43,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 - Socle technique : TypeScript strict, serveur Fastify avec API OpenAPI, stockage PostgreSQL facultatif avec import de `state.json` (#100 à #124).
 - Connecteurs migrés en TypeScript sans réécriture de leur comportement (#102 à #109, #196).
 - Navigation : les écrans du menu Compte (Sécurité, Diagnostic, Journal d’audit, Notifications, Comptes et accès, Assistant) n’allument plus « Vue d’ensemble » et sont signalés dans le menu Compte ; la barre du bas du téléphone tient sur une seule ligne.
+- Commande, contrôle, terminal ou lancement vers une machine qui ne répond plus : refus « état de la machine » (409) au lieu d’une erreur interne (500) ; rien n’est envoyé (MVP-14).
 
 ### Retiré
 
