@@ -383,3 +383,21 @@ test('OIDC et 2FA : Pocket ID, ou mot de passe + 2FA ; mot de passe seul refusé
   assert.equal((await post(send, 'login', activationData)).status, 401);
   assert.equal((await post(send, 'login', { ...activationData, code: otp.generate() })).status, 200);
 });
+
+test('thème par compte (MVP-01.7) : enregistré côté serveur, propre à chaque compte, refusé sans session', async ctx => {
+  const { send, token } = await start(ctx);
+  const admin = cookieOf(await send('/api/setup', { body: { username: 'atelier', password: 'long-enough-password', token } }));
+  assert.equal((await send('/api/observers', { cookie: admin, body: { username: 'lecture', password: 'observer-password-long' } })).status, 201);
+  const observer = cookieOf(await send('/api/login', { body: { username: 'lecture', password: 'observer-password-long' } }));
+  assert.equal((await send('/api/account/preferences', { body: { theme: 'light' } })).status, 401, 'sans session');
+  assert.deepEqual(await send('/api/account/preferences', { cookie: observer, body: { theme: 'bleu' } }).then(r => [r.status, r.body]), [400, { error: 'invalid' }]);
+  assert.equal((await send('/api/account/preferences', { cookie: observer, body: { theme: 'light' }, requestOrigin: 'http://evil.test' })).status, 403, 'origine contrôlée');
+  assert.deepEqual(await send('/api/account/preferences', { cookie: observer, body: { theme: 'light' } }).then(r => [r.status, r.body]), [200, { theme: 'light' }], 'observateur : préférence personnelle permise');
+  const session = cookie => send('/api/session', { cookie, method: 'GET', type: null }).then(r => r.body);
+  assert.equal((await session(observer)).theme, 'light');
+  assert.equal((await session(admin)).theme, undefined, 'autre compte inchangé');
+  assert.equal((await session(undefined)).theme, undefined, 'rien avant connexion');
+  // Autre appareil : nouvelle session du même compte.
+  const other = cookieOf(await send('/api/login', { body: { username: 'lecture', password: 'observer-password-long' } }));
+  assert.equal((await session(other)).theme, 'light');
+});

@@ -31,7 +31,7 @@ Règles :
 5. Les contrôles d'autorisation se font dans `application`, pas dans les routes ni dans l'interface.
 6. Le serveur n'expose pas de texte affiché : codes et paramètres ([ADR 0005](0005-i18n.md)).
 
-Les règles 1 et 2 sont vérifiées par `no-restricted-imports` dès MIG-01.2.
+Les règles 1 et 2 sont vérifiées par `no-restricted-imports` dès MIG-01.2 pour le domaine et les connecteurs, et depuis MVP-01.1 (23 décembre 2026) pour `application` (ni `http`, ni `persistence`, ni `config`) et pour les adaptateurs (aucun n’importe `http`, et `http` comme `config` n’importent pas `persistence` ; la configuration reste lisible par tous). `src/application/connectors.ts` lit encore le catalogue de `poc/connectors.mjs` tant que ce registre n’est pas migré.
 
 ## Conséquences
 

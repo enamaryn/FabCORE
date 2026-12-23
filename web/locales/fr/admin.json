@@ -60,6 +60,7 @@
       "setup": "Création de l’administrateur",
       "oidc-callback": "Connexion Pocket ID",
       "account-totp": "2FA personnel",
+      "account-preferences": "Thème du compte",
       "observers": "Création d’un compte",
       "users-access": "Rôle et droits d’un compte",
       "users-disabled": "Activation ou désactivation d’un compte",

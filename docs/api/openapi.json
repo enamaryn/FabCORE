@@ -148,6 +148,29 @@
                         ]
                       },
                       "description": "Opérateur (MVP-04.2) : types de commande permis sur ses machines ; l’arrêt d’urgence reste toujours permis."
+                    },
+                    "theme": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "dark"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "light"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "system"
+                          ]
+                        }
+                      ],
+                      "description": "MVP-01.7 : thème enregistré pour ce compte ; absent : préférence du navigateur."
                     }
                   },
                   "additionalProperties": false
@@ -318,6 +341,128 @@
             }
           },
           "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account/preferences": {
+      "post": {
+        "summary": "Enregistrer le thème du compte connecté (`theme` : dark, light ou system), retrouvé sur tous ses appareils",
+        "tags": [
+          "session"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "theme": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "dark"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "light"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "system"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
             "description": "Default Response",
             "content": {
               "application/json": {

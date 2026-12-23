@@ -18,6 +18,8 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 - Préparer pour une machine : matière distincte pour les supports sur une imprimante multi-matière, pour tout le support ou seulement les couches de contact (MVP-13b.8).
 - Préparer pour une machine : placement à la main sur une vue 3D du plateau (déplacer, tourner, poser sur une face, échelle, plusieurs pièces), transmis tel quel à OrcaSlicer (MVP-13b.7).
 - `fabcore slicer install|check|remove` : installation facultative du slicer local (OrcaSlicer 2.5.4 vérifié par SHA-256, profils, bibliothèques), tranchage d’essai avant activation, installation hors ligne avec `--from`, contrôle dans `fabcore doctor` (MVP-13b.9).
+- Thème de l’interface enregistré par compte et retrouvé sur tous ses appareils (MVP-01.7).
+- Isolation des machines : une machine qui ne répond plus est signalée hors ligne après 8 s sans retenir le parc, le temps réel ni les alertes ; frontières entre couches contrôlées par le lint (MVP-01.1, MVP-01.5).
 - Documentation open source : code de conduite, journal des modifications, modèles d’issues et de PR, guide utilisateur et d’installation en français et en anglais, guide développeur, vérification du nom (MVP-13).
 - Audit de sécurité et limite des tentatives de connexion par identifiant (#229, MVP-12.1).
 - Caméras : mur des caméras, plein écran, reconnexion automatique, caméras visibles par compte (#222), éclairage par caméra et « Tout éclairer » (#226, #228).

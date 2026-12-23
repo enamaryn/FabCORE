@@ -17,6 +17,9 @@ export interface Invitation {
   hash: string; kind: 'invite' | 'reset'; username: string; email?: string; role?: 'observer' | 'operator';
   machines?: string[]; groups?: string[]; commands?: CommandKind[]; expires: number;
 }
+export type Theme = 'dark' | 'light' | 'system';
+export type AccountPreferences = { theme?: Theme };
+
 export type FabCoreState = {
   version: 1;
   admin: Account | null;
@@ -41,6 +44,8 @@ export type FabCoreState = {
   invitations?: Invitation[];
   disabledAccounts?: string[];
   accountEmails?: Record<string, string>;
+  /** MVP-01.7 : préférences d'affichage par compte, suivies sur tous ses appareils. */
+  accountPreferences?: Record<string, AccountPreferences>;
   machines: MachineRecord[];
   /** Comptes cloud constructeur d'avant le 14 décembre 2026 : lus pour l'import et la purge, plus jamais utilisés. */
   cloudAccounts?: CloudAccountRecord[];
