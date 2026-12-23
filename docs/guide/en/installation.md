@@ -97,6 +97,8 @@ In **Machines → Add machine**:
 
 Enter the LAN access code or API key if the machine requires one, then **Test connection** and **Add**. The test never starts anything on the machine. Settings specific to each family (ports, LAN mode, firmware) are described in the [operations guide](../../../poc/README.md) and the [protocol guides](../../protocols/README.md) (in French).
 
+![Add a machine: local network detection or manual entry by type](../images/en/ajout-machine.webp)
+
 ## Update
 
 The script installation provides the `fabcore` command (`fabcore help` lists everything).

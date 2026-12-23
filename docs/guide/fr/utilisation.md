@@ -23,6 +23,10 @@ Le menu **Compte et paramètres** regroupe la langue (français ou anglais), le 
 
 FabCore s’installe comme une application sur téléphone ou ordinateur (PWA) : dans le navigateur, choisissez « Installer » ou, sur iPhone, **Partager → Sur l’écran d’accueil**.
 
+![Vue d’ensemble d’un atelier de quatre machines, dont deux en fabrication et une en erreur](../images/fr/vue-ensemble.webp)
+
+<img src="../images/fr/mobile-parc.webp" alt="Vue d’ensemble sur téléphone avec la barre de navigation du bas" width="260">
+
 ## Rôles
 
 | Rôle | Peut |
@@ -37,9 +41,13 @@ Les écrans **Vue d’ensemble** et **Machines** affichent chaque machine avec s
 
 Pendant une fabrication, FabCore affiche la durée écoulée et le temps restant. Le temps restant vient de la machine quand elle le fournit ; sinon FabCore l’estime à partir de 5 % de progression, marqué « ≈ ». Une valeur que la machine ne remonte pas est affichée par un tiret : FabCore n’invente aucune mesure.
 
+![Parc en vue liste : état, fichier, progression, temps et températures de chaque machine](../images/fr/parc-liste.webp)
+
 ## La fiche machine
 
 Cliquez sur une machine pour ouvrir sa fiche.
+
+![Fiche d’une machine en fabrication : progression, commandes, arrêt d’urgence logiciel, caméra et températures](../images/fr/fiche-machine.webp)
 
 - **Vue machine** : caméra, filaments, fabrication en cours, températures et contrôles disponibles.
 - **Commandes** : **Pause**, **Reprendre**, **Stop**. Un arrêt demande une confirmation. Si la machine ne confirme pas, FabCore l’indique et ne renvoie **jamais** la commande tout seul : vérifiez la machine avant de réessayer.
@@ -52,6 +60,8 @@ Cliquez sur une machine pour ouvrir sa fiche.
 - **Logs de la machine** (administrateur) : échanges avec la machine, pour comprendre une coupure ou un refus.
 
 L’administrateur modifie l’adresse, le code d’accès ou le nom dans **Paramètres de la machine**. Laisser le code vide conserve celui déjà enregistré.
+
+![Onglet Fichiers d’une machine : inventaire par support avec Visualiser, Télécharger et Transférer](../images/fr/fichiers-machine.webp)
 
 ## Caméras
 
@@ -72,6 +82,8 @@ La **Bibliothèque** garde des fichiers dans FabCore, indépendamment des machin
 
 FabCore copie le fichier tel quel, sans le retrancher : vérifiez qu’il a été préparé pour cette machine, sa buse et sa matière. Taille maximale : 512 Mo par fichier.
 
+![Bibliothèque avec deux fichiers G-code prêts à envoyer vers une machine](../images/fr/bibliotheque.webp)
+
 **Visualiser** ouvre un G-code dans le visualiseur par couches (zoom à la molette, déplacement par glisser). Pendant une impression Klipper ou OctoPrint, **Suivre en direct** se place sur la couche en cours et colore la partie déjà imprimée.
 
 ## Historique
@@ -83,6 +95,8 @@ L’**Historique** conserve ce que FabCore observe, même navigateur fermé :
 
 Filtrez par machine, par période (24 heures, 7 jours, 30 jours), par issue ou par texte.
 
+![Historique des fabrications : en cours, terminée et en erreur](../images/fr/historique.webp)
+
 ## Alertes et notifications
 
 FabCore surveille le parc en continu et crée une alerte quand une fabrication se termine, qu’une machine passe en erreur, se déconnecte puis revient, qu’une température s’écarte de sa consigne, ou qu’une pause non demandée attend une intervention (fin de filament, porte ouverte…).
@@ -92,11 +106,17 @@ FabCore surveille le parc en continu et crée une alerte quand une fabrication s
 - **Notifications sur cet appareil** : recevez les alertes sur votre téléphone ou ordinateur, même FabCore fermé. Il faut FabCore en HTTPS ; sur iPhone ou iPad, ajoutez d’abord FabCore à l’écran d’accueil.
 - L’administrateur configure ntfy et l’e-mail (SMTP) dans **Notifications**, choisit la langue des messages envoyés et, dans **Alertes envoyées**, les types et machines transmis par chaque canal.
 
+![Écran Alertes : fin de fabrication et erreur, avec le résultat de l’envoi](../images/fr/alertes.webp)
+
 ## Projets et production
 
 **Projets** suit un projet créatif ou une demande client en cinq étapes : Idées, À cadrer, Conception, Prototype, Création finalisée. Une fiche garde le brief, le client, l’échéance, une checklist, des liens et les **travaux** à produire (quantité, matière, fichier, durée estimée, machine prévue).
 
 **Production** présente ces travaux, et ceux créés directement, sur un planning par machine, au jour ou à la semaine. Les chevauchements sont signalés. Le suivi « à faire, réalisé, annulé » reste manuel.
+
+![Kanban des projets créatifs en cinq étapes](../images/fr/projets.webp)
+
+![Planning de production par machine sur une journée](../images/fr/production.webp)
 
 Le planning est une **prévision** : déplacer un créneau ou affecter une machine **n’envoie aucun fichier et ne démarre aucune machine**.
 
@@ -110,6 +130,8 @@ L’écran **Comptes et accès** s’ouvre depuis **Compte et paramètres → Co
 - configure la **Connexion Pocket ID** et le mode de connexion.
 
 Un changement de droits s’applique aussitôt, y compris aux sessions et aux flux caméra déjà ouverts.
+
+![Écran Comptes et accès : création d’un compte avec son rôle](../images/fr/comptes-acces.webp)
 
 Le **Journal d’audit** retrace les connexions, les changements de réglages et les commandes envoyées, avec leur auteur et leur issue. **Diagnostics** aide à comprendre une alerte non reçue ou une connexion refusée. Aucun de ces journaux ne contient de mot de passe ou de code d’accès.
 

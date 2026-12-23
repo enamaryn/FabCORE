@@ -24,8 +24,8 @@ Le [pilote cloud Bambu](CLOUD-ACCOUNTS.md) est archivé depuis son retrait par [
 | MVP-10 | Agent local et FabCore Cloud | Piste Pro à cadrer |
 | MVP-10b | Cloud constructeur | Retiré de Community · Pro sous condition de partenariat |
 | MVP-11 | Offre professionnelle et tarification | À faire |
-| MVP-12 | Sécurité, accessibilité et qualité | 12.1 à 12.3 fusionnés ; 12.4 en revue ; recettes R4.7, R4.8 et R13.4 à faire |
-| MVP-13 | Open source et documentation | En revue |
+| MVP-12 | Sécurité, accessibilité et qualité | 12.1 à 12.4 fusionnés ; recettes R4.7, R4.8 et R13.4 à faire |
+| MVP-13 | Open source et documentation | 13.2 à 13.5 fusionnés, captures des guides en revue ; 13.6 : contrôles de marque et de domaines à faire |
 | MVP-13b | Slicer local Community | Fin du MVP · priorité basse |
 | MVP-14 | Bêta et recette de sortie | À faire |
 
@@ -250,23 +250,23 @@ Les anciens lots MVP-10b.1 à MVP-10b.9 sont [archivés dans l’historique](htt
 
 ## MVP-12 · Sécurité, accessibilité et qualité
 
-En cours.
+Développement terminé. Recettes R4.7, R4.8 et R13.4 à faire.
 
 - [x] MVP-12.1 Audit sécurité : CSRF, SSRF, WebSocket, flux vidéo, secrets, limitation des tentatives. *Fusionné ([#229](https://github.com/enamaryn/FabCORE/pull/229)).* [Rapport](SECURITY-AUDIT.md) : toutes les écritures publiées refusent une origine absente ou étrangère, hôte inconnu refusé, en-têtes de sécurité partout, aucun secret dans les lectures, aucun point WebSocket, test `poc/security-audit.test.mjs` sur toutes les routes de l’OpenAPI. Corrigé : la limite de connexion s’applique par identifiant (8 essais par minute, plafond commun de 30) et un compte qui ouvre des sessions en série ne ferme plus celles des autres. Recette R13.4.
 - [x] MVP-12.2 Tests de non-régression des parcours principaux. *Fusionné ([#231](https://github.com/enamaryn/FabCORE/pull/231)).* `npm run test:e2e` (`e2e/parcours.e2e.mjs`) rejoue dans Chromium, en français, contre le vrai serveur et une machine Klipper simulée : installation en 8 étapes avec première machine et verrouillage du jeton, connexion refusée puis acceptée, envoi d’un fichier sans lancement, lancement seulement après confirmation du plateau (annulation sans effet), travail planifié sur une machine sans lancement, opérateur limité à sa machine sans console ni administration, événement du lancement dans l’historique, déconnexion. Job `e2e` de la CI sous Node 24. Hors champ : matériel réel, caméra, Pocket ID, notifications réelles (recettes R7 à R13).
 - [x] MVP-12.3 Tests responsive (desktop, tablette, mobile) et i18n. *Fusionné ([#232](https://github.com/enamaryn/FabCORE/pull/232)).* `e2e/affichage.e2e.mjs` ouvre 19 écrans (parc, ajout, bibliothèque, caméras, alertes, projets, production, historique, sécurité, diagnostics, journal d’audit, notifications, accès, fiche machine et ses onglets) sur téléphone (360 px), tablette (768 px) et bureau (1280 px), en français et en anglais : titre présent, aucun défilement horizontal, aucun élément coupé hors d’une zone défilante, navigation du bas sur téléphone seulement, aucun texte français en anglais ; bascule de langue depuis le menu du compte, conservée au rechargement. Corrigé : sur téléphone, un long nom de machine dans une liste déroulante élargissait Historique, Diagnostics et Journal d’audit au-delà de l’écran, et l’en-tête de l’onglet Fichiers débordait de son cadre. Libellé du menu du compte « Ajouter un observateur » renommé « Comptes et accès » (« Accounts and access »). Reste à voir sur un vrai téléphone : recette R4.7.
-- [ ] MVP-12.4 Accessibilité WCAG 2.2 AA dans les deux thèmes. *En revue.* `e2e/accessibilite.e2e.mjs` passe axe-core (règles WCAG 2.0, 2.1 et 2.2 niveaux A et AA) sur l’écran de connexion, 21 écrans et trois états ouverts (menu du compte, confirmation de lancement, nouvelle fabrication), en thème sombre et clair, sur ordinateur et téléphone ; puis vérifie au clavier que chaque élément atteint par Tab montre son focus. Corrigé : contraste du texte secondaire de la console en thème clair ; nom accessible du logo et du bouton de langue alignés sur le texte visible ; Gantt de production et Kanban défilables au clavier ; cible de dépôt du Gantt retirée de l’arbre d’accessibilité (la fiche du travail reste l’accès au clavier) ; focus visible sur les champs date. axe-core (MPL-2.0, test seulement) ajouté à la liste des licences avec l’accord du 23 décembre 2026. Reste humain : lecteur d’écran et navigation complète au clavier, recette R4.8.
+- [x] MVP-12.4 Accessibilité WCAG 2.2 AA dans les deux thèmes. *Fusionné ([#233](https://github.com/enamaryn/FabCORE/pull/233)).* `e2e/accessibilite.e2e.mjs` passe axe-core (règles WCAG 2.0, 2.1 et 2.2 niveaux A et AA) sur l’écran de connexion, 21 écrans et trois états ouverts (menu du compte, confirmation de lancement, nouvelle fabrication), en thème sombre et clair, sur ordinateur et téléphone ; puis vérifie au clavier que chaque élément atteint par Tab montre son focus. Corrigé : contraste du texte secondaire de la console en thème clair ; nom accessible du logo et du bouton de langue alignés sur le texte visible ; Gantt de production et Kanban défilables au clavier ; cible de dépôt du Gantt retirée de l’arbre d’accessibilité (la fiche du travail reste l’accès au clavier) ; focus visible sur les champs date. axe-core (MPL-2.0, test seulement) ajouté à la liste des licences avec l’accord du 23 décembre 2026. Reste humain : lecteur d’écran et navigation complète au clavier, recette R4.8.
 
 ## MVP-13 · Open source et documentation
 
-En revue. Documentation rédigée ; captures d’écran des guides après MVP-12.4, contrôles de marque et de domaines par le porteur du projet.
+Documentation fusionnée ([#230](https://github.com/enamaryn/FabCORE/pull/230)). Captures d’écran des guides en revue. Reste : contrôles de marque et de domaines par le porteur du projet.
 
 - [x] MVP-13.1 [Licence GPL-3.0](../LICENSE) retenue. Maintenir le contrôle des licences des dépendances en CI.
-- [ ] MVP-13.2 `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`. En revue : [code de conduite](../CODE_OF_CONDUCT.md) et [journal des modifications](../CHANGELOG.md) ajoutés, CONTRIBUTING relié.
-- [ ] MVP-13.3 Modèles d’issues et de PR. En revue : problème, amélioration, nouvelle machine, signalement privé ; modèle de PR Résultat, Vérifications, Reprise (`.github/`).
-- [ ] MVP-13.4 Documentation utilisateur et guide d’installation FR/EN. En revue : [guides](guide/README.md) ; captures d’écran à ajouter après MVP-12.4.
-- [ ] MVP-13.5 Documentation développeur et guide des connecteurs. En revue : [guide développeur](DEVELOPER.md) ; [guide des connecteurs](ADD-CONNECTOR.md) livré par MIG-07.
-- [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique. En revue : [relevé](NAME-CHECK.md) ; marques INPI/EUIPO/WIPO et domaines à vérifier par le porteur du projet.
+- [x] MVP-13.2 `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`. *Fusionné (#230).* [Code de conduite](../CODE_OF_CONDUCT.md) et [journal des modifications](../CHANGELOG.md) ajoutés, CONTRIBUTING relié.
+- [x] MVP-13.3 Modèles d’issues et de PR. *Fusionné (#230).* Problème, amélioration, nouvelle machine, signalement privé ; modèle de PR Résultat, Vérifications, Reprise (`.github/`).
+- [x] MVP-13.4 Documentation utilisateur et guide d’installation FR/EN. *Fusionné (#230).* [Guides](guide/README.md). Captures d’écran FR/EN avec données fictives, produites par `node e2e/captures.mjs` : en revue.
+- [x] MVP-13.5 Documentation développeur et guide des connecteurs. *Fusionné (#230).* [Guide développeur](DEVELOPER.md) ; [guide des connecteurs](ADD-CONNECTOR.md) livré par MIG-07.
+- [ ] MVP-13.6 Vérification du nom (dépôts, domaines, marques), sans valeur juridique. [Relevé](NAME-CHECK.md) fusionné (#230) ; marques INPI/EUIPO/WIPO et domaines à vérifier par le porteur du projet.
 
 ## MVP-13b · Slicer local Community
 
