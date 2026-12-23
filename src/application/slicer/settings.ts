@@ -19,13 +19,21 @@ export interface SliceSettings {
   topLayers?: number;
   bottomLayers?: number;
   infillPattern?: InfillPattern;
+  /**
+   * Matière des supports (MVP-13b.8) : second profil de matière compatible, chargé comme filament 2. Imprimante
+   * multi-matière seulement (AMS, CANVAS, MMU…) ; demande des supports qui ne soient pas désactivés.
+   */
+  supportFilament?: string;
+  /** `all` (défaut) : tout le support dans cette matière ; `interface` : seulement les couches de contact. */
+  supportFilamentScope?: SupportFilamentScope;
 }
+export type SupportFilamentScope = 'all' | 'interface';
 
 const supportModes: readonly SupportMode[] = ['profile', 'off', 'normal', 'tree'];
 /** Motifs de remplissage proposés (sous-ensemble courant des valeurs `sparse_infill_pattern` d'OrcaSlicer 2.5). */
 export const infillPatterns = ['grid', 'gyroid', 'honeycomb', 'cubic', 'adaptivecubic', 'triangles', 'rectilinear', 'line', 'lightning', 'crosshatch'] as const;
 export type InfillPattern = typeof infillPatterns[number];
-const fields = ['printer', 'process', 'filament', 'infill', 'supports', 'walls', 'topLayers', 'bottomLayers', 'infillPattern'];
+const fields = ['printer', 'process', 'filament', 'infill', 'supports', 'walls', 'topLayers', 'bottomLayers', 'infillPattern', 'supportFilament', 'supportFilamentScope'];
 
 /** Lit une saisie inconnue (corps JSON) ; lève `slicer-settings` (400) si un champ est absent, en trop ou hors bornes. */
 export function sliceSettings(value: unknown): SliceSettings {
@@ -56,6 +64,18 @@ export function sliceSettings(value: unknown): SliceSettings {
     if (!supportModes.includes(input.supports as SupportMode)) throw new ServiceError(400, 'slicer-settings');
     settings.supports = input.supports as SupportMode;
   }
+  if (input.supportFilamentScope !== undefined && input.supportFilament === undefined) throw new ServiceError(400, 'slicer-settings');
+  if (input.supportFilament !== undefined) {
+    // Une matière de support distincte n'a de sens qu'avec des supports, et qu'avec une autre matière.
+    const support = name('supportFilament');
+    if (settings.supports === 'off' || support === settings.filament) throw new ServiceError(400, 'slicer-settings');
+    settings.supportFilament = support;
+    const scope = input.supportFilamentScope;
+    if (scope !== undefined) {
+      if (scope !== 'all' && scope !== 'interface') throw new ServiceError(400, 'slicer-settings');
+      settings.supportFilamentScope = scope;
+    }
+  }
   return settings;
 }
 
@@ -68,10 +88,14 @@ export function sliceArguments(catalog: SlicerCatalog, profiles: string, setting
   const filament = options?.filaments.find(item => item.name === settings.filament);
   if (!options || !options.processes.some(item => item.name === settings.process) || !filament) throw new ServiceError(409, 'slicer-profile');
   const vendor = options.printer.vendor;
-  const files = [catalog.file(vendor, 'machine', settings.printer), catalog.file(vendor, 'process', settings.process), catalog.file(filament.vendor, 'filament', settings.filament)];
+  const support = settings.supportFilament === undefined ? null : options.filaments.find(item => item.name === settings.supportFilament);
+  if (support === undefined) throw new ServiceError(409, 'slicer-profile');
+  const files = [catalog.file(vendor, 'machine', settings.printer), catalog.file(vendor, 'process', settings.process), catalog.file(filament.vendor, 'filament', settings.filament),
+    ...(support ? [catalog.file(support.vendor, 'filament', support.name)] : [])];
   if (files.some(file => !file || file.includes(';'))) throw new ServiceError(409, 'slicer-profile');
-  const [machine, process, material] = files.map(file => join(profiles, file!));
-  const args = ['--load-settings', `${machine};${process}`, '--load-filaments', material!];
+  const [machine, process, ...materials] = files.map(file => join(profiles, file!));
+  // Plusieurs matières : chemins séparés par « ; » (vérifiés sans « ; » ci-dessus), filament 1 = pièce, 2 = supports.
+  const args = ['--load-settings', `${machine};${process}`, '--load-filaments', materials.join(';')];
   if (settings.infill !== undefined) args.push(`--sparse-infill-density=${settings.infill}%`);
   if (settings.infillPattern !== undefined) args.push(`--sparse-infill-pattern=${settings.infillPattern}`);
   if (settings.walls !== undefined) args.push(`--wall-loops=${settings.walls}`);
@@ -80,5 +104,6 @@ export function sliceArguments(catalog: SlicerCatalog, profiles: string, setting
   if (settings.supports === 'off') args.push('--enable-support=0');
   if (settings.supports === 'normal') args.push('--enable-support=1', '--support-type=normal(auto)');
   if (settings.supports === 'tree') args.push('--enable-support=1', '--support-type=tree(auto)');
+  if (support) args.push(`--support-filament=${settings.supportFilamentScope === 'interface' ? 0 : 2}`, '--support-interface-filament=2');
   return args;
 }

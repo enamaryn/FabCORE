@@ -39,8 +39,8 @@ export type LibraryFamily = 'fdm' | 'laser';
 export interface LibraryModel { format: 'stl' | '3mf'; triangles: number; objects: number; slicedPlates: number; sliceable: boolean; embeddedScripts: boolean }
 export type SupportMode = 'profile' | 'off' | 'normal' | 'tree';
 /** Réglages d'un tranchage (MVP-13b.4) : profils OrcaSlicer et surcharges simples ; absent = valeur du réglage. */
-export interface SliceSettings { printer: string; process: string; filament: string; infill?: number; supports?: SupportMode; walls?: number; topLayers?: number; bottomLayers?: number; infillPattern?: string }
-export interface SliceOrigin extends SliceSettings { source: { id: string; name: string }; pieces?: number; seconds: number | null; grams: number | null; layers: number | null }
+export interface SliceSettings { printer: string; process: string; filament: string; infill?: number; supports?: SupportMode; walls?: number; topLayers?: number; bottomLayers?: number; infillPattern?: string; supportFilament?: string; supportFilamentScope?: 'all' | 'interface' }
+export interface SliceOrigin extends SliceSettings { source: { id: string; name: string }; pieces?: number; changes?: number; seconds: number | null; grams: number | null; layers: number | null }
 export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string; model?: LibraryModel; slice?: SliceOrigin }
 export interface SlicerPrinter { name: string; vendor: string; model: string; nozzle: string }
 export interface SlicerStatus { installed: boolean; canSlice: boolean; printers: SlicerPrinter[] }
@@ -51,7 +51,7 @@ export interface PlacedPiece { file: string; x: number; y: number; rotation: num
 export interface SliceJob {
   id: string; state: 'running' | 'done' | 'failed' | 'cancelled'; source: { id: string; name: string }; settings: SliceSettings; placement?: PlacedPiece[];
   startedBy: string; startedAt: string; finishedAt: string | null;
-  result: { file: string; name: string; durationMs: number; seconds: number | null; grams: number | null; layers: number | null } | null;
+  result: { file: string; name: string; durationMs: number; seconds: number | null; grams: number | null; layers: number | null; changes?: number } | null;
   error: string | null;
 }
 export interface LibraryList { files: LibraryFile[]; limits: { fileLimit: number; quota: number; used: number }; canUpload: boolean }

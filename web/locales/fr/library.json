@@ -108,7 +108,8 @@
     "estimates": {
       "duration": "Durée d’impression estimée",
       "material": "Matière estimée",
-      "layers": "Couches"
+      "layers": "Couches",
+      "changes": "Changements de matière"
     },
     "duration": "{hours, plural, =0 {} other {# h }}{minutes} min",
     "grams": "{value} g",
@@ -132,7 +133,8 @@
       "file-too-large": "Le fichier tranché dépasse la taille autorisée dans la bibliothèque.",
       "slicer-unprintable": "OrcaSlicer n’a rien pu imprimer : vérifiez que chaque pièce repose sur une face plane, ou activez les supports.",
       "slicer-placement": "Placement refusé : vérifiez la position, l’orientation et l’échelle des pièces.",
-      "mesh-too-large": "Les pièces placées dépassent 3 millions de triangles : retirez-en ou utilisez un modèle plus léger."
+      "mesh-too-large": "Les pièces placées dépassent 3 millions de triangles : retirez-en ou utilisez un modèle plus léger.",
+      "slicer-mixed-temperature": "Les deux matières ont des températures trop éloignées pour être imprimées ensemble. Choisissez une matière de support adaptée à celle de la pièce."
     },
     "place": {
       "mode": "Placement sur le plateau",
@@ -164,6 +166,15 @@
       "other": "Ajouter un autre modèle",
       "chooseModel": "Choisir un modèle",
       "add": "Ajouter"
-    }
+    },
+    "supportMaterial": {
+      "title": "Matière des supports",
+      "filament": "Matière",
+      "same": "Même matière que la pièce",
+      "all": "Tout le support dans cette matière",
+      "interface": "Seulement les couches de contact avec la pièce (moins de changements de matière)",
+      "notice": "Deux matières : il faut une imprimante multi-matière (AMS, CANVAS, MMU…). Au lancement, FabCore demande quelle bobine utiliser pour chaque matière quand la machine le permet. Chaque changement de matière rallonge l’impression et produit des purges."
+    },
+    "originSupport": "supports en {filament}"
   }
 }

@@ -105,6 +105,8 @@ Pour la placer vous-même, choisissez **À la main, sur la vue 3D du plateau** :
 - les champs X, Y et Échelle font les mêmes réglages au clavier ;
 - **Ajouter une copie** et **Ajouter un autre modèle** remplissent le plateau, jusqu’à 50 pièces.
 
+Avec des supports, **Matière des supports** permet de les imprimer dans une autre matière, par exemple une matière de support facile à retirer. Choisissez **Tout le support dans cette matière**, ou **Seulement les couches de contact avec la pièce** pour réduire les changements de matière. Il faut une imprimante multi-matière (AMS, CANVAS, MMU…) : au lancement, FabCore demande quelle bobine utiliser pour chaque matière quand la machine le permet. Le résultat indique le nombre de changements de matière.
+
 Une pièce qui dépasse du plateau s’affiche en rouge et bloque le tranchage. OrcaSlicer garde exactement ce placement. Il ne réoriente rien : activez les supports si une pièce repose sur une petite surface.
 
 ## Historique

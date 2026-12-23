@@ -61,6 +61,8 @@ export function SliceDialog({ api, file, models, status, username, admin, close,
   const bounds = { infill: [0, 100], walls: [1, 20], topLayers: [0, 50], bottomLayers: [0, 50] } as const;
   const parsed = Object.fromEntries(Object.entries(numbers).map(([key, text]) => [key, optionalInteger(text, bounds[key as keyof typeof bounds][0], bounds[key as keyof typeof bounds][1])])) as Record<keyof typeof bounds, number | undefined | null>;
   const bed = options.data?.bed ?? null;
+  // Matière des supports (MVP-13b.8) : ignorée si les supports sont désactivés ou si c'est la matière de la pièce.
+  const supportMaterial = settings?.supportFilament && settings.supports !== 'off' && settings.supportFilament !== settings.filament ? settings.supportFilament : undefined;
   const placing = manual && !!bed && file !== null;
   const valid = !!settings?.process && !!settings.filament && Object.values(parsed).every(value => value !== null) && (!placing || (placeOk && pieces.length > 0));
   async function start() {
@@ -69,6 +71,7 @@ export function SliceDialog({ api, file, models, status, username, admin, close,
     for (const key of Object.keys(bounds) as (keyof typeof bounds)[]) { const value = parsed[key]; if (typeof value === 'number') chosen[key] = value; }
     if (settings.supports && settings.supports !== 'profile') chosen.supports = settings.supports;
     if (settings.infillPattern) chosen.infillPattern = settings.infillPattern;
+    if (supportMaterial) { chosen.supportFilament = supportMaterial; if (settings.supportFilamentScope === 'interface') chosen.supportFilamentScope = 'interface'; }
     setBusy(true); setError('');
     try {
       const started = await api.slicerStart(file.id, chosen, placing ? pieces : undefined);
@@ -110,6 +113,17 @@ export function SliceDialog({ api, file, models, status, username, admin, close,
           <label className="stack">{t('slice.supports')}<select value={settings.supports ?? 'profile'} onChange={event => set({ supports: event.target.value as SupportMode })}>
             {supportModes.map(mode => <option key={mode} value={mode}>{t('slice.supportModes.' + mode)}</option>)}
           </select></label>
+          {settings.supports !== 'off' && <fieldset className="stack"><legend>{t('slice.supportMaterial.title')}</legend>
+            <label className="stack">{t('slice.supportMaterial.filament')}<select value={supportMaterial ?? ''} onChange={event => { const value = event.target.value; setSettings(current => { if (!current) return current; const { supportFilament: _old, supportFilamentScope: _scope, ...rest } = current; return value ? { ...rest, supportFilament: value, ...(current.supportFilamentScope ? { supportFilamentScope: current.supportFilamentScope } : {}) } : rest; }); }}>
+              <option value="">{t('slice.supportMaterial.same')}</option>
+              {options.data.filaments.filter(item => item.name !== settings.filament).map(item => <option key={item.name} value={item.name}>{item.name} ({item.type})</option>)}
+            </select></label>
+            {supportMaterial && <>
+              <label className="row"><input type="radio" name="support-scope" checked={settings.supportFilamentScope !== 'interface'} onChange={() => set({ supportFilamentScope: 'all' })} />{t('slice.supportMaterial.all')}</label>
+              <label className="row"><input type="radio" name="support-scope" checked={settings.supportFilamentScope === 'interface'} onChange={() => set({ supportFilamentScope: 'interface' })} />{t('slice.supportMaterial.interface')}</label>
+              <p className="notice">{t('slice.supportMaterial.notice')}</p>
+            </>}
+          </fieldset>}
           <fieldset className="stack slice-strength"><legend>{t('slice.strength')}</legend>
             <small>{t('slice.strengthHelp')}</small>
             <div className="row wrap">
@@ -140,6 +154,7 @@ export function SliceDialog({ api, file, models, status, username, admin, close,
             <li>{t('slice.estimates.duration')} : <strong>{duration ? t('slice.duration', duration) : t('slice.unknown')}</strong></li>
             <li>{t('slice.estimates.material')} : <strong>{current.result.grams === null ? t('slice.unknown') : t('slice.grams', { value: number.format(current.result.grams) })}</strong></li>
             <li>{t('slice.estimates.layers')} : <strong>{current.result.layers ?? t('slice.unknown')}</strong></li>
+            {current.result.changes !== undefined && <li>{t('slice.estimates.changes')} : <strong>{current.result.changes}</strong></li>}
           </ul>
           <small>{t('slice.next')}</small>
         </>}

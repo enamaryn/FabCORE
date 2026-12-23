@@ -645,7 +645,7 @@
   },
   {
     "id": "slicer",
-    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3, 13b.4, 13b.7)",
+    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3, 13b.4, 13b.7, 13b.8)",
     "files": [
       "src/application/slicer/catalog.ts",
       "src/application/slicer/settings.ts",

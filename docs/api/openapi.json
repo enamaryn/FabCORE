@@ -5582,6 +5582,29 @@
                               "infillPattern": {
                                 "type": "string"
                               },
+                              "supportFilament": {
+                                "type": "string"
+                              },
+                              "supportFilamentScope": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "all"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "interface"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "changes": {
+                                "type": "number",
+                                "description": "Changements de matière."
+                              },
                               "pieces": {
                                 "type": "number",
                                 "description": "Pièces placées à la main sur le plateau."
@@ -5861,6 +5884,29 @@
                         },
                         "infillPattern": {
                           "type": "string"
+                        },
+                        "supportFilament": {
+                          "type": "string"
+                        },
+                        "supportFilamentScope": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "all"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "interface"
+                              ]
+                            }
+                          ]
+                        },
+                        "changes": {
+                          "type": "number",
+                          "description": "Changements de matière."
                         },
                         "pieces": {
                           "type": "number",
@@ -6281,6 +6327,29 @@
                               },
                               "infillPattern": {
                                 "type": "string"
+                              },
+                              "supportFilament": {
+                                "type": "string"
+                              },
+                              "supportFilamentScope": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "all"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "interface"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "changes": {
+                                "type": "number",
+                                "description": "Changements de matière."
                               },
                               "pieces": {
                                 "type": "number",
@@ -7120,6 +7189,29 @@
                                       ]
                                     }
                                   ]
+                                },
+                                "supportFilament": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200,
+                                  "description": "Matière des supports (filament 2), imprimante multi-matière ; supports non désactivés (MVP-13b.8)."
+                                },
+                                "supportFilamentScope": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "all"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "interface"
+                                      ]
+                                    }
+                                  ],
+                                  "description": "`all` : tout le support ; `interface` : couches de contact seulement."
                                 }
                               },
                               "additionalProperties": false
@@ -7242,6 +7334,10 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "changes": {
+                                      "type": "number",
+                                      "description": "Changements de matière."
                                     }
                                   },
                                   "additionalProperties": false,
@@ -7452,6 +7548,29 @@
                         ]
                       }
                     ]
+                  },
+                  "supportFilament": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "Matière des supports (filament 2), imprimante multi-matière ; supports non désactivés (MVP-13b.8)."
+                  },
+                  "supportFilamentScope": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "all"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "interface"
+                        ]
+                      }
+                    ],
+                    "description": "`all` : tout le support ; `interface` : couches de contact seulement."
                   },
                   "placement": {
                     "type": "array",
@@ -7718,6 +7837,29 @@
                               ]
                             }
                           ]
+                        },
+                        "supportFilament": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "Matière des supports (filament 2), imprimante multi-matière ; supports non désactivés (MVP-13b.8)."
+                        },
+                        "supportFilamentScope": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "all"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "interface"
+                              ]
+                            }
+                          ],
+                          "description": "`all` : tout le support ; `interface` : couches de contact seulement."
                         }
                       },
                       "additionalProperties": false
@@ -7840,6 +7982,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "changes": {
+                              "type": "number",
+                              "description": "Changements de matière."
                             }
                           },
                           "additionalProperties": false,
@@ -8165,6 +8311,29 @@
                               ]
                             }
                           ]
+                        },
+                        "supportFilament": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "Matière des supports (filament 2), imprimante multi-matière ; supports non désactivés (MVP-13b.8)."
+                        },
+                        "supportFilamentScope": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "all"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "interface"
+                              ]
+                            }
+                          ],
+                          "description": "`all` : tout le support ; `interface` : couches de contact seulement."
                         }
                       },
                       "additionalProperties": false
@@ -8287,6 +8456,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "changes": {
+                              "type": "number",
+                              "description": "Changements de matière."
                             }
                           },
                           "additionalProperties": false,
