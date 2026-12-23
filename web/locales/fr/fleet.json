@@ -68,5 +68,7 @@
   "noMatch": "Aucune machine pour cet état.",
   "clearFilter": "Afficher tout le parc",
   "activityLoading": "Chargement de l’activité…",
-  "activityFailed": "Activité récente indisponible. Consultez l’historique."
+  "activityFailed": "Activité récente indisponible. Consultez l’historique.",
+  "connectors": "Catalogue des connecteurs",
+  "noTemperatures": "Températures non applicables à cette machine"
 }

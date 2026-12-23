@@ -33,7 +33,8 @@
     "setup": "Setup wizard",
     "cameras": "Cameras",
     "more": "More",
-    "workshop": "Workshop"
+    "workshop": "Workshop",
+    "connectors": "Connector catalog"
   },
   "languageName": {
     "fr": "French",

@@ -37,7 +37,9 @@ FabCore can be installed as an app on a phone or computer (PWA): choose “Insta
 
 ## Monitoring the fleet
 
-**Overview** and **Machines** show each machine with its status (ready, printing, paused, done, error, offline), temperatures, file and progress. Switch between **Cards** and **List**; the browser remembers your choice.
+**Overview** and **Machines** show each machine with its status (ready, printing, paused, done, error, offline), temperatures, file and progress. Switch between **Cards** and **List**; the browser remembers your choice. On **Machines**, the **Status** menu shows only the machines in the chosen status. Laser machines show no nozzle or bed.
+
+Administrators open the **Connector catalog** from **Machines**: each family (filament, laser, resin, CNC) lists the supported machines, their local network protocol, their maturity (experimental, partial, validated) and their capabilities. **Add a machine of this type** opens that connector's form directly. Resin and CNC have no validated connector yet and stay unavailable.
 
 During a job, FabCore shows elapsed time and time remaining. Time remaining comes from the machine when it reports it; otherwise FabCore estimates it from 5 % progress, marked “≈”. A value the machine does not report is shown as a dash: FabCore never makes up a measurement.
 

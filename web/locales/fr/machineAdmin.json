@@ -76,5 +76,42 @@
     "connection": "La machine ne répond pas. Vérifiez son adresse et son réseau.",
     "network": "La requête a échoué. Réessayez."
   },
-  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur)."
+  "cloudRemoved": "Connexion cloud retirée le 14 décembre 2026 : FabCore se connecte uniquement en LAN. Supprimez cette machine puis ajoutez-la en LAN (mode LAN et/ou mode Développeur).",
+  "catalog": {
+    "title": "Catalogue des connecteurs",
+    "intro": "Machines prises en charge par familles, connexion en réseau local uniquement. La maturité indique le niveau de preuve sur matériel.",
+    "loading": "Chargement du catalogue…",
+    "family": {
+      "fdm": "Impression 3D par dépôt de fil",
+      "laser": "Gravure et découpe laser",
+      "resin": "Impression 3D résine",
+      "cnc": "Fraisage CNC"
+    },
+    "none": "Aucun connecteur validé pour cette famille. Elle reste indisponible tant qu’un connecteur n’a pas été écrit et essayé sur une machine réelle.",
+    "maturity": {
+      "validated": "Validé",
+      "partial": "Partiel",
+      "experimental": "Expérimental",
+      "unsupported": "Non pris en charge"
+    },
+    "discovery": {
+      "lan": "détection sur le réseau local",
+      "manual": "ajout manuel par adresse"
+    },
+    "capabilities": "Capacités déclarées",
+    "capability": {
+      "camera": "Caméra",
+      "commands": "Pause, reprise, arrêt",
+      "controls": "Commandes manuelles",
+      "temperatures": "Températures",
+      "files": "Fichiers de la machine",
+      "terminal": "Console"
+    },
+    "yes": "oui",
+    "no": "non",
+    "filaments": "Matières : {system}",
+    "machines": "{count, plural, =0 {Aucune machine du parc} one {# machine du parc} other {# machines du parc}}",
+    "add": "Ajouter une machine de ce type",
+    "link": "Catalogue des connecteurs"
+  }
 }

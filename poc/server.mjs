@@ -1638,7 +1638,10 @@ export function createFabCore({ directory, store: storage = openStore(directory)
       write: (action, data, { viewer, signal, stillSignedIn }) => machineAdmin.write(action, data, { viewer: sessions.get(viewer.session), signal, stillSignedIn }),
       spool: (id, data) => metadata.setManualSpool(id, data),
       networks: () => machineAdmin.networks(),
-      catalog: () => ({ connectors: manifests.map(({ id: kind, model, form, port, credentialsRequired: required }) => ({ kind, model, form, port, required })) }),
+      catalog: () => ({ connectors: manifests.map(({ id: kind, model, form, port, credentialsRequired: required, profile, capabilities: caps }) => ({
+        kind, model, form, port, required, manufacturer: profile.manufacturer, protocol: profile.protocol, authentication: profile.authentication,
+        discovery: profile.discovery, maturity: profile.maturity, family: caps.fileFamily,
+        capabilities: { camera: caps.camera, commands: caps.commands, files: caps.files, controls: caps.controls, temperatures: caps.temperatures, terminal: caps.terminal, filaments: caps.filaments } })) }),
       discover: (data, signal) => machineAdmin.discover(data, signal)
     },
     notifications: {

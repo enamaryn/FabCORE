@@ -48,7 +48,7 @@ export function DeviceScan({ api, connectors, onChoose }: { api: Api; connectors
 export function ManualKinds({ connectors, onChoose }: { connectors: Connector[]; onChoose(kind: string): void }) {
   const { t } = useTranslation('machineAdmin');
   return <section className="panel stack">
-    <h2>{t('manualTitle')}</h2><p className="muted">{t('manualHelp')}</p>
+    <div className="row between wrap"><h2>{t('manualTitle')}</h2><a href="#connectors">{t('catalog.link')}</a></div><p className="muted">{t('manualHelp')}</p>
     <div className="machine-kinds">{connectors.map(item => <button type="button" key={item.kind} onClick={() => onChoose(item.kind)}>{item.model}</button>)}</div>
   </section>;
 }
@@ -64,11 +64,14 @@ export function ChosenMachine({ api, connector, detected, onSaved, onChange }: {
   </section>;
 }
 
-export function AddMachinePage({ api }: { api: Api }) {
+export function AddMachinePage({ api, preset }: { api: Api; preset?: string | undefined }) {
   const { t } = useTranslation('machineAdmin'); const client = useQueryClient();
   const catalog = useQuery({ queryKey: ['connectors'], queryFn: ({ signal }) => api.connectors(signal), staleTime: Infinity });
-  const [chosen, setChosen] = useState<{ kind: string; detected: DiscoveredDevice | null } | null>(null);
+  const [picked, setChosen] = useState<{ kind: string; detected: DiscoveredDevice | null } | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const connectors = catalog.data ?? [];
+  // Type choisi dans le catalogue des connecteurs : formulaire manuel ouvert d'emblée s'il existe ; « Changer de type » revient au choix.
+  const chosen = picked ?? (preset && !dismissed && connectors.some(item => item.kind === preset) ? { kind: preset, detected: null } : null);
   const connector = chosen ? connectors.find(item => item.kind === chosen.kind) : undefined;
   const choose = (kind: string, detected: DiscoveredDevice | null) => { if (connectors.some(item => item.kind === kind)) setChosen({ kind, detected }); };
   const saved = async (id: string) => { await client.invalidateQueries({ queryKey: ['fleet'] }); location.hash = '#machine/' + id; };
@@ -79,6 +82,6 @@ export function AddMachinePage({ api }: { api: Api }) {
     {!chosen ? <>
       <DeviceScan api={api} connectors={connectors} onChoose={choose} />
       <ManualKinds connectors={connectors} onChoose={kind => choose(kind, null)} />
-    </> : connector && <ChosenMachine key={chosen.kind + ':' + (chosen.detected?.host ?? '')} api={api} connector={connector} detected={chosen.detected} onSaved={id => { void saved(id); }} onChange={() => setChosen(null)} />}
+    </> : connector && <ChosenMachine key={chosen.kind + ':' + (chosen.detected?.host ?? '')} api={api} connector={connector} detected={chosen.detected} onSaved={id => { void saved(id); }} onChange={() => { setDismissed(true); setChosen(null); }} />}
   </div>;
 }

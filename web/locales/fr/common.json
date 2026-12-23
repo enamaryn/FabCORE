@@ -33,7 +33,8 @@
     "setup": "Assistant d’installation",
     "cameras": "Caméras",
     "more": "Plus",
-    "workshop": "Atelier"
+    "workshop": "Atelier",
+    "connectors": "Catalogue des connecteurs"
   },
   "languageName": {
     "fr": "Français",

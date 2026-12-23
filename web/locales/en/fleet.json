@@ -68,5 +68,7 @@
   "noMatch": "No machines match this status.",
   "clearFilter": "Show the whole fleet",
   "activityLoading": "Loading activity…",
-  "activityFailed": "Recent activity unavailable. Open the history."
+  "activityFailed": "Recent activity unavailable. Open the history.",
+  "connectors": "Connector catalog",
+  "noTemperatures": "Temperatures do not apply to this machine"
 }

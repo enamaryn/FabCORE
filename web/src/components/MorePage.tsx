@@ -11,7 +11,7 @@ export function MorePage({ role }: { role: Role }) {
     <div className="hero"><div><h1 tabIndex={-1}>{t('more.title')}</h1><p>{t('more.description')}</p></div></div>
     <nav className="panel more-links" aria-label={t('more.sections')}>{morePages.map(id => <a key={id} href={'#' + id}><Icon name={id} /><span>{t('nav.' + id)}</span><Icon name="arrow" /></a>)}</nav>
     {role === 'admin' && <section className="panel stack more-admin" aria-labelledby="more-admin"><h2 id="more-admin">{t('more.admin')}</h2>
-      <nav className="more-links" aria-labelledby="more-admin">{(['access', 'notifications', 'diagnostics', 'audit', 'setup'] as const).map(id => <a key={id} href={'#' + id}><span>{t('nav.' + (id === 'access' ? 'observer' : id))}</span><Icon name="arrow" /></a>)}</nav>
+      <nav className="more-links" aria-labelledby="more-admin">{(['connectors', 'access', 'notifications', 'diagnostics', 'audit', 'setup'] as const).map(id => <a key={id} href={'#' + id}><span>{t('nav.' + (id === 'access' ? 'observer' : id))}</span><Icon name="arrow" /></a>)}</nav>
     </section>}
   </>;
 }

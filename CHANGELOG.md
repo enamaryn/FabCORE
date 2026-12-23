@@ -32,6 +32,7 @@ Phase MVP, depuis la clôture du POC le 22 novembre 2026.
 
 - Navigation mobile de la maquette : barre du bas Atelier, Machines, Alertes, Plus, et page « Plus » pour les autres écrans ; un écran d’administration ouvert sans droit affiche « Écran réservé à l’administrateur » au lieu de la vue d’ensemble (MVP-02.1, 02.13, 02.18).
 - Parc : filtre par état sur l’écran Machines ; l’activité récente de la vue d’ensemble est lue dans l’historique du serveur et reste affichée après rechargement (MVP-02.4, 02.5).
+- Catalogue des connecteurs pour l’administrateur : familles, protocole LAN, maturité et capacités, ajout d’une machine du type choisi ; `GET /api/connectors` renvoie ces informations. Les cartes des machines laser n’affichent plus buse ni plateau ; la xTool M2 est déclarée famille laser (MVP-02.16, 02.17).
 - Interface React unique sur `/app`, mise à jour en temps réel par SSE ; l’ancienne interface a été retirée (#125 à #164).
 - Socle technique : TypeScript strict, serveur Fastify avec API OpenAPI, stockage PostgreSQL facultatif avec import de `state.json` (#100 à #124).
 - Connecteurs migrés en TypeScript sans réécriture de leur comportement (#102 à #109, #196).

@@ -156,6 +156,18 @@ test('parc : filtre par état, aucun résultat puis tout le parc ; activité ré
   await page.locator('.activity-list .activity').first().waitFor();
 });
 
+test('catalogue des connecteurs : familles, résine et CNC indisponibles, ajout du type choisi', async () => {
+  await page.goto(bench.origin + '/app#machines');
+  await page.getByRole('link', { name: 'Catalogue des connecteurs' }).first().click();
+  await page.getByRole('heading', { name: 'Catalogue des connecteurs' }).waitFor();
+  await page.getByRole('heading', { name: 'Gravure et découpe laser' }).waitFor();
+  assert.equal(await page.getByText('Aucun connecteur validé pour cette famille.', { exact: false }).count(), 2);
+  await page.locator('article.connector-card', { hasText: 'Klipper · Moonraker' }).getByRole('link', { name: 'Ajouter une machine de ce type' }).click();
+  await page.getByRole('heading', { name: 'Klipper · Moonraker' }).waitFor();
+  await button('Changer de type').click();
+  await page.getByRole('heading', { name: 'Saisie manuelle' }).waitFor();
+});
+
 test('déconnexion : retour à l’écran de connexion, API refusée', async () => {
   await page.locator('summary', { hasText: 'Compte' }).click();
   await button('Déconnexion').click();

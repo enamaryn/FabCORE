@@ -1169,9 +1169,10 @@
   },
   {
     "id": "machine-admin-react",
-    "title": "Ajout, scan, paramètres et suppression de machine (React)",
+    "title": "Ajout, scan, catalogue des connecteurs, paramètres et suppression de machine (React)",
     "files": [
       "web/src/components/machines/AddMachinePage.tsx",
+      "web/src/components/machines/ConnectorsPage.tsx",
       "web/src/components/machines/MachineSettings.tsx",
       "web/src/components/machines/MachineForm.tsx",
       "src/http/routes/machines.ts",
@@ -1179,6 +1180,7 @@
     ],
     "symbols": [
       "AddMachinePage",
+      "ConnectorsPage",
       "MachineSettings",
       "MachineForm",
       "initialDraft",

@@ -247,7 +247,8 @@ const definitions = {
   }, {
     profile: { manufacturer: 'xTool', protocol: 'WebSocket TLS', authentication: 'pairing', discovery: 'lan', fileStart: false,
       maturity: 'partial', validatedFirmware: [], limitations: ['Projet préparé uniquement, sans transfert natif.'] },
-    temperatures: false, printJob: false, camera: true, live: true, verify: true, commands: true, commandActions: ['start', 'pause', 'resume', 'stop']
+    // Famille laser déclarée (catalogue, vocabulaire) ; sans fichiers, aucun envoi ne lui est proposé.
+    temperatures: false, printJob: false, camera: true, live: true, verify: true, commands: true, commandActions: ['start', 'pause', 'resume', 'stop'], fileFamily: 'laser'
   })
 };
 

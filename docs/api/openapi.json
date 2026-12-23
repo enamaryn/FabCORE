@@ -9344,7 +9344,7 @@
     },
     "/api/connectors": {
       "get": {
-        "summary": "Types de machines proposés à l’ajout",
+        "summary": "Catalogue des connecteurs : types de machines proposés à l’ajout, protocole, maturité et capacités",
         "tags": [
           "parc"
         ],
@@ -9373,7 +9373,14 @@
                           "model",
                           "form",
                           "port",
-                          "required"
+                          "required",
+                          "manufacturer",
+                          "protocol",
+                          "authentication",
+                          "discovery",
+                          "maturity",
+                          "family",
+                          "capabilities"
                         ],
                         "properties": {
                           "kind": {
@@ -9397,6 +9404,118 @@
                           },
                           "required": {
                             "type": "boolean"
+                          },
+                          "manufacturer": {
+                            "type": "string"
+                          },
+                          "protocol": {
+                            "type": "string"
+                          },
+                          "authentication": {
+                            "type": "string"
+                          },
+                          "discovery": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "lan"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "manual"
+                                ]
+                              }
+                            ]
+                          },
+                          "maturity": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "experimental"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "partial"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "validated"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unsupported"
+                                ]
+                              }
+                            ]
+                          },
+                          "family": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "fdm"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "laser"
+                                ]
+                              }
+                            ]
+                          },
+                          "capabilities": {
+                            "type": "object",
+                            "required": [
+                              "camera",
+                              "commands",
+                              "files",
+                              "controls",
+                              "temperatures",
+                              "terminal",
+                              "filaments"
+                            ],
+                            "properties": {
+                              "camera": {
+                                "type": "boolean"
+                              },
+                              "commands": {
+                                "type": "boolean"
+                              },
+                              "files": {
+                                "type": "boolean"
+                              },
+                              "controls": {
+                                "type": "boolean"
+                              },
+                              "temperatures": {
+                                "type": "boolean"
+                              },
+                              "terminal": {
+                                "type": "boolean"
+                              },
+                              "filaments": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false

@@ -19,6 +19,7 @@ import { MachineDetail } from './components/machine/MachineDetail.tsx';
 import { ViewerPage } from './components/viewer/ViewerPage.tsx';
 import { NotificationsPage } from './components/admin/NotificationsPage.tsx';
 import { AddMachinePage } from './components/machines/AddMachinePage.tsx';
+import { ConnectorsPage } from './components/machines/ConnectorsPage.tsx';
 import { DiagnosticsPage } from './components/admin/DiagnosticsPage.tsx';
 import { AuditPage } from './components/admin/AuditPage.tsx';
 import { SecurityPage } from './components/admin/SecurityPage.tsx';
@@ -160,7 +161,8 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
     return page.kind === 'notifications' ? <NotificationsPage api={api} machines={fleet.data.map(({ id, name }) => ({ id, name }))} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : page.kind === 'audit' ? <AuditPage api={api} machines={fleet.data} /> : <AccessPage api={api} machines={fleet.data} />;
   }
   if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <AdminOnly role={role} />;
-  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <AdminOnly role={role} />;
+  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage key={page.connector ?? ''} api={api} preset={page.connector} /> : <AdminOnly role={role} />;
+  if (page.kind === 'connectors') return role === 'admin' ? <ConnectorsPage api={api} machines={fleet.data} /> : <AdminOnly role={role} />;
   if (page.kind === 'library-viewer') return <LibraryViewer key={page.id + ':' + role} id={page.id} api={api} role={role} username={username} />;
   if (page.kind === 'viewer') {
     const machine = fleet.data.find(item => item.id === page.id);

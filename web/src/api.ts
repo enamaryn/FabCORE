@@ -4,6 +4,7 @@ import { commandKinds, type CommandKind } from './roles.ts';
 import type { ReplanPreview } from './production-actuals.ts';
 import type { ProjectBoard, Project, ProductionWork } from '../../src/domain/projects.ts';
 import type { SessionState } from '../../src/http/routes/session.ts';
+import type { CatalogConnector } from '../../src/http/routes/machines.ts';
 import type { ControlState } from '../../src/domain/control.ts';
 import { isFileStorage, safeFilePath } from './files.ts';
 import type { FileInventory } from './files.ts';
@@ -74,7 +75,8 @@ export type TrammingCorner = 'front-left' | 'front-right' | 'back-right' | 'back
 export type TrammingMeasure = { corner: TrammingCorner; x: number; y: number; z: number };
 export type TrammingResult = { at: string; points: TrammingMeasure[]; range: number; deviations: { corner: TrammingCorner; delta: number }[] };
 export type TrammingGeometry = { available: boolean; reason?: string; offset?: { x: number; y: number }; points?: { corner: TrammingCorner; x: number; y: number }[]; last: TrammingResult | null };
-export type ConnectorKind = { kind: string; model: string; form: string; port: number | null; required: boolean };
+/** Connecteur du catalogue (MVP-02.16) : formulaire d'ajout, protocole LAN, maturité et capacités déclarées. */
+export type ConnectorKind = CatalogConnector;
 export type DiscoveredDevice = { kind: string; host: string; origin?: string; serial?: string; name?: string; transport?: string; httpPort?: number; wsPort?: number; registered?: boolean; candidate?: boolean; detected?: boolean };
 export type MachineWrite = 'add' | 'edit' | 'test' | 'pair' | 'delete';
 export type CanvasPlan = ReturnType<typeof canvasPlan>;

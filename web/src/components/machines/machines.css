@@ -4,3 +4,5 @@
 .machine-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}.machine-kinds button{justify-content:flex-start;min-height:48px}
 .machine-rediscover{padding:12px;border:1px dashed var(--line);border-radius:10px}
 .machine-danger{border-color:color-mix(in srgb,var(--red,#d33) 40%,var(--line))}
+/* Catalogue des connecteurs (MVP-02.16) : une carte par connecteur, capacités en liste lisible. */
+.connector-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.connector-card h3{margin:0}.connector-capabilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:4px 12px;margin:0;padding:0;list-style:none;font-size:13px}.connector-capabilities li[data-available=false]{color:var(--dim)}

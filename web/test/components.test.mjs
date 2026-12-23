@@ -125,3 +125,20 @@ test('React vue d’ensemble et parc (MVP-02.4, 02.5) : activité de l’histori
   assert.match(fleet, /<option value=""[^>]*>Tous les états<\/option>/); assert.match(fleet, /<option value="paused">En pause<\/option>/);
   assert.doesNotMatch(render(FleetPage, { machines: [], overview: false, role: 'observer' }), /Tous les états/, 'parc vide : pas de filtre');
 });
+test('React catalogue des connecteurs et familles (MVP-02.16, 02.17) : fiche, ajout du type, laser sans buse ni plateau', async () => {
+  const { ConnectorCard } = await server.ssrLoadModule('/src/components/machines/ConnectorsPage.tsx');
+  const { parseRoute, shellPage } = await server.ssrLoadModule('/src/route.ts');
+  const connector = { kind: 'longer-ray5', model: 'Longer · Ray5 Wi-Fi', form: 'longer-ray5', port: null, required: false, manufacturer: 'Longer', protocol: 'GRBL TCP / ESP3D',
+    authentication: 'none', discovery: 'lan', maturity: 'partial', family: 'laser', capabilities: { camera: false, commands: true, files: true, controls: true, temperatures: false, terminal: true, filaments: null } };
+  const card = render(ConnectorCard, { connector, count: 2 });
+  assert.match(card, /Longer · Ray5 Wi-Fi/); assert.match(card, /Partiel/); assert.match(card, /GRBL TCP \/ ESP3D/); assert.match(card, /détection sur le réseau local/);
+  assert.match(card, /data-available="false">Températures : non/); assert.match(card, /2 machines du parc/); assert.match(card, /href="#machines\/add\/longer-ray5"/);
+  assert.deepEqual(parseRoute('#connectors'), { kind: 'connectors' }); assert.equal(shellPage(parseRoute('#connectors')), 'machines');
+  assert.deepEqual(parseRoute('#machines/add/longer-ray5'), { kind: 'machine-add', connector: 'longer-ray5' });
+  assert.equal(parseRoute('#machines/add/<script>'), null); assert.equal(parseRoute('#machines/add/Ray5'), null);
+  const laser = { ...machine, kind: 'longer-ray5', capabilities: { temperatures: false } };
+  const cards = render(FleetPage, { machines: [laser], overview: false, role: 'admin' });
+  assert.doesNotMatch(cards, /Buse|Plateau/); assert.match(cards, /href="#connectors"/);
+  assert.match(render(FleetPage, { machines: [machine], overview: false, role: 'admin' }), /Buse/);
+  assert.doesNotMatch(render(FleetPage, { machines: [machine], overview: false, role: 'operator' }), /#connectors/);
+});

@@ -24,6 +24,11 @@ test('HTTP catalogue des types de machines : administrateur seulement, sans comp
   const kinds = body.connectors.map(item => item.kind);
   for (const kind of ['klipper', 'octoprint', 'prusalink', 'creality', 'bambu', 'elegoo', 'elegoo-cc1', 'xtool-m2', 'longer-ray5']) assert.ok(kinds.includes(kind), kind);
   assert.ok(!kinds.includes('bambu-cloud'));
-  assert.deepEqual(body.connectors.find(item => item.kind === 'klipper'), { kind: 'klipper', model: 'Klipper · Moonraker', form: 'http', port: 7125, required: false });
-  assert.deepEqual(Object.keys(body.connectors[0]).sort(), ['form', 'kind', 'model', 'port', 'required']);
+  // MVP-02.16 : fiche du catalogue (protocole LAN, maturité, famille, capacités), sans fonction ni limitation en texte libre.
+  assert.deepEqual(body.connectors.find(item => item.kind === 'klipper'), { kind: 'klipper', model: 'Klipper · Moonraker', form: 'http', port: 7125, required: false,
+    manufacturer: 'Klipper', protocol: 'Moonraker HTTP', authentication: 'optional-api-key', discovery: 'lan', maturity: 'partial', family: 'fdm',
+    capabilities: { camera: true, commands: true, files: true, controls: true, temperatures: true, terminal: true, filaments: null } });
+  for (const kind of ['xtool-m2', 'longer-ray5']) assert.equal(body.connectors.find(item => item.kind === kind).family, 'laser', kind);
+  assert.deepEqual(Object.keys(body.connectors[0]).sort(), ['authentication', 'capabilities', 'discovery', 'family', 'form', 'kind', 'manufacturer', 'maturity', 'model', 'port', 'protocol', 'required']);
+  assert.ok(body.connectors.every(item => !('limitations' in item) && Object.values(item).every(value => typeof value !== 'function')));
 });
