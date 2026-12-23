@@ -78,6 +78,17 @@ test('slicer : réglages vérifiés et ligne de commande sans valeur libre', ctx
     assert.throws(() => sliceSettings(bad), { message: 'slicer-settings' });
   for (const wrong of [{ process: '0.30mm Draft @Acme 0.6' }, { filament: 'Acme PETG 0.6' }, { filament: 'Brand PLA @System' }, { printer: 'Inconnue' }])
     assert.throws(() => sliceArguments(catalog, root, { ...settings, ...wrong }), { message: 'slicer-profile' }, JSON.stringify(wrong));
+
+  // Matière des supports (MVP-13b.8) : filament 2 chargé après celui de la pièce, tout le support ou les interfaces seules.
+  const two = sliceSettings({ ...settings, infill: undefined, supportFilament: 'Acme PLA' });
+  assert.deepEqual(sliceArguments(catalog, root, two).slice(2), [
+    '--load-filaments', `${join(root, 'OrcaFilamentLibrary/filament/generic.json')};${join(root, 'Acme/filament/pla.json')}`,
+    '--enable-support=1', '--support-type=tree(auto)', '--support-filament=2', '--support-interface-filament=2',
+  ]);
+  assert.deepEqual(sliceArguments(catalog, root, sliceSettings({ ...settings, infill: undefined, supportFilament: 'Acme PLA', supportFilamentScope: 'interface' })).slice(-2), ['--support-filament=0', '--support-interface-filament=2']);
+  assert.throws(() => sliceArguments(catalog, root, { ...two, supportFilament: 'Acme PETG 0.6' }), { message: 'slicer-profile' }, 'matière de support incompatible avec la buse');
+  for (const bad of [{ supportFilament: 'Acme PLA', supports: 'off' }, { supportFilament: 'Generic PLA @System' }, { supportFilamentScope: 'interface' }, { supportFilament: 'Acme PLA', supportFilamentScope: 'body' }, { supportFilament: 'a;b' }])
+    assert.throws(() => sliceSettings({ ...settings, ...bad }), { message: 'slicer-settings' }, JSON.stringify(bad));
 });
 
 /** Faux OrcaSlicer : le nom du modèle choisit le comportement. */
@@ -89,7 +100,7 @@ const kind = fs.readFileSync(model, 'utf8').trim();
 const done = () => {
   fs.writeFileSync(path.join(out, 'plate_1.gcode'), 'G28\\n');
   if (args.includes('--export-3mf')) fs.writeFileSync(path.join(out, 'plate.gcode.3mf'), 'PK');
-  fs.writeFileSync(path.join(out, 'plate_1.statistics.json'), JSON.stringify({ summary: { time: 2479.6, weight: 11.3, layer_count: 240 } }));
+  fs.writeFileSync(path.join(out, 'plate_1.statistics.json'), JSON.stringify({ summary: { time: 2479.6, weight: 11.3, layer_count: 240, filament_changes: 0 } }));
   fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify({ return_code: 0 }));
 };
 if (kind === 'ok') done();

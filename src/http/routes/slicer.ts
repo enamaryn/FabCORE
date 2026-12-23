@@ -33,6 +33,8 @@ const Settings = {
   topLayers: Type.Optional(Type.Integer({ minimum: 0, maximum: 50, description: 'Couches pleines du dessus.' })),
   bottomLayers: Type.Optional(Type.Integer({ minimum: 0, maximum: 50, description: 'Couches pleines du dessous.' })),
   infillPattern: Type.Optional(Type.Union(infillPatterns.map(pattern => Type.Literal(pattern)))),
+  supportFilament: Type.Optional(Type.String({ minLength: 1, maxLength: 200, description: 'Matière des supports (filament 2), imprimante multi-matière ; supports non désactivés (MVP-13b.8).' })),
+  supportFilamentScope: Type.Optional(Type.Union([Type.Literal('all'), Type.Literal('interface')], { description: '`all` : tout le support ; `interface` : couches de contact seulement.' })),
 };
 const Piece = Type.Object({
   file: Type.String({ pattern: '^[a-f0-9-]{36}$', description: 'Modèle de la bibliothèque (STL ou 3MF tranchable).' }),
@@ -55,7 +57,7 @@ export const SliceJob = Type.Object({
   finishedAt: Type.Union([Type.String(), Type.Null()]),
   result: Type.Union([Type.Object({
     file: Type.String({ description: 'Fichier rangé dans la bibliothèque.' }), name: Type.String(), durationMs: Type.Number(),
-    seconds: Statistic, grams: Statistic, layers: Statistic,
+    seconds: Statistic, grams: Statistic, layers: Statistic, changes: Type.Optional(Type.Number({ description: 'Changements de matière.' })),
   }, { additionalProperties: false, description: 'Estimations d’OrcaSlicer : durée d’impression (s), matière (g), couches.' }), Type.Null()]),
   error: Type.Union([Type.String(), Type.Null()]),
 }, { additionalProperties: false, description: 'Travail de tranchage (un seul à la fois).' });

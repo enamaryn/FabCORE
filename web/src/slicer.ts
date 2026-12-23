@@ -31,6 +31,11 @@ export function initialSettings(storage: Storage | null, options: SlicerOptions)
     for (const key of ['infill', 'walls', 'topLayers', 'bottomLayers'] as const) if (typeof saved[key] === 'number') settings[key] = saved[key];
     if (saved.supports && (supportModes as readonly string[]).includes(saved.supports)) settings.supports = saved.supports;
     if (saved.infillPattern && (infillPatterns as readonly string[]).includes(saved.infillPattern)) settings.infillPattern = saved.infillPattern;
+    // Matière des supports : gardée seulement si elle est encore proposée, différente de la matière choisie et avec des supports.
+    if (saved.supportFilament && saved.supportFilament !== settings.filament && settings.supports !== 'off' && options.filaments.some(item => item.name === saved.supportFilament)) {
+      settings.supportFilament = saved.supportFilament;
+      if (saved.supportFilamentScope === 'interface') settings.supportFilamentScope = 'interface';
+    }
   }
   return settings;
 }

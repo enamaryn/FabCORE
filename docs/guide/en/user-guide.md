@@ -105,6 +105,8 @@ To place it yourself, choose **By hand, on the 3D bed view**:
 - the X, Y and Scale fields offer the same settings from the keyboard;
 - **Add a copy** and **Add another model** fill the bed, up to 50 parts.
 
+With supports, **Support material** prints them in another material, for example a support material that is easy to remove. Choose **All the support in this material**, or **Only the layers touching the part** to reduce material changes. This needs a multi-material printer (AMS, CANVAS, MMU…): at start, FabCore asks which spool to use for each material when the machine allows it. The result shows the number of material changes.
+
 A part that goes beyond the bed turns red and blocks slicing. OrcaSlicer keeps this placement exactly. It does not reorient anything: turn supports on if a part rests on a small surface.
 
 ## History

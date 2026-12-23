@@ -25,6 +25,8 @@ export const LibraryFile = Type.Object({
     supports: Type.Optional(Type.Union([Type.Literal('profile'), Type.Literal('off'), Type.Literal('normal'), Type.Literal('tree')])),
     walls: Type.Optional(Type.Number()), topLayers: Type.Optional(Type.Number()), bottomLayers: Type.Optional(Type.Number()),
     infillPattern: Type.Optional(Type.String()),
+    supportFilament: Type.Optional(Type.String()), supportFilamentScope: Type.Optional(Type.Union([Type.Literal('all'), Type.Literal('interface')])),
+    changes: Type.Optional(Type.Number({ description: 'Changements de matière.' })),
     pieces: Type.Optional(Type.Number({ description: 'Pièces placées à la main sur le plateau.' })),
     seconds: Type.Union([Type.Number(), Type.Null()]), grams: Type.Union([Type.Number(), Type.Null()]), layers: Type.Union([Type.Number(), Type.Null()]),
   }, { additionalProperties: false, description: 'Fichier produit par le slicer local (MVP-13b.4) : source, profils et estimations d’OrcaSlicer.' })),

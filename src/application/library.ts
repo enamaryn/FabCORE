@@ -37,6 +37,11 @@ export interface SliceOrigin {
   infillPattern?: string;
   /** Nombre de pièces placées à la main sur le plateau (MVP-13b.7). */
   pieces?: number;
+  /** Matière des supports et sa portée (MVP-13b.8). */
+  supportFilament?: string;
+  supportFilamentScope?: 'all' | 'interface';
+  /** Changements de matière annoncés par OrcaSlicer. */
+  changes?: number;
   /** Estimations d'OrcaSlicer : durée d'impression (s), matière (g), couches. `null` si non fournies. */
   seconds: number | null;
   grams: number | null;

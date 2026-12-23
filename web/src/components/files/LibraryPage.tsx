@@ -65,7 +65,7 @@ export function LibraryPage({ api, machines, role, username }: Props) {
             {state === 'gcode-only' && <p className="notice">{t('model.gcodeOnlyHelp')}</p>}
             {state === 'empty' && <p className="notice">{t('model.emptyHelp')}</p>}
             {state === 'sliceable' && entry.model?.slicedPlates === 0 && <p><small>{t(slicer.data?.installed ? 'model.toSlice' : 'model.notSliced')}</small></p>}
-            {entry.slice && <p><small>{t('slice.origin', { source: entry.slice.source.name, printer: entry.slice.printer, filament: entry.slice.filament })}{estimatedDuration(entry.slice.seconds) && <> · {t('slice.duration', estimatedDuration(entry.slice.seconds)!)}</>}{entry.slice.grams !== null && <> · {t('slice.grams', { value: number.format(entry.slice.grams) })}</>}</small></p>}
+            {entry.slice && <p><small>{t('slice.origin', { source: entry.slice.source.name, printer: entry.slice.printer, filament: entry.slice.filament })}{entry.slice.supportFilament && <> · {t('slice.originSupport', { filament: entry.slice.supportFilament })}</>}{estimatedDuration(entry.slice.seconds) && <> · {t('slice.duration', estimatedDuration(entry.slice.seconds)!)}</>}{entry.slice.grams !== null && <> · {t('slice.grams', { value: number.format(entry.slice.grams) })}</>}</small></p>}
             {entry.model?.embeddedScripts && <p className="notice">{t('model.scriptsIgnored')}</p>}
             <div className="row wrap">
               {state === 'sliceable' && slicer.data?.canSlice && <button type="button" className={entry.model?.slicedPlates === 0 ? 'primary' : undefined} onClick={() => { setMessage(null); setSlicing({ file: entry }); }}>{t('slice.prepare')}</button>}

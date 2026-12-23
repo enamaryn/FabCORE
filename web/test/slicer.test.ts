@@ -21,6 +21,13 @@ test('slicer web : réglages proposés, dernier choix mémorisé par imprimante'
   remember(storage, { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', walls: 4, supports: 'tree', infillPattern: 'gyroid' });
   assert.equal(lastPrinter(storage, printers), options.printer.name);
   assert.deepEqual(initialSettings(storage, options), { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', walls: 4, supports: 'tree', infillPattern: 'gyroid' });
+  // Matière des supports : gardée si elle est encore proposée et distincte ; abandonnée sinon.
+  remember(storage, { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', supports: 'normal', supportFilament: 'Elegoo PLA', supportFilamentScope: 'interface' });
+  assert.deepEqual(initialSettings(storage, options), { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', supports: 'normal', supportFilament: 'Elegoo PLA', supportFilamentScope: 'interface' });
+  assert.equal(initialSettings(storage, { ...options, filaments: options.filaments.filter(item => item.name !== 'Elegoo PLA') }).supportFilament, undefined);
+  remember(storage, { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', supports: 'off', supportFilament: 'Elegoo PLA' });
+  assert.equal(initialSettings(storage, options).supportFilament, undefined, 'supports désactivés');
+  remember(storage, { printer: options.printer.name, process: '0.12mm Fine', filament: 'Elegoo PETG', walls: 4, supports: 'tree', infillPattern: 'gyroid' });
   // Profil retiré depuis : retour aux choix par défaut ; imprimante disparue : aucun choix.
   assert.equal(initialSettings(storage, { ...options, processes: options.processes.slice(1), filaments: options.filaments.slice(1) }).process, '0.20mm Standard');
   assert.equal(lastPrinter(storage, printers.slice(1)), '');

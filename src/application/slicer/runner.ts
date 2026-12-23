@@ -7,7 +7,7 @@ import { setPriority } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ServiceError } from '../errors.ts';
 
-export interface SliceStatistics { seconds: number | null; grams: number | null; layers: number | null }
+export interface SliceStatistics { seconds: number | null; grams: number | null; layers: number | null; /** Changements de matière (plusieurs matières seulement). */ changes?: number }
 export interface SliceResult {
   /** Fichier produit dans le dossier du travail : `plate_1.gcode`, ou `plate.gcode.3mf` pour un projet. */
   output: string;
@@ -35,6 +35,8 @@ const orcaErrors = new Map<number, string>([
   [-52, 'slicer-outside-bed'], [-102, 'slicer-outside-bed'], [-14, 'slicer-memory'],
   // Échec du tranchage lui-même : le plus souvent une pièce qui ne touche pas le plateau (« première couche vide »).
   [-100, 'slicer-unprintable'],
+  // Matières aux températures trop éloignées pour une même impression (pièce et supports, MVP-13b.8).
+  [-62, 'slicer-mixed-temperature'],
 ]);
 
 export function createSlicerRunner({ command, directory, memoryLimitMb = 1024, timeoutMs = 600_000, graceMs = 2_000, pollMs = 500, spawn = nodeSpawn }: {
@@ -57,7 +59,8 @@ export function createSlicerRunner({ command, directory, memoryLimitMb = 1024, t
     try {
       const summary = (JSON.parse(readFileSync(join(out, 'plate_1.statistics.json'), 'utf8')) as { summary?: Record<string, unknown> }).summary ?? {};
       const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
-      return { seconds: number(summary.time), grams: number(summary.weight), layers: number(summary.layer_count) };
+      const changes = number(summary.filament_changes);
+      return { seconds: number(summary.time), grams: number(summary.weight), layers: number(summary.layer_count), ...(changes ? { changes } : {}) };
     } catch { return { seconds: null, grams: null, layers: null }; }
   }
   function failure(out: string): string {

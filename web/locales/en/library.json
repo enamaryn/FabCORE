@@ -108,7 +108,8 @@
     "estimates": {
       "duration": "Estimated print time",
       "material": "Estimated material",
-      "layers": "Layers"
+      "layers": "Layers",
+      "changes": "Material changes"
     },
     "duration": "{hours, plural, =0 {} other {# h }}{minutes} min",
     "grams": "{value} g",
@@ -132,7 +133,8 @@
       "file-too-large": "The sliced file is larger than the library allows.",
       "slicer-unprintable": "OrcaSlicer could not print anything: check that each part rests on a flat face, or turn supports on.",
       "slicer-placement": "Placement refused: check the position, orientation and scale of the parts.",
-      "mesh-too-large": "The placed parts exceed 3 million triangles: remove some or use a lighter model."
+      "mesh-too-large": "The placed parts exceed 3 million triangles: remove some or use a lighter model.",
+      "slicer-mixed-temperature": "The two materials need temperatures too far apart to print together. Choose a support material suited to the part material."
     },
     "place": {
       "mode": "Placement on the bed",
@@ -164,6 +166,15 @@
       "other": "Add another model",
       "chooseModel": "Choose a model",
       "add": "Add"
-    }
+    },
+    "supportMaterial": {
+      "title": "Support material",
+      "filament": "Material",
+      "same": "Same material as the part",
+      "all": "All the support in this material",
+      "interface": "Only the layers touching the part (fewer material changes)",
+      "notice": "Two materials: this needs a multi-material printer (AMS, CANVAS, MMU…). At start, FabCore asks which spool to use for each material when the machine allows it. Each material change makes the print longer and produces purge waste."
+    },
+    "originSupport": "supports in {filament}"
   }
 }
