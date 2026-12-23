@@ -18,6 +18,15 @@ export const LibraryFile = Type.Object({
     sliceable: Type.Boolean({ description: 'Maillage exploitable par le slicer local.' }),
     embeddedScripts: Type.Boolean({ description: 'Script de post-traitement déclaré dans l’archive : jamais exécuté.' }),
   }, { additionalProperties: false, description: 'Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2).' })),
+  slice: Type.Optional(Type.Object({
+    source: Type.Object({ id: Type.String(), name: Type.String() }, { additionalProperties: false }),
+    printer: Type.String(), process: Type.String(), filament: Type.String(),
+    infill: Type.Optional(Type.Number()),
+    supports: Type.Optional(Type.Union([Type.Literal('profile'), Type.Literal('off'), Type.Literal('normal'), Type.Literal('tree')])),
+    walls: Type.Optional(Type.Number()), topLayers: Type.Optional(Type.Number()), bottomLayers: Type.Optional(Type.Number()),
+    infillPattern: Type.Optional(Type.String()),
+    seconds: Type.Union([Type.Number(), Type.Null()]), grams: Type.Union([Type.Number(), Type.Null()]), layers: Type.Union([Type.Number(), Type.Null()]),
+  }, { additionalProperties: false, description: 'Fichier produit par le slicer local (MVP-13b.4) : source, profils et estimations d’OrcaSlicer.' })),
 }, { additionalProperties: false });
 export const LibraryList = Type.Object({
   files: Type.Array(LibraryFile),

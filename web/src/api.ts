@@ -36,7 +36,20 @@ export type Diagnostics = {
 export type LibraryFamily = 'fdm' | 'laser';
 /** Modèle 3D source lu au dépôt (MVP-13b.2). */
 export interface LibraryModel { format: 'stl' | '3mf'; triangles: number; objects: number; slicedPlates: number; sliceable: boolean; embeddedScripts: boolean }
-export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string; model?: LibraryModel }
+export type SupportMode = 'profile' | 'off' | 'normal' | 'tree';
+/** Réglages d'un tranchage (MVP-13b.4) : profils OrcaSlicer et surcharges simples ; absent = valeur du réglage. */
+export interface SliceSettings { printer: string; process: string; filament: string; infill?: number; supports?: SupportMode; walls?: number; topLayers?: number; bottomLayers?: number; infillPattern?: string }
+export interface SliceOrigin extends SliceSettings { source: { id: string; name: string }; seconds: number | null; grams: number | null; layers: number | null }
+export interface LibraryFile { id: string; name: string; size: number; family: LibraryFamily; uploadedBy: string; uploadedAt: string; model?: LibraryModel; slice?: SliceOrigin }
+export interface SlicerPrinter { name: string; vendor: string; model: string; nozzle: string }
+export interface SlicerStatus { installed: boolean; canSlice: boolean; printers: SlicerPrinter[] }
+export interface SlicerOptions { printer: SlicerPrinter; processes: { name: string; layerHeight: number | null }[]; filaments: { name: string; type: string; vendor: string; generic: boolean }[] }
+export interface SliceJob {
+  id: string; state: 'running' | 'done' | 'failed' | 'cancelled'; source: { id: string; name: string }; settings: SliceSettings;
+  startedBy: string; startedAt: string; finishedAt: string | null;
+  result: { file: string; name: string; durationMs: number; seconds: number | null; grams: number | null; layers: number | null } | null;
+  error: string | null;
+}
 export interface LibraryList { files: LibraryFile[]; limits: { fileLimit: number; quota: number; used: number }; canUpload: boolean }
 export type JobOutcome = 'running' | 'finished' | 'failed' | 'cancelled' | 'interrupted';
 export type HistoryEventKind = 'status' | 'alert' | 'command';
@@ -202,6 +215,31 @@ export function createApi(fetcher: typeof fetch = fetch, signedOut: () => void =
       const value = await request('library/' + encodeURIComponent(id) + '/delete', {}, signal);
       if (!value || typeof value !== 'object' || !('files' in value) || !Array.isArray(value.files)) throw new ApiError('response', 502);
       return value as LibraryList;
+    },
+    /** Slicer local facultatif (MVP-13b) : état, profils compatibles, travail de tranchage. */
+    async slicer(signal?: AbortSignal): Promise<SlicerStatus> {
+      const value = await request('slicer', undefined, signal);
+      if (!value || typeof value !== 'object' || !('printers' in value) || !Array.isArray(value.printers)) throw new ApiError('response', 502);
+      return value as SlicerStatus;
+    },
+    async slicerOptions(printer: string, signal?: AbortSignal): Promise<SlicerOptions> {
+      const value = await request('slicer/options?printer=' + encodeURIComponent(printer), undefined, signal, 15000);
+      if (!value || typeof value !== 'object' || !('processes' in value) || !Array.isArray(value.processes) || !('filaments' in value) || !Array.isArray(value.filaments)) throw new ApiError('response', 502);
+      return value as SlicerOptions;
+    },
+    async slicerJob(signal?: AbortSignal): Promise<SliceJob | null> {
+      const value = await request('slicer/job', undefined, signal);
+      if (!value || typeof value !== 'object' || !('job' in value)) throw new ApiError('response', 502);
+      return value.job as SliceJob | null;
+    },
+    /** Démarre le tranchage ; le fichier produit est rangé dans la bibliothèque, jamais envoyé ni lancé. */
+    async slicerStart(file: string, settings: SliceSettings, signal?: AbortSignal): Promise<SliceJob> {
+      const value = await request('slicer/job', { file, ...settings }, signal, 15000);
+      if (!value || typeof value !== 'object' || !('state' in value)) throw new ApiError('response', 502);
+      return value as SliceJob;
+    },
+    async slicerCancel(signal?: AbortSignal): Promise<SliceJob> {
+      return await request('slicer/job/cancel', {}, signal) as SliceJob;
     },
     /** Envoi vers UNE machine, sans lancement ; une seule demande, jamais renvoyée. */
     async librarySend(id: string, machine: string, name: string, signal?: AbortSignal): Promise<{ path: string; destination: string }> {

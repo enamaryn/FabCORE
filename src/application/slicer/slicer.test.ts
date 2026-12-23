@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createSlicerCatalog } from './catalog.ts';
 import { sliceArguments, sliceSettings } from './settings.ts';
-import { createSlicerRunner } from './runner.ts';
+import { createSlicerRunner, type SliceJob, type SlicerRunner } from './runner.ts';
+import { createSliceJobs, slicedName } from './jobs.ts';
+import { createLibrary } from '../library.ts';
+import { ServiceError } from '../errors.ts';
+import { Readable } from 'node:stream';
 
 /** Arborescence de profils au format OrcaSlicer : un constructeur, la bibliothèque de matières, héritage et conditions. */
 function profiles(root: string) {
@@ -67,8 +71,10 @@ test('slicer : réglages vérifiés et ligne de commande sans valeur libre', ctx
     '--sparse-infill-density=25%', '--enable-support=1', '--support-type=tree(auto)',
   ]);
   assert.deepEqual(sliceArguments(catalog, root, { ...settings, infill: undefined, supports: 'off' } as never).slice(4), ['--enable-support=0']);
+  assert.deepEqual(sliceArguments(catalog, root, sliceSettings({ ...settings, infill: undefined, supports: 'off', walls: 4, topLayers: 6, bottomLayers: 0, infillPattern: 'gyroid' })).slice(4),
+    ['--sparse-infill-pattern=gyroid', '--wall-loops=4', '--top-shell-layers=6', '--bottom-shell-layers=0', '--enable-support=0']);
   assert.deepEqual(sliceArguments(catalog, root, sliceSettings({ printer: 'Acme One 0.4 nozzle', process: '0.20mm Standard @Acme', filament: 'Acme PLA' })).length, 4);
-  for (const bad of [null, [], {}, { ...settings, infill: 101 }, { ...settings, infill: 2.5 }, { ...settings, supports: 'all' }, { ...settings, extra: 1 }, { ...settings, printer: 'a;b' }, { ...settings, process: '' }])
+  for (const bad of [null, [], {}, { ...settings, infill: 101 }, { ...settings, infill: 2.5 }, { ...settings, supports: 'all' }, { ...settings, extra: 1 }, { ...settings, printer: 'a;b' }, { ...settings, process: '' }, { ...settings, walls: 21 }, { ...settings, topLayers: -1 }, { ...settings, infillPattern: 'gyroid;x' }])
     assert.throws(() => sliceSettings(bad), { message: 'slicer-settings' });
   for (const wrong of [{ process: '0.30mm Draft @Acme 0.6' }, { filament: 'Acme PETG 0.6' }, { filament: 'Brand PLA @System' }, { printer: 'Inconnue' }])
     assert.throws(() => sliceArguments(catalog, root, { ...settings, ...wrong }), { message: 'slicer-profile' }, JSON.stringify(wrong));
@@ -139,4 +145,88 @@ test('slicer : lanceur isolé, environnement minimal, erreurs, limite mémoire, 
 
   const missing = createSlicerRunner({ command: join(root, 'absent'), directory: jobs });
   await assert.rejects(missing.slice({ model: model('ok'), format: 'stl', settings: [] }), { message: 'slicer-unavailable' });
+});
+
+/** STL binaire minimal (un triangle) : modèle tranchable pour la bibliothèque. */
+const stl = () => { const data = Buffer.alloc(84 + 50); data.writeUInt32LE(1, 80); return data; };
+
+test('slicer : travail de tranchage en arrière-plan, rangé dans la bibliothèque, un seul à la fois, annulation', async ctx => {
+  const root = mkdtempSync(join(tmpdir(), 'fabcore-slicer-jobs-'));
+  ctx.after(() => rmSync(root, { recursive: true, force: true }));
+  profiles(join(root, 'profiles'));
+  const catalog = createSlicerCatalog(join(root, 'profiles'));
+  const library = createLibrary({ directory: root });
+  const model = await library.add({ name: 'Support cable.stl', size: stl().length, uploadedBy: 'atelier' }, Readable.from([stl()]));
+  const gcode = await library.add({ name: 'piece.gcode', size: 4, uploadedBy: 'atelier' }, Readable.from([Buffer.from('G28\n')]));
+  let release: (() => void) | null = null, seen: SliceJob | null = null, failWith: string | null = null;
+  const output = join(root, 'out.gcode'); writeFileSync(output, 'G1 X1\n');
+  let cleaned = 0, busy = false;
+  const runner = {
+    busy: () => busy,
+    async slice(job: SliceJob, signal?: AbortSignal) {
+      seen = job; busy = true;
+      try {
+        await new Promise<void>((done, fail) => { release = done; signal?.addEventListener('abort', () => fail(new ServiceError(409, 'slicer-cancelled'))); });
+        if (failWith) throw new ServiceError(422, failWith);
+        return { output, statistics: { seconds: 3600, grams: 12.5, layers: 100 }, durationMs: 42, cleanup: () => { cleaned++; } };
+      } finally { busy = false; }
+    },
+    leftovers: () => [],
+  } as unknown as SlicerRunner;
+  const finished: string[] = [];
+  const jobs = createSliceJobs({ runner, catalog, profiles: join(root, 'profiles'), library, finished: job => finished.push(job.state) });
+  const settings = { printer: 'Acme One 0.4 nozzle', process: '0.20mm Standard @Acme', filament: 'Acme PLA', infill: 20, walls: 3, infillPattern: 'gyroid' };
+
+  assert.throws(() => jobs.start(gcode.id, settings, 'atelier'), { message: 'model-not-sliceable' });
+  assert.throws(() => jobs.start('00000000-0000-0000-0000-000000000000', settings, 'atelier'), { message: 'missing' });
+  assert.throws(() => jobs.start(model.id, { ...settings, walls: 0 }, 'atelier'), { message: 'slicer-settings' });
+  assert.throws(() => jobs.start(model.id, { ...settings, infillPattern: 'spirale' }, 'atelier'), { message: 'slicer-settings' });
+  assert.throws(() => jobs.start(model.id, { ...settings, filament: 'Acme PETG 0.6' }, 'atelier'), { message: 'slicer-profile' });
+  assert.equal(jobs.current(), null);
+
+  const started = jobs.start(model.id, settings, 'operateur');
+  assert.equal(started.state, 'running');
+  assert.throws(() => jobs.start(model.id, settings, 'atelier'), { message: 'slicer-busy' });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(seen!.format, 'stl');
+  assert.equal(seen!.project, false);
+  assert.ok(seen!.settings.includes('--sparse-infill-pattern=gyroid') && seen!.settings.includes('--wall-loops=3'));
+  release!();
+  await jobs.settled();
+  const done = jobs.current()!;
+  assert.equal(done.state, 'done');
+  assert.equal(done.result!.name, 'Support-cable-Acme-One.gcode');
+  assert.deepEqual([done.result!.seconds, done.result!.grams, done.result!.layers], [3600, 12.5, 100]);
+  const stored = library.get(done.result!.file);
+  assert.equal(stored.uploadedBy, 'operateur');
+  assert.deepEqual(stored.slice, { source: { id: model.id, name: 'Support cable.stl' }, ...settings, seconds: 3600, grams: 12.5, layers: 100 });
+  assert.equal(readFileSync(library.path(stored.id), 'utf8'), 'G1 X1\n');
+  assert.equal(cleaned, 1, 'dossier de travail retiré après la copie');
+
+  // Même nom ensuite : suffixe plutôt que remplacement.
+  const second = jobs.start(model.id, settings, 'atelier');
+  assert.throws(() => jobs.cancel('autre', false), { message: 'forbidden' }, 'un opérateur n\u2019annule que son travail');
+  await new Promise(resolve => setImmediate(resolve));
+  release!();
+  await jobs.settled();
+  assert.equal(jobs.current()!.result!.name, 'Support-cable-Acme-One-2.gcode');
+  assert.equal(jobs.current()!.id, second.id);
+
+  // Annulation (administrateur) et échec : rien n'est ajouté.
+  const count = library.list().length;
+  jobs.start(model.id, settings, 'operateur');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(jobs.cancel('atelier', true).state, 'running');
+  await jobs.settled();
+  assert.deepEqual([jobs.current()!.state, jobs.current()!.error], ['cancelled', 'slicer-cancelled']);
+  failWith = 'slicer-outside-bed';
+  jobs.start(model.id, settings, 'operateur');
+  await new Promise(resolve => setImmediate(resolve));
+  release!();
+  await jobs.settled();
+  assert.deepEqual([jobs.current()!.state, jobs.current()!.error], ['failed', 'slicer-outside-bed']);
+  assert.equal(library.list().length, count);
+  assert.throws(() => jobs.cancel('atelier', true), { message: 'missing' });
+  assert.deepEqual(finished, ['done', 'done', 'cancelled', 'failed']);
+  assert.equal(slicedName('ma pièce (v2).3mf', 'Bambu Lab P2S'), 'ma-pi-ce-v2-Bambu-Lab-P2S');
 });

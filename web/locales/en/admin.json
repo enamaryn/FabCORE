@@ -107,7 +107,9 @@
       "production-replan-apply": "Replanning applied",
       "library": "Library upload",
       "library-delete": "Library file removed",
-      "library-send": "Library file sent to a machine"
+      "library-send": "Library file sent to a machine",
+      "slicer-job": "Slicing of a library model",
+      "slicer-job-cancel": "Slicing cancelled"
     }
   },
   "access": {

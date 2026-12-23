@@ -3,10 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createFabCore } from './server.mjs';
+import { ServiceError } from '../src/application/errors.ts';
 
 async function profiles(root) {
   const write = async (path, value) => { await mkdir(dirname(join(root, path)), { recursive: true }); await writeFile(join(root, path), JSON.stringify(value)); };
@@ -26,9 +27,9 @@ async function start(ctx, slicer) {
   ctx.after(() => new Promise(resolve => server.close(resolve)));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = 'http://127.0.0.1:' + server.address().port;
-  const call = (method, path, { body, cookie } = {}) => new Promise((resolve, reject) => {
-    const payload = body === undefined ? undefined : JSON.stringify(body);
-    const req = request(base + path, { method, headers: { Host: 'fabcore.test', Origin: origin, ...(cookie ? { Cookie: cookie } : {}), ...(payload === undefined ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(payload)) }) } }, async res => {
+  const call = (method, path, { body, cookie, type = 'application/json' } = {}) => new Promise((resolve, reject) => {
+    const payload = body === undefined ? undefined : Buffer.isBuffer(body) ? body : JSON.stringify(body);
+    const req = request(base + path, { method, headers: { Host: 'fabcore.test', Origin: origin, ...(cookie ? { Cookie: cookie } : {}), ...(payload === undefined ? {} : { 'Content-Type': type, 'Content-Length': String(Buffer.byteLength(payload)) }) } }, async res => {
       const chunks = []; for await (const chunk of res) chunks.push(chunk);
       let parsed = null; try { parsed = JSON.parse(Buffer.concat(chunks).toString()); } catch { parsed = null; }
       resolve({ status: res.statusCode, headers: res.headers, body: parsed });
@@ -37,8 +38,10 @@ async function start(ctx, slicer) {
   const cookieOf = response => response.headers['set-cookie'][0].split(';')[0];
   const admin = cookieOf(await call('POST', '/api/setup', { body: { username: 'atelier', password: 'slicer-admin-password', token } }));
   await call('POST', '/api/observers', { body: { username: 'lecture', password: 'slicer-observer-password' }, cookie: admin });
+  await call('POST', '/api/observers', { body: { username: 'julie', password: 'slicer-operator-password', role: 'operator', machines: [] }, cookie: admin });
   const observer = cookieOf(await call('POST', '/api/login', { body: { username: 'lecture', password: 'slicer-observer-password' } }));
-  return { call, admin, observer, directory };
+  const operator = cookieOf(await call('POST', '/api/login', { body: { username: 'julie', password: 'slicer-operator-password' } }));
+  return { call, admin, observer, operator, directory };
 }
 
 test('slicer local : désactivé par défaut, aucun profil lu', async ctx => {
@@ -67,4 +70,64 @@ test('slicer local configuré avec profils : choix proposés et droits', async c
   assert.equal((await call('GET', '/api/slicer/options?printer=Inconnue', { cookie: admin })).status, 404);
   assert.equal((await call('GET', '/api/slicer/options', { cookie: admin })).status, 400);
   assert.equal((await call('GET', '/api/slicer/options?printer=x')).status, 401);
+});
+
+test('slicer local : travail de tranchage, fichier rangé dans la bibliothèque, droits et annulation, jamais envoyé', async ctx => {
+  const root = await mkdtemp(join(tmpdir(), 'fabcore-slicer-profiles-'));
+  ctx.after(() => rm(root, { recursive: true, force: true }));
+  await profiles(root);
+  const output = join(root, 'plate_1.gcode');
+  await writeFile(output, 'G28\nG1 X10\n');
+  const runs = [];
+  let release = null, busy = false;
+  // Faux lanceur : mêmes contrats que createSlicerRunner (arguments, annulation, nettoyage).
+  const runner = () => ({
+    busy: () => busy,
+    async slice(job, signal) {
+      runs.push(job); busy = true;
+      try {
+        await new Promise((done, fail) => { release = done; signal?.addEventListener('abort', () => fail(new ServiceError(409, 'slicer-cancelled'))); });
+        return { output, statistics: { seconds: 1800, grams: 7.5, layers: 60 }, durationMs: 5, cleanup: () => {} };
+      } finally { busy = false; }
+    },
+  });
+  const { call, admin, observer, operator, directory } = await start(ctx, () => ({ command: '/opt/orcaslicer/AppRun', profiles: root, memoryLimitMb: 1024, timeoutMs: 600_000, runner }));
+  assert.equal((await call('POST', '/api/slicer/job', { body: { file: '00000000-0000-0000-0000-000000000000', printer: 'x', process: 'x', filament: 'x' }, cookie: operator })).status, 404, 'opérateur (type « fichiers » par défaut) : autorisé, modèle absent');
+  const stl = Buffer.alloc(134); stl.writeUInt32LE(1, 80);
+  const model = (await call('POST', '/api/library?name=cube.stl', { body: stl, cookie: admin, type: 'application/octet-stream' })).body;
+  assert.equal(model.model.sliceable, true);
+  const body = { file: model.id, printer: 'Acme One 0.4 nozzle', process: '0.20mm Standard @Acme', filament: 'Acme PLA', supports: 'off', walls: 3 };
+  assert.deepEqual((await call('GET', '/api/slicer/job', { cookie: observer })).body, { job: null });
+  assert.equal((await call('POST', '/api/slicer/job', { body })).status, 401);
+  assert.equal((await call('POST', '/api/slicer/job', { body, cookie: observer })).status, 403, 'observateur : jamais de tranchage');
+  assert.equal((await call('POST', '/api/slicer/job', { body: { ...body, walls: 99 }, cookie: admin })).status, 400);
+  assert.equal((await call('POST', '/api/slicer/job', { body: { ...body, filament: 'Autre' }, cookie: admin })).body.error, 'slicer-profile');
+
+  const started = await call('POST', '/api/slicer/job', { body, cookie: admin });
+  assert.equal(started.status, 202);
+  assert.equal(started.body.state, 'running');
+  assert.equal((await call('POST', '/api/slicer/job', { body, cookie: admin })).body.error, 'slicer-busy');
+  const running = (await call('GET', '/api/slicer/job', { cookie: observer })).body.job;
+  assert.deepEqual([running.id, running.state, running.startedBy], [started.body.id, 'running', 'atelier']);
+  assert.equal(runs[0].model, join(directory, 'library', model.id + '.bin'));
+  assert.ok(runs[0].settings.includes('--wall-loops=3') && runs[0].settings.includes('--enable-support=0'));
+  release();
+  let job;
+  for (let tries = 0; tries < 50; tries++) { job = (await call('GET', '/api/slicer/job', { cookie: admin })).body.job; if (job.state !== 'running') break; await new Promise(resolve => setTimeout(resolve, 20)); }
+  assert.equal(job.state, 'done');
+  assert.deepEqual([job.result.name, job.result.seconds, job.result.grams], ['cube-Acme-One.gcode', 1800, 7.5]);
+  const files = (await call('GET', '/api/library', { cookie: observer })).body.files;
+  const sliced = files.find(file => file.id === job.result.file);
+  assert.deepEqual([sliced.family, sliced.slice.source.name, sliced.slice.walls], ['fdm', 'cube.stl', 3]);
+  assert.equal(await readFile(join(directory, 'library', sliced.id + '.bin'), 'utf8'), 'G28\nG1 X10\n');
+
+  // Annulation : l'opérateur sans droit « fichiers » ne peut rien ; l'administrateur annule.
+  await call('POST', '/api/slicer/job', { body, cookie: admin });
+  assert.equal((await call('POST', '/api/slicer/job/cancel', { body: {}, cookie: observer })).status, 403);
+  const cancelled = await call('POST', '/api/slicer/job/cancel', { body: {}, cookie: admin });
+  assert.equal(cancelled.status, 200);
+  for (let tries = 0; tries < 50; tries++) { job = (await call('GET', '/api/slicer/job', { cookie: admin })).body.job; if (job.state !== 'running') break; await new Promise(resolve => setTimeout(resolve, 20)); }
+  assert.deepEqual([job.state, job.error], ['cancelled', 'slicer-cancelled']);
+  assert.equal((await call('POST', '/api/slicer/job/cancel', { body: {}, cookie: admin })).status, 404);
+  assert.equal((await call('GET', '/api/library', { cookie: admin })).body.files.length, 2, 'rien ajouté après annulation');
 });

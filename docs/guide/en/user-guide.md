@@ -88,6 +88,14 @@ A **3D model** (`.stl`, or a `.3mf` holding a mesh) is read when added: FabCore 
 
 **View** opens G-code in the layer viewer (mouse wheel to zoom, drag to pan). During a Klipper or OctoPrint job, live follow jumps to the current layer and colours the part already printed; tick **Follow the current layer** to resume following.
 
+### Preparing a model for a machine
+
+If local slicing is installed on the server, a 3D model in the library offers **Prepare for a machine** (administrator, or an operator allowed to manage files). Choose the printer and its nozzle (the search filters the list), the print setting, the material and the supports. Under **Strength**, you can change the infill, its pattern, the number of walls and of solid top and bottom layers; an empty field keeps the value of the chosen setting. FabCore remembers your last choice for each printer in this browser.
+
+**Slice** runs OrcaSlicer in the background: you can close the window, slicing continues and the library shows that it is running. Only one slicing job runs at a time for the whole workshop; the person who started it or an administrator can cancel it. When it finishes, the output file is saved to the library with the source model, the printer, the material and OrcaSlicer’s estimates (print time, material, layers). Bambu Lab printers get a `.gcode.3mf`, others a G-code file, which **View** lets you check.
+
+Slicing never sends or starts anything. Then use **Send to a machine**, and start the job from the machine. For now, the part is placed and centred automatically on the bed, without reorienting it; placing it with the mouse on a 3D view will come in a later version.
+
 ## History
 
 **History** keeps what FabCore observes, even with the browser closed:

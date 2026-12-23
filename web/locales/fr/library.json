@@ -52,6 +52,85 @@
     "gcodeOnlyHelp": "Ce 3MF ne contient que du G-code déjà tranché, sans le modèle 3D. Il s’envoie tel quel vers une machine compatible, mais il ne peut pas être retranché pour une autre machine : importez le modèle source (STL ou 3MF avec géométrie).",
     "emptyHelp": "Ce 3MF ne contient ni modèle 3D ni G-code tranché. Réexportez-le depuis votre logiciel de modélisation ou importez le STL.",
     "scriptsIgnored": "L’archive déclare un script de post-traitement. FabCore ne l’exécutera jamais.",
-    "notSliced": "Modèle source : à trancher pour une machine avant tout envoi. Le tranchage local est un module facultatif de FabCore."
+    "notSliced": "Modèle source : à trancher pour une machine avant tout envoi. Le tranchage local est un module facultatif de FabCore.",
+    "toSlice": "Modèle source : à trancher pour une machine avec « Préparer pour une machine » avant tout envoi."
+  },
+  "slice": {
+    "prepare": "Préparer pour une machine",
+    "title": "Préparer pour une machine",
+    "source": "Modèle :",
+    "search": "Rechercher une imprimante",
+    "printer": "Imprimante et buse",
+    "choose": "Choisir une imprimante",
+    "nozzle": "buse {size} mm",
+    "optionsUnavailable": "Profils de cette imprimante illisibles. Vérifiez l’installation du slicer.",
+    "process": "Réglage d’impression (qualité)",
+    "filament": "Matière",
+    "supports": "Supports",
+    "supportModes": {
+      "profile": "Selon le réglage",
+      "off": "Sans supports",
+      "normal": "Supports classiques",
+      "tree": "Supports arborescents"
+    },
+    "strength": "Résistance",
+    "strengthHelp": "Laissez vide pour garder la valeur du réglage choisi.",
+    "profileValue": "Selon le réglage",
+    "fields": {
+      "infill": "Remplissage (%)",
+      "walls": "Parois",
+      "topLayers": "Couches pleines dessus",
+      "bottomLayers": "Couches pleines dessous",
+      "infillPattern": "Motif de remplissage"
+    },
+    "patterns": {
+      "grid": "Grille",
+      "gyroid": "Gyroïde",
+      "honeycomb": "Nid d’abeille",
+      "cubic": "Cubique",
+      "adaptivecubic": "Cubique adaptatif",
+      "triangles": "Triangles",
+      "rectilinear": "Rectiligne",
+      "line": "Lignes",
+      "lightning": "Éclair",
+      "crosshatch": "Hachures croisées"
+    },
+    "placement": "La pièce est placée et centrée automatiquement sur le plateau, sans réorientation. Le placement à la souris arrivera dans une prochaine version.",
+    "start": "Trancher",
+    "running": "Tranchage en cours… {minutes} min {seconds} s",
+    "hide": "Masquer (le tranchage continue)",
+    "close": "Fermer",
+    "cancel": "Annuler le tranchage",
+    "again": "Nouveau réglage",
+    "busy": "Un tranchage est déjà en cours (« {name} », lancé par {user}). Attendez sa fin.",
+    "inProgress": "Tranchage en cours : « {name} », lancé par {user}.",
+    "follow": "Suivre",
+    "done": "« {name} » est dans la bibliothèque.",
+    "estimates": {
+      "duration": "Durée d’impression estimée",
+      "material": "Matière estimée",
+      "layers": "Couches"
+    },
+    "duration": "{hours, plural, =0 {} other {# h }}{minutes} min",
+    "grams": "{value} g",
+    "unknown": "non fournie",
+    "next": "Estimations d’OrcaSlicer. Rien n’a été envoyé ni lancé : utilisez « Envoyer vers une machine », puis lancez depuis la machine.",
+    "cancelled": "Tranchage annulé. Rien n’a été gardé.",
+    "origin": "Tranché depuis « {source} » pour {printer}, {filament}",
+    "errors": {
+      "slicer-failed": "Le tranchage a échoué. Rien n’a été gardé.",
+      "slicer-busy": "Un tranchage est déjà en cours. Attendez sa fin.",
+      "slicer-unavailable": "Le slicer local n’est pas disponible sur ce serveur.",
+      "slicer-profile": "Ce réglage ou cette matière n’est pas compatible avec l’imprimante choisie.",
+      "slicer-settings": "Réglage refusé : vérifiez les valeurs saisies.",
+      "slicer-outside-bed": "La pièce ne tient pas sur le plateau de cette imprimante.",
+      "slicer-memory": "Mémoire insuffisante pour trancher ce modèle. Augmentez FABCORE_SLICER_MEMORY_MB ou la mémoire du serveur.",
+      "slicer-timeout": "Le tranchage a dépassé le délai autorisé et a été arrêté.",
+      "slicer-scripts": "Le modèle demande un script de post-traitement : FabCore ne l’exécute jamais.",
+      "model-unreadable": "OrcaSlicer ne peut pas lire ce modèle.",
+      "model-not-sliceable": "Ce fichier ne contient pas de modèle 3D à trancher.",
+      "file-quota": "La bibliothèque est pleine : le fichier tranché n’a pas été gardé.",
+      "file-too-large": "Le fichier tranché dépasse la taille autorisée dans la bibliothèque."
+    }
   }
 }
