@@ -20,6 +20,25 @@ export interface LibraryFile {
   uploadedAt: string;
   /** Modèle 3D source (STL, 3MF) : résumé lu au dépôt (MVP-13b.2). Absent pour un G-code ou un 3MF déposé avant. */
   model?: ModelSummary;
+  /** Fichier produit par le slicer local (MVP-13b.4) : modèle source, profils et estimations d'OrcaSlicer. */
+  slice?: SliceOrigin;
+}
+export interface SliceOrigin {
+  /** Fichier source de la bibliothèque, tel qu'il était au tranchage (il peut avoir été retiré depuis). */
+  source: { id: string; name: string };
+  printer: string;
+  process: string;
+  filament: string;
+  infill?: number;
+  supports?: 'profile' | 'off' | 'normal' | 'tree';
+  walls?: number;
+  topLayers?: number;
+  bottomLayers?: number;
+  infillPattern?: string;
+  /** Estimations d'OrcaSlicer : durée d'impression (s), matière (g), couches. `null` si non fournies. */
+  seconds: number | null;
+  grams: number | null;
+  layers: number | null;
 }
 
 /** Extensions acceptées : G-code (FDM ou laser), G-code binaire Prusa, projet 3MF, fichiers GRBL, modèle STL. */
@@ -64,7 +83,7 @@ export function createLibrary({ directory, fileLimit = 512 * 1024 * 1024, quota 
      * Enregistre un fichier reçu en flux. Taille annoncée obligatoire et vérifiée ; un nom déjà présent est refusé
      * (pas de remplacement silencieux). Rien n'est gardé en cas d'échec.
      */
-    async add(input: { name: string; size: number; family?: LibraryFamily; uploadedBy: string }, body: Readable, signal?: AbortSignal): Promise<LibraryFile> {
+    async add(input: { name: string; size: number; family?: LibraryFamily; uploadedBy: string; slice?: SliceOrigin }, body: Readable, signal?: AbortSignal): Promise<LibraryFile> {
       if (!base) throw new ServiceError(503, 'storage-unavailable');
       const name = libraryName(input.name);
       if (!name || (modelExtension.test(name) && input.family === 'laser')) throw new ServiceError(400, 'invalid');
@@ -86,7 +105,7 @@ export function createLibrary({ directory, fileLimit = 512 * 1024 * 1024, quota 
         const model = modelExtension.test(name) ? await inspectModel(partial, name) : undefined;
         if (files.some(file => file.name.toLowerCase() === name.toLowerCase())) throw new ServiceError(409, 'file-exists');
         renameSync(partial, target);
-        const file: LibraryFile = { id, name, size, family: input.family ?? defaultFamily(name), uploadedBy: input.uploadedBy, uploadedAt: now().toISOString(), ...(model ? { model } : {}) };
+        const file: LibraryFile = { id, name, size, family: input.family ?? defaultFamily(name), uploadedBy: input.uploadedBy, uploadedAt: now().toISOString(), ...(model ? { model } : {}), ...(input.slice ? { slice: input.slice } : {}) };
         files.push(file);
         try { save(); } catch (failure) { files = files.filter(entry => entry.id !== id); rmSync(target, { force: true }); throw failure; }
         return file;
@@ -101,6 +120,23 @@ export function createLibrary({ directory, fileLimit = 512 * 1024 * 1024, quota 
       files = files.filter(entry => entry.id !== id);
       save();
       rmSync(pathOf(id), { force: true });
+    },
+    /** Nom libre (insensible à la casse) : le nom proposé, sinon suivi de `-2`, `-3`… avant l'extension. */
+    freeName(name: string, extension: string): string {
+      const taken = new Set(files.map(file => file.name.toLowerCase()));
+      for (let index = 1; index < 1000; index++) {
+        const candidate = (index === 1 ? name : `${name}-${index}`) + extension;
+        if (!taken.has(candidate.toLowerCase())) return candidate;
+      }
+      throw new ServiceError(409, 'file-exists');
+    },
+    /** Chemin du fichier sur le disque, lu sans copie par le slicer local (jamais modifié). */
+    path(id: string): string {
+      const file = files.find(entry => entry.id === id);
+      if (!file) throw new ServiceError(404, 'missing');
+      const path = pathOf(id);
+      try { if (statSync(path).size !== file.size) throw new Error('size'); } catch { throw new ServiceError(404, 'missing'); }
+      return path;
     },
     /** Lecture du fichier (téléchargement, envoi vers une machine). */
     open(id: string): { file: LibraryFile; stream: () => Readable } {

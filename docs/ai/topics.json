@@ -645,14 +645,17 @@
   },
   {
     "id": "slicer",
-    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3)",
+    "title": "Slicer local facultatif OrcaSlicer (MVP-13b.3, 13b.4)",
     "files": [
       "src/application/slicer/catalog.ts",
       "src/application/slicer/settings.ts",
       "src/application/slicer/runner.ts",
+      "src/application/slicer/jobs.ts",
       "src/config/slicer.ts",
       "src/http/routes/slicer.ts",
-      "poc/server.mjs"
+      "poc/server.mjs",
+      "web/src/components/files/SliceDialog.tsx",
+      "web/src/slicer.ts"
     ],
     "symbols": [
       "createSlicerCatalog",
@@ -661,18 +664,24 @@
       "createSlicerRunner",
       "loadSlicerConfig",
       "slicerRoutes",
-      "slicerService"
+      "slicerService",
+      "createSliceJobs",
+      "slicedName",
+      "SliceDialog",
+      "initialSettings"
     ],
     "tests": [
       "src/application/slicer/slicer.test.ts",
       "src/config/slicer.test.ts",
-      "poc/slicer-http.test.mjs"
+      "poc/slicer-http.test.mjs",
+      "web/test/slicer.test.ts"
     ],
     "docs": [
       "docs/research/SLICER-ORCASLICER.md",
       "docs/MVP.md",
       "docs/PRODUCT.md",
-      "poc/README.md"
+      "poc/README.md",
+      "docs/guide/fr/utilisation.md"
     ]
   },
   {

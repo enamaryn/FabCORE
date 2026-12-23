@@ -5501,6 +5501,120 @@
                             },
                             "additionalProperties": false,
                             "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
+                          },
+                          "slice": {
+                            "type": "object",
+                            "required": [
+                              "source",
+                              "printer",
+                              "process",
+                              "filament",
+                              "seconds",
+                              "grams",
+                              "layers"
+                            ],
+                            "properties": {
+                              "source": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "printer": {
+                                "type": "string"
+                              },
+                              "process": {
+                                "type": "string"
+                              },
+                              "filament": {
+                                "type": "string"
+                              },
+                              "infill": {
+                                "type": "number"
+                              },
+                              "supports": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "profile"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "off"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "normal"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "tree"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "walls": {
+                                "type": "number"
+                              },
+                              "topLayers": {
+                                "type": "number"
+                              },
+                              "bottomLayers": {
+                                "type": "number"
+                              },
+                              "infillPattern": {
+                                "type": "string"
+                              },
+                              "seconds": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "grams": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "layers": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false,
+                            "description": "Fichier produit par le slicer local (MVP-13b.4) : source, profils et estimations d’OrcaSlicer."
                           }
                         },
                         "additionalProperties": false
@@ -5663,6 +5777,120 @@
                       },
                       "additionalProperties": false,
                       "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
+                    },
+                    "slice": {
+                      "type": "object",
+                      "required": [
+                        "source",
+                        "printer",
+                        "process",
+                        "filament",
+                        "seconds",
+                        "grams",
+                        "layers"
+                      ],
+                      "properties": {
+                        "source": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "printer": {
+                          "type": "string"
+                        },
+                        "process": {
+                          "type": "string"
+                        },
+                        "filament": {
+                          "type": "string"
+                        },
+                        "infill": {
+                          "type": "number"
+                        },
+                        "supports": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "normal"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "tree"
+                              ]
+                            }
+                          ]
+                        },
+                        "walls": {
+                          "type": "number"
+                        },
+                        "topLayers": {
+                          "type": "number"
+                        },
+                        "bottomLayers": {
+                          "type": "number"
+                        },
+                        "infillPattern": {
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "grams": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "layers": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "Fichier produit par le slicer local (MVP-13b.4) : source, profils et estimations d’OrcaSlicer."
                     }
                   },
                   "additionalProperties": false
@@ -5965,6 +6193,120 @@
                             },
                             "additionalProperties": false,
                             "description": "Modèle 3D source (STL, 3MF) lu au dépôt (MVP-13b.2)."
+                          },
+                          "slice": {
+                            "type": "object",
+                            "required": [
+                              "source",
+                              "printer",
+                              "process",
+                              "filament",
+                              "seconds",
+                              "grams",
+                              "layers"
+                            ],
+                            "properties": {
+                              "source": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "printer": {
+                                "type": "string"
+                              },
+                              "process": {
+                                "type": "string"
+                              },
+                              "filament": {
+                                "type": "string"
+                              },
+                              "infill": {
+                                "type": "number"
+                              },
+                              "supports": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "profile"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "off"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "normal"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "tree"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "walls": {
+                                "type": "number"
+                              },
+                              "topLayers": {
+                                "type": "number"
+                              },
+                              "bottomLayers": {
+                                "type": "number"
+                              },
+                              "infillPattern": {
+                                "type": "string"
+                              },
+                              "seconds": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "grams": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "layers": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false,
+                            "description": "Fichier produit par le slicer local (MVP-13b.4) : source, profils et estimations d’OrcaSlicer."
                           }
                         },
                         "additionalProperties": false
@@ -6494,6 +6836,1276 @@
             }
           },
           "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slicer/job": {
+      "get": {
+        "summary": "Dernier travail de tranchage (en cours ou terminé)",
+        "tags": [
+          "fichiers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "job"
+                  ],
+                  "properties": {
+                    "job": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "state",
+                            "source",
+                            "settings",
+                            "startedBy",
+                            "startedAt",
+                            "finishedAt",
+                            "result",
+                            "error"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "running"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "done"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "failed"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "cancelled"
+                                  ]
+                                }
+                              ]
+                            },
+                            "source": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "required": [
+                                "printer",
+                                "process",
+                                "filament"
+                              ],
+                              "properties": {
+                                "printer": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "process": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "filament": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "infill": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "description": "Remplissage en % ; absent = valeur du réglage."
+                                },
+                                "supports": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "profile"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "off"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "tree"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "walls": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 20,
+                                  "description": "Parois ; absent = valeur du réglage."
+                                },
+                                "topLayers": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 50,
+                                  "description": "Couches pleines du dessus."
+                                },
+                                "bottomLayers": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 50,
+                                  "description": "Couches pleines du dessous."
+                                },
+                                "infillPattern": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "grid"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "gyroid"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "honeycomb"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "cubic"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "adaptivecubic"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "triangles"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "rectilinear"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "line"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "lightning"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "crosshatch"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "startedBy": {
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "type": "string"
+                            },
+                            "finishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "result": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "file",
+                                    "name",
+                                    "durationMs",
+                                    "seconds",
+                                    "grams",
+                                    "layers"
+                                  ],
+                                  "properties": {
+                                    "file": {
+                                      "type": "string",
+                                      "description": "Fichier rangé dans la bibliothèque."
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "durationMs": {
+                                      "type": "number"
+                                    },
+                                    "seconds": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "grams": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "layers": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "additionalProperties": false,
+                                  "description": "Estimations d’OrcaSlicer : durée d’impression (s), matière (g), couches."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "error": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "description": "Travail de tranchage (un seul à la fois)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Trancher un modèle de la bibliothèque (arrière-plan) ; le fichier produit est rangé dans la bibliothèque, jamais envoyé ni lancé",
+        "tags": [
+          "fichiers"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "printer",
+                  "process",
+                  "filament"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9-]{36}$",
+                    "description": "Modèle source de la bibliothèque."
+                  },
+                  "printer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "process": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "filament": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "infill": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Remplissage en % ; absent = valeur du réglage."
+                  },
+                  "supports": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "profile"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "off"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "normal"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "tree"
+                        ]
+                      }
+                    ]
+                  },
+                  "walls": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Parois ; absent = valeur du réglage."
+                  },
+                  "topLayers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50,
+                    "description": "Couches pleines du dessus."
+                  },
+                  "bottomLayers": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50,
+                    "description": "Couches pleines du dessous."
+                  },
+                  "infillPattern": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "grid"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "gyroid"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "honeycomb"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cubic"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "adaptivecubic"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "triangles"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "rectilinear"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "line"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "lightning"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "crosshatch"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Travail de tranchage (un seul à la fois).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state",
+                    "source",
+                    "settings",
+                    "startedBy",
+                    "startedAt",
+                    "finishedAt",
+                    "result",
+                    "error"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "running"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "done"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        }
+                      ]
+                    },
+                    "source": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "settings": {
+                      "type": "object",
+                      "required": [
+                        "printer",
+                        "process",
+                        "filament"
+                      ],
+                      "properties": {
+                        "printer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "process": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "filament": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "infill": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Remplissage en % ; absent = valeur du réglage."
+                        },
+                        "supports": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "normal"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "tree"
+                              ]
+                            }
+                          ]
+                        },
+                        "walls": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20,
+                          "description": "Parois ; absent = valeur du réglage."
+                        },
+                        "topLayers": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "description": "Couches pleines du dessus."
+                        },
+                        "bottomLayers": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "description": "Couches pleines du dessous."
+                        },
+                        "infillPattern": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "grid"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "gyroid"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "honeycomb"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "cubic"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "adaptivecubic"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "triangles"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "rectilinear"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "lightning"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "crosshatch"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "startedBy": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "type": "string"
+                    },
+                    "finishedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "name",
+                            "durationMs",
+                            "seconds",
+                            "grams",
+                            "layers"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "description": "Fichier rangé dans la bibliothèque."
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "durationMs": {
+                              "type": "number"
+                            },
+                            "seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "grams": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "layers": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "description": "Estimations d’OrcaSlicer : durée d’impression (s), matière (g), couches."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Travail de tranchage (un seul à la fois)."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slicer/job/cancel": {
+      "post": {
+        "summary": "Annuler le tranchage en cours (son auteur ou un administrateur)",
+        "tags": [
+          "fichiers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Travail de tranchage (un seul à la fois).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state",
+                    "source",
+                    "settings",
+                    "startedBy",
+                    "startedAt",
+                    "finishedAt",
+                    "result",
+                    "error"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "running"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "done"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        }
+                      ]
+                    },
+                    "source": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "settings": {
+                      "type": "object",
+                      "required": [
+                        "printer",
+                        "process",
+                        "filament"
+                      ],
+                      "properties": {
+                        "printer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "process": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "filament": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "infill": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "Remplissage en % ; absent = valeur du réglage."
+                        },
+                        "supports": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "profile"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "off"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "normal"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "tree"
+                              ]
+                            }
+                          ]
+                        },
+                        "walls": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20,
+                          "description": "Parois ; absent = valeur du réglage."
+                        },
+                        "topLayers": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "description": "Couches pleines du dessus."
+                        },
+                        "bottomLayers": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "description": "Couches pleines du dessous."
+                        },
+                        "infillPattern": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "grid"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "gyroid"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "honeycomb"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "cubic"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "adaptivecubic"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "triangles"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "rectilinear"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "line"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "lightning"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "crosshatch"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "startedBy": {
+                      "type": "string"
+                    },
+                    "startedAt": {
+                      "type": "string"
+                    },
+                    "finishedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "name",
+                            "durationMs",
+                            "seconds",
+                            "grams",
+                            "layers"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "description": "Fichier rangé dans la bibliothèque."
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "durationMs": {
+                              "type": "number"
+                            },
+                            "seconds": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "grams": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "layers": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "additionalProperties": false,
+                          "description": "Estimations d’OrcaSlicer : durée d’impression (s), matière (g), couches."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Travail de tranchage (un seul à la fois)."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "421": {
             "description": "Default Response",
             "content": {
               "application/json": {

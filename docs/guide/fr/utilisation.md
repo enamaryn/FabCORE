@@ -88,6 +88,14 @@ Un **modèle 3D** (`.stl`, ou `.3mf` contenant un maillage) est lu au dépôt : 
 
 **Visualiser** ouvre un G-code dans le visualiseur par couches (zoom à la molette, déplacement par glisser). Pendant une impression Klipper ou OctoPrint, **Suivre en direct** se place sur la couche en cours et colore la partie déjà imprimée.
 
+### Préparer un modèle pour une machine
+
+Si le tranchage local est installé sur le serveur, un modèle 3D de la bibliothèque propose **Préparer pour une machine** (administrateur, ou opérateur autorisé à gérer les fichiers). Choisissez l’imprimante et sa buse (la recherche filtre la liste), le réglage d’impression, la matière et les supports. Sous **Résistance**, vous pouvez changer le remplissage, son motif, le nombre de parois et de couches pleines dessus et dessous ; un champ vide garde la valeur du réglage choisi. FabCore retient votre dernier choix pour chaque imprimante dans ce navigateur.
+
+**Trancher** lance OrcaSlicer en arrière-plan : vous pouvez fermer la fenêtre, le tranchage continue et la bibliothèque indique qu’il est en cours. Un seul tranchage tourne à la fois pour tout l’atelier ; son auteur ou un administrateur peut l’annuler. À la fin, le fichier produit est rangé dans la bibliothèque avec le modèle d’origine, l’imprimante, la matière et les estimations d’OrcaSlicer (durée d’impression, matière, couches). Les imprimantes Bambu Lab reçoivent un `.gcode.3mf`, les autres un G-code, que **Visualiser** permet de vérifier.
+
+Trancher n’envoie et ne lance rien. Utilisez ensuite **Envoyer vers une machine**, puis lancez la fabrication depuis la machine. Pour l’instant, la pièce est placée et centrée automatiquement sur le plateau, sans réorientation ; le placement à la souris sur une vue 3D arrivera dans une prochaine version.
+
 ## Historique
 
 L’**Historique** conserve ce que FabCore observe, même navigateur fermé :

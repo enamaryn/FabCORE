@@ -107,7 +107,9 @@
       "production-replan-apply": "Replanification appliquée",
       "library": "Dépôt dans la bibliothèque",
       "library-delete": "Retrait d’un fichier de la bibliothèque",
-      "library-send": "Envoi depuis la bibliothèque vers une machine"
+      "library-send": "Envoi depuis la bibliothèque vers une machine",
+      "slicer-job": "Tranchage d’un modèle de la bibliothèque",
+      "slicer-job-cancel": "Annulation d’un tranchage"
     }
   },
   "access": {
