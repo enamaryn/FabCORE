@@ -76,5 +76,42 @@
     "connection": "The machine does not answer. Check its address and network.",
     "network": "The request failed. Try again."
   },
-  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode)."
+  "cloudRemoved": "Cloud connection removed on 14 December 2026: FabCore connects over LAN only. Delete this machine, then add it over LAN (LAN mode and/or Developer Mode).",
+  "catalog": {
+    "title": "Connector catalog",
+    "intro": "Supported machines by family, local network connection only. Maturity shows the level of proof on real hardware.",
+    "loading": "Loading catalog…",
+    "family": {
+      "fdm": "Filament 3D printing",
+      "laser": "Laser engraving and cutting",
+      "resin": "Resin 3D printing",
+      "cnc": "CNC milling"
+    },
+    "none": "No validated connector for this family. It stays unavailable until a connector is written and tried on a real machine.",
+    "maturity": {
+      "validated": "Validated",
+      "partial": "Partial",
+      "experimental": "Experimental",
+      "unsupported": "Unsupported"
+    },
+    "discovery": {
+      "lan": "found on the local network",
+      "manual": "added manually by address"
+    },
+    "capabilities": "Declared capabilities",
+    "capability": {
+      "camera": "Camera",
+      "commands": "Pause, resume, stop",
+      "controls": "Manual controls",
+      "temperatures": "Temperatures",
+      "files": "Machine files",
+      "terminal": "Console"
+    },
+    "yes": "yes",
+    "no": "no",
+    "filaments": "Materials: {system}",
+    "machines": "{count, plural, =0 {No fleet machine} one {# fleet machine} other {# fleet machines}}",
+    "add": "Add a machine of this type",
+    "link": "Connector catalog"
+  }
 }

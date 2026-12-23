@@ -4,9 +4,10 @@
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { createApi, HistoryEntry, HistoryEventKind, HistoryFilter, JobOutcome } from '../api.ts';
+import type { createApi, HistoryEventKind, HistoryFilter, JobOutcome } from '../api.ts';
 import { historyFilter, periods, type HistoryDraft as Draft, type Period } from '../history.ts';
 import type { MachineData } from '../types.ts';
+import { useEventText } from './ActivityList.tsx';
 
 const outcomes: JobOutcome[] = ['running', 'finished', 'failed', 'cancelled', 'interrupted'];
 const kinds: HistoryEventKind[] = ['status', 'alert', 'command'];
@@ -15,7 +16,6 @@ const pageSize = 100;
 
 export function HistoryPage({ api, machines }: { api: ReturnType<typeof createApi>; machines: MachineData[] }) {
   const { t, i18n } = useTranslation('history');
-  const fleet = useTranslation('fleet').t, alerts = useTranslation('alerts').t;
   const [draft, setDraft] = useState<Draft>({ type: 'job', machine: '', period: 'month', outcome: '', kind: '', text: '' });
   const [filter, setFilter] = useState<HistoryFilter>(() => historyFilter(draft));
   const history = useInfiniteQuery({
@@ -30,12 +30,7 @@ export function HistoryPage({ api, machines }: { api: ReturnType<typeof createAp
   const duration = (seconds: number | null) => seconds === null ? null : t('duration', { hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds % 3600 / 60) });
   const entries = history.data?.pages.flatMap(page => page.entries) ?? [];
   const storage = history.data?.pages[0]?.storage;
-  const describe = (entry: HistoryEntry) => {
-    if (entry.type === 'job') return null;
-    if (entry.kind === 'status') return t('event.status', { from: fleet('status.' + entry.from, { defaultValue: entry.from ?? '' }), status: fleet('status.' + entry.status, { defaultValue: entry.status ?? '' }) });
-    if (entry.kind === 'alert') return alerts('kind.' + entry.alert, { name: entry.name });
-    return t('event.command', { command: t('command.' + entry.command, { defaultValue: entry.command ?? '' }), actor: entry.actor ?? '—' });
-  };
+  const describe = useEventText();
   return <>
     <div className="hero"><div><h1 tabIndex={-1}>{t('title')}</h1><p>{t('description')}</p></div></div>
     <section className="panel stack">

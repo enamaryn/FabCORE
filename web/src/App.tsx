@@ -12,14 +12,14 @@ import { Brand, FleetPage, HistoryPage, Shell } from './components/index.js';
 import { LibraryPage } from './components/files/LibraryPage.tsx';
 import { UpdatePrompt } from './components/UpdatePrompt.tsx';
 import { shouldPrompt } from './update.ts';
-import type { ActivityEntry, MachineData } from './types.js';
 import type { SessionState } from '../../src/http/routes/session.ts';
-import { ApiError, createApi } from './api.ts';
+import { ApiError, createApi, type HistoryEvent } from './api.ts';
 import { subscribeFleet } from './events.ts';
 import { MachineDetail } from './components/machine/MachineDetail.tsx';
 import { ViewerPage } from './components/viewer/ViewerPage.tsx';
 import { NotificationsPage } from './components/admin/NotificationsPage.tsx';
 import { AddMachinePage } from './components/machines/AddMachinePage.tsx';
+import { ConnectorsPage } from './components/machines/ConnectorsPage.tsx';
 import { DiagnosticsPage } from './components/admin/DiagnosticsPage.tsx';
 import { AuditPage } from './components/admin/AuditPage.tsx';
 import { SecurityPage } from './components/admin/SecurityPage.tsx';
@@ -140,17 +140,20 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
   const key = useMemo(() => ['fleet', username, role], [username, role]);
   const fleet = useQuery({ queryKey: key, queryFn: ({ signal }) => api.fleet(signal), refetchInterval: false, staleTime: 1000 });
   const [temperatures, setTemperatures] = useState<TemperatureHistory>(() => new Map());
-  const previous = useRef<MachineData[]>([]); const [events, setEvents] = useState<ActivityEntry[]>([]);
+  // MVP-02.4 : activité récente de la vue d'ensemble lue dans l'historique serveur, relue à chaque changement d'état.
+  const activityKey = useMemo(() => ['recent-activity', username, role], [username, role]);
+  const activity = useQuery({ queryKey: activityKey, queryFn: ({ signal }) => api.history({ type: 'event', limit: 5 }, signal), enabled: page.kind === 'home', refetchInterval: 30_000, staleTime: 5000, retry: false });
+  const previous = useRef<Map<string, string> | null>(null);
   useEffect(() => subscribeFleet({ invalidate: () => { void client.invalidateQueries({ queryKey: key }); }, alert: () => { void client.invalidateQueries({ queryKey: ['alerts', username, role] }); } }), [client, key, username, role]);
   useEffect(() => {
     if (!fleet.data) return;
     const machines = fleet.data;
     setTemperatures(history => recordTemperatures(history, machines));
-    const before = new Map(previous.current.map(m => [m.id, m])); const changes: ActivityEntry[] = [];
-    for (const m of fleet.data) if (m.checkedAt && Number.isFinite(Date.parse(m.checkedAt)) && before.get(m.id)?.status !== m.status) changes.push({ id: m.id + ':' + m.checkedAt, machineId: m.id, machineName: m.name, status: m.status, at: m.checkedAt });
-    previous.current = fleet.data;
-    if (changes.length) setEvents(items => [...changes, ...items].slice(0, 30));
-  }, [fleet.data]);
+    const states = new Map(machines.map(m => [m.id, m.status as string])), before = previous.current;
+    previous.current = states;
+    if (before && (before.size !== states.size || [...states].some(([id, status]) => before.get(id) !== status))) void client.invalidateQueries({ queryKey: activityKey });
+  }, [fleet.data, client, activityKey]);
+  const recent = activity.data ? activity.data.entries.filter((entry): entry is HistoryEvent => entry.type === 'event') : activity.isError ? 'failed' as const : 'loading' as const;
   if (!fleet.data) return <section className="panel stack"><h1 tabIndex={-1}>{fleet.isError ? t('failed') : t('loading')}</h1>{fleet.isError && <button type="button" onClick={() => { void fleet.refetch(); }}>{t('retry')}</button>}</section>;
   // Administration : réservée à l'administrateur (le serveur refuse aussi les autres rôles) ; message explicite (MVP-02.18).
   if (page.kind === 'notifications' || page.kind === 'diagnostics' || page.kind === 'audit' || page.kind === 'access') {
@@ -158,14 +161,15 @@ function Workshop({ api, username, role, page }: { api: ReturnType<typeof create
     return page.kind === 'notifications' ? <NotificationsPage api={api} machines={fleet.data.map(({ id, name }) => ({ id, name }))} /> : page.kind === 'diagnostics' ? <DiagnosticsPage api={api} /> : page.kind === 'audit' ? <AuditPage api={api} machines={fleet.data} /> : <AccessPage api={api} machines={fleet.data} />;
   }
   if (page.kind === 'setup') return role === 'admin' ? <SetupContinue api={api} /> : <AdminOnly role={role} />;
-  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage api={api} /> : <AdminOnly role={role} />;
+  if (page.kind === 'machine-add') return role === 'admin' ? <AddMachinePage key={page.connector ?? ''} api={api} preset={page.connector} /> : <AdminOnly role={role} />;
+  if (page.kind === 'connectors') return role === 'admin' ? <ConnectorsPage api={api} machines={fleet.data} /> : <AdminOnly role={role} />;
   if (page.kind === 'library-viewer') return <LibraryViewer key={page.id + ':' + role} id={page.id} api={api} role={role} username={username} />;
   if (page.kind === 'viewer') {
     const machine = fleet.data.find(item => item.id === page.id);
     // Clé : changer de fichier ou de session démonte le visualiseur et libère lecture, animation et écouteurs.
     return <>{fleet.isError && <p className="notice" role="status">{t('refreshFailed')}</p>}{machine ? <ViewerPage key={page.id + ':' + role + ':' + JSON.stringify(page.source)} machine={machine} source={page.source} role={role} stale={fleet.isError} api={api} /> : <MachineDetail id={page.id} machines={fleet.data} api={api} actor={username + ':' + role} role={role} samples={[]} stale={fleet.isError} />}</>;
   }
-  return <>{fleet.isError && <p className="notice" role="status">{t('refreshFailed')}</p>}{page.kind === 'machine' ? <MachineDetail key={page.id + ':' + role} id={page.id} tab={page.tab} machines={fleet.data} api={api} actor={username + ':' + role} role={role} samples={temperatures.get(page.id) ?? []} stale={fleet.isError} /> : page.kind === 'history' ? <HistoryPage api={api} machines={fleet.data} /> : page.kind === 'library' ? <LibraryPage api={api} machines={fleet.data} role={role} username={username} /> : page.kind === 'cameras' ? <CamerasPage api={api} machines={fleet.data} role={role} /> : <FleetPage machines={fleet.data} overview={page.kind === 'home'} role={role} events={events} />}</>;
+  return <>{fleet.isError && <p className="notice" role="status">{t('refreshFailed')}</p>}{page.kind === 'machine' ? <MachineDetail key={page.id + ':' + role} id={page.id} tab={page.tab} machines={fleet.data} api={api} actor={username + ':' + role} role={role} samples={temperatures.get(page.id) ?? []} stale={fleet.isError} /> : page.kind === 'history' ? <HistoryPage api={api} machines={fleet.data} /> : page.kind === 'library' ? <LibraryPage api={api} machines={fleet.data} role={role} username={username} /> : page.kind === 'cameras' ? <CamerasPage api={api} machines={fleet.data} role={role} /> : <FleetPage machines={fleet.data} overview={page.kind === 'home'} role={role} activity={recent} />}</>;
 }
 
 /** Fichier de la bibliothèque dans le visualiseur (MVP-09.3) : nom et type relus dans la liste, sans machine associée. */

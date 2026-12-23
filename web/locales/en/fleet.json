@@ -10,7 +10,7 @@
   "viewHistory": "View history",
   "emptyAdmin": "Your fleet is empty. Add a machine to get started.",
   "emptyObserver": "No machines in your fleet.",
-  "noEvents": "No events received during this session.",
+  "noEvents": "No events recorded yet.",
   "noJob": "No reported job",
   "progressUnknown": "Progress not reported",
   "progressFor": "Progress for {name}",
@@ -62,5 +62,13 @@
     "times": "Time",
     "temperatures": "Temperatures"
   },
-  "cameras": "Cameras"
+  "cameras": "Cameras",
+  "filter": "Status",
+  "allStatuses": "All statuses",
+  "noMatch": "No machines match this status.",
+  "clearFilter": "Show the whole fleet",
+  "activityLoading": "Loading activity…",
+  "activityFailed": "Recent activity unavailable. Open the history.",
+  "connectors": "Connector catalog",
+  "noTemperatures": "Temperatures do not apply to this machine"
 }

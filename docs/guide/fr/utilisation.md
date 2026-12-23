@@ -10,8 +10,8 @@ Le menu latéral donne accès aux écrans ci-dessous. Sur téléphone, la barre 
 
 | Écran | Contenu |
 | --- | --- |
-| **Vue d’ensemble** | État de l’atelier, machines en cours, activité récente |
-| **Machines** | Tout le parc, en cartes ou en liste, et l’accès à chaque fiche |
+| **Vue d’ensemble** | État de l’atelier, machines en cours, derniers événements de l’historique |
+| **Machines** | Tout le parc, en cartes ou en liste, filtrable par état, et l’accès à chaque fiche |
 | **Caméras** | Mur des caméras permises à votre compte |
 | **Bibliothèque** | Fichiers gardés dans FabCore, à envoyer vers une machine |
 | **Historique** | Fabrications passées et événements |
@@ -37,7 +37,9 @@ FabCore s’installe comme une application sur téléphone ou ordinateur (PWA) :
 
 ## Suivre le parc
 
-Les écrans **Vue d’ensemble** et **Machines** affichent chaque machine avec son état (prête, en cours, en pause, terminée, en erreur, hors ligne), ses températures, son fichier et sa progression. Basculez entre **Cartes** et **Liste** ; le choix est gardé par le navigateur.
+Les écrans **Vue d’ensemble** et **Machines** affichent chaque machine avec son état (prête, en cours, en pause, terminée, en erreur, hors ligne), ses températures, son fichier et sa progression. Basculez entre **Cartes** et **Liste** ; le choix est gardé par le navigateur. Sur l’écran **Machines**, le menu **État** n’affiche que les machines dans l’état choisi. Les machines laser n’affichent ni buse ni plateau.
+
+L’administrateur ouvre le **Catalogue des connecteurs** depuis **Machines** : chaque famille (dépôt de fil, laser, résine, CNC) liste les machines prises en charge, leur protocole en réseau local, leur maturité (expérimental, partiel, validé) et leurs capacités. **Ajouter une machine de ce type** ouvre directement le formulaire de ce connecteur. La résine et la CNC n’ont pas encore de connecteur validé et restent indisponibles.
 
 Pendant une fabrication, FabCore affiche la durée écoulée et le temps restant. Le temps restant vient de la machine quand elle le fournit ; sinon FabCore l’estime à partir de 5 % de progression, marqué « ≈ ». Une valeur que la machine ne remonte pas est affichée par un tiret : FabCore n’invente aucune mesure.
 
