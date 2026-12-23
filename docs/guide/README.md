@@ -12,4 +12,4 @@ Pour aller plus loin · Going further:
 - [Matrice de compatibilité des machines](../COMPATIBILITY.md) · Machine compatibility matrix.
 - [Guide développeur](../DEVELOPER.md) · [Contribuer](../../CONTRIBUTING.md).
 
-Les captures d’écran seront ajoutées après la revue d’accessibilité de l’interface (MVP-12.4). · Screenshots will be added after the accessibility review (MVP-12.4).
+Les captures d’écran montrent des données fictives (machines Klipper simulées). Pour les refaire après un changement d’interface : `node e2e/captures.mjs`. · Screenshots show fictitious data from simulated Klipper machines; regenerate them with `node e2e/captures.mjs`.

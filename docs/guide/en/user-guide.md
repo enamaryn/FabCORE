@@ -23,6 +23,10 @@ The **Account and settings** menu holds the language (French or English), the th
 
 FabCore can be installed as an app on a phone or computer (PWA): choose “Install” in the browser or, on iPhone, **Share → Add to Home Screen**.
 
+![Workshop overview with four machines, two printing and one in error](../images/en/vue-ensemble.webp)
+
+<img src="../images/en/mobile-parc.webp" alt="Workshop overview on a phone with the bottom navigation bar" width="260">
+
 ## Roles
 
 | Role | Can |
@@ -37,9 +41,13 @@ FabCore can be installed as an app on a phone or computer (PWA): choose “Insta
 
 During a job, FabCore shows elapsed time and time remaining. Time remaining comes from the machine when it reports it; otherwise FabCore estimates it from 5 % progress, marked “≈”. A value the machine does not report is shown as a dash: FabCore never makes up a measurement.
 
+![Fleet list view: status, file, progress, time and temperatures of each machine](../images/en/parc-liste.webp)
+
 ## The machine page
 
 Click a machine to open its page.
+
+![Page of a printing machine: progress, commands, software emergency stop, camera and temperatures](../images/en/fiche-machine.webp)
 
 - **Machine view**: camera, filaments, current job, temperatures and available controls.
 - **Commands**: **Pause**, **Resume**, **Stop**. Stopping asks for confirmation. If the machine does not confirm, FabCore says so and **never** resends the command on its own: check the machine before trying again.
@@ -52,6 +60,8 @@ Click a machine to open its page.
 - **Machine logs** (administrator): exchanges with the machine, to understand a disconnection or a refusal.
 
 Administrators change the address, access code or name in **Machine settings**. Leaving the code empty keeps the one already saved.
+
+![Files tab of a machine: inventory per storage with View, Download and Transfer](../images/en/fichiers-machine.webp)
 
 ## Cameras
 
@@ -72,6 +82,8 @@ The **Library** keeps files in FabCore, independently of machines: G-code (`.gco
 
 FabCore copies the file as is, without re-slicing it: make sure it was prepared for this machine, nozzle and material. Maximum size: 512 MB per file.
 
+![Library with two G-code files ready to send to a machine](../images/en/bibliotheque.webp)
+
 **View** opens G-code in the layer viewer (mouse wheel to zoom, drag to pan). During a Klipper or OctoPrint job, live follow jumps to the current layer and colours the part already printed; tick **Follow the current layer** to resume following.
 
 ## History
@@ -83,6 +95,8 @@ FabCore copies the file as is, without re-slicing it: make sure it was prepared 
 
 Filter by machine, period (24 hours, 7 days, 30 days), outcome or text.
 
+![Job history: running, finished and failed](../images/en/historique.webp)
+
 ## Alerts and notifications
 
 FabCore watches the fleet continuously and raises an alert when a job finishes, a machine reports an error, goes offline and comes back, a temperature drifts from its target, or an unrequested pause needs attention (filament runout, open door…).
@@ -92,11 +106,17 @@ FabCore watches the fleet continuously and raises an alert when a job finishes, 
 - **Notifications on this device**: receive alerts on your phone or computer, even with FabCore closed. FabCore must be served over HTTPS; on iPhone or iPad, add FabCore to the Home Screen first.
 - Administrators set up ntfy and email (SMTP) in **Notifications**, choose the language of outgoing messages and, under **Alerts sent**, which types and machines go through each channel.
 
+![Alerts screen: job finished and error, with the delivery result](../images/en/alertes.webp)
+
 ## Projects and production
 
 **Projects** follows a creative project or a customer request through five stages: Ideas, Scope, Design, Prototype, Finished creation. A card keeps the brief, customer, due date, a checklist, links and the **jobs** to produce (quantity, material, file, estimated duration, planned machine).
 
 **Production** shows these jobs, plus jobs created directly, on a schedule per machine, by day or week. Overlaps are flagged. Tracking “to do, done, cancelled” is manual.
+
+![Creative projects Kanban in five stages](../images/en/projets.webp)
+
+![Production schedule per machine over one day](../images/en/production.webp)
 
 The schedule is a **forecast**: moving a slot or assigning a machine **sends no file and starts no machine**.
 
@@ -110,6 +130,8 @@ The **Accounts and access** screen opens from **Account and settings → Account
 - configures **Pocket ID sign-in** and the sign-in mode.
 
 A change of rights applies at once, including to open sessions and camera streams.
+
+![Accounts and access screen: creating an account with its role](../images/en/comptes-acces.webp)
 
 The **Audit log** records sign-ins, settings changes and commands sent, with their author and outcome. **Diagnostics** helps understand an alert that did not arrive or a refused connection. None of these logs contains a password or access code.
 

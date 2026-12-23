@@ -95,6 +95,8 @@ Dans **Machines → Ajouter une machine** :
 
 Renseignez le code d’accès LAN ou la clé API si la machine en demande, puis **Tester la connexion** et **Ajouter**. Le test ne lance rien sur la machine. Les réglages propres à chaque famille (ports, mode LAN, firmware) sont décrits dans le [guide d’exploitation](../../../poc/README.md) et les [guides de protocole](../../protocols/README.md).
 
+![Ajouter une machine : détection sur le réseau local ou saisie manuelle par type](../images/fr/ajout-machine.webp)
+
 ## Mettre à jour
 
 L’installation par script fournit la commande `fabcore` (`fabcore help` liste tout).
