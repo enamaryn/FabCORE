@@ -16,6 +16,7 @@ import { oidcSettingsRoutes, type OidcSettingsDependencies } from './oidc-settin
 import { operationRoutes, type OperationHandlers } from './operations.ts';
 import { pageRoutes, type PageHandlers } from './pages.ts';
 import { sessionRoutes, type SessionDependencies } from './session.ts';
+import { slicerRoutes, type SlicerDependencies } from './slicer.ts';
 import { versionRoutes, type VersionDependencies } from './version.ts';
 
 export interface RouteDependencies {
@@ -27,6 +28,7 @@ export interface RouteDependencies {
   alerts: AlertDependencies;
   history: HistoryDependencies;
   library: LibraryDependencies;
+  slicer: SlicerDependencies;
   health: HealthDependencies;
   fleet: FleetDependencies;
   machines: MachineDependencies;
@@ -49,6 +51,7 @@ export const migratedRoutes = (dependencies: RouteDependencies): RouteModule[] =
   alertRoutes(dependencies.alerts),
   historyRoutes(dependencies.history),
   libraryRoutes(dependencies.library),
+  slicerRoutes(dependencies.slicer),
   healthRoutes(dependencies.health),
   fleetRoutes(dependencies.fleet),
   machineRoutes(dependencies.machines),
